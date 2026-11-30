@@ -39,6 +39,7 @@ import {
   rightmostNode,
   saveDashboard,
   test,
+  tooltipDataLink,
   topmostNode,
   urlFilters,
   waitForNodes,
@@ -224,7 +225,7 @@ test.describe('relations tooltip actions', () => {
     const nodes = await waitForNodes(panelCanvas(page, copy.panelId), GRAPH_REMEMBER_VIEW.nodes);
     const tooltip = await pinTooltip(page, topmostNode(nodes));
     // The link shows that the footer rendered, so the missing buttons are not a missing footer.
-    await expect(tooltip.getByRole('link', { name: TOOLTIP_LINK.title })).toBeVisible();
+    await expect(tooltipDataLink(tooltip, TOOLTIP_LINK.title)).toBeVisible();
 
     await expect(tooltip.getByRole('button', { name: FILTER_FOR_BUTTON })).toHaveCount(0);
     await expect(tooltip.getByRole('button', { name: FILTER_OUT_BUTTON })).toHaveCount(0);
@@ -241,7 +242,7 @@ test.describe('relations tooltip actions', () => {
     const tooltip = await pinTooltip(page, topmostNode(nodes));
 
     // Read the href, and do not click: the link goes to a page outside Grafana.
-    const link = tooltip.getByRole('link', { name: TOOLTIP_LINK.title });
+    const link = tooltipDataLink(tooltip, TOOLTIP_LINK.title);
     await expect(link).toHaveAttribute('href', TOOLTIP_LINK.href);
     // Grafana sets the target from `targetBlank`. The plugin passes the link through unchanged.
     await expect(link).toHaveAttribute('target', '_blank');

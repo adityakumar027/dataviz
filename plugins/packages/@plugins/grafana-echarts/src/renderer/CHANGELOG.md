@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.9.0...grafana-echarts-renderer/v0.10.0) (2026-11-30)
+
+
+### 🎉 Features
+
+* **echarts:** Renderer draws the stat panel ([#257](https://github.com/grafana/dataviz/issues/257)) ([#324](https://github.com/grafana/dataviz/issues/324)) ([14011d8](https://github.com/grafana/dataviz/commit/14011d8f50909d54c3cb0b92cedc804e2e764f95))
+
 ## [0.9.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.8.0...grafana-echarts-renderer/v0.9.0) (2026-11-30)
 
 

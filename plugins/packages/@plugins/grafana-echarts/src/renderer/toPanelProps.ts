@@ -17,7 +17,7 @@ import { isObject } from './parseSpec';
 import { type PanelEntry } from './panels';
 import { MAX_SERIES } from './registry';
 import { toSpecData } from './toPanelData';
-import { TRUNCATED_FAMILIES, truncateSeries } from './truncateSeries';
+import { TEXT_FIELD_FAMILIES, TRUNCATED_FAMILIES, truncateSeries } from './truncateSeries';
 import { type VizSpec } from './vizSpec';
 
 const themes = new Map<VizSpec['theme'], GrafanaTheme2>();
@@ -94,7 +94,9 @@ export function preparePanel(
   const multiValue = isMultiValueSeriesType(resolveSeriesType(options[seriesTypePath], data.series, entry.family));
   const cut =
     TRUNCATED_FAMILIES.has(entry.family) && !multiValue
-      ? truncateSeries(data.series, MAX_SERIES)
+      ? truncateSeries(data.series, MAX_SERIES, {
+          keepFramesWithNoNumberField: TEXT_FIELD_FAMILIES.has(entry.family),
+        })
       : { series: data.series, omitted: 0 };
   const series = applyFieldOverrides({
     data: cut.series,

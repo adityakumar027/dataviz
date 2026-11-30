@@ -294,6 +294,15 @@ export async function pinTooltip(page: Page, node: NodePoint): Promise<Locator> 
   return tooltip;
 }
 
+/**
+ * The data link with this title in the footer of a pinned tooltip. Grafana 13.4 draws the data links
+ * of `VizTooltipFooter` as menu items (`<a role="menuitem">`). Before 13.4, each link has the role `link`.
+ * https://github.com/grafana/grafana/pull/137775
+ */
+export function tooltipDataLink(tooltip: Locator, title: string): Locator {
+  return tooltip.getByRole('link', { name: title }).or(tooltip.getByRole('menuitem', { name: title }));
+}
+
 /** The ad hoc filters in the dashboard URL, as `key|operator|value`. Scenes writes them to `var-Filters`. */
 export function urlFilters(page: Page): string[] {
   return new URL(page.url()).searchParams.getAll('var-Filters');
