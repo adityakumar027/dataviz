@@ -12,15 +12,21 @@ import {
   resolveFieldStack,
   resolveFieldStyleOptions,
 } from 'lib/echarts/converters/fieldOverrides';
-import { findColorByField, resolveSeriesValues } from 'lib/echarts/converters/cartesianValues';
+import {
+  findColorByField,
+  getStacks,
+  resolveDrawnValues,
+  resolveSeriesValues,
+} from 'lib/echarts/converters/cartesianValues';
 import { forEachTimeSeriesField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
 import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNulls';
-import { type DrawnSeries, stackedLineSeries } from 'lib/echarts/converters/stackedLines';
+import { type DrawnSeries, stackedLineSeries, stackTop } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
 import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
 import { getSeriesDensity, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
+import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
 
 /**
  * Convert Grafana time series DataFrames into ECharts series data.
@@ -36,44 +42,17 @@ export function timeSeriesToEChartsOption(
   ctx: CartesianContextWithOverlay,
   layout: CartesianLayout = { horizontal: false }
 ): EChartSingleValueCartesianSeries[] | null {
-  const { frames, theme, options, seriesType, timeZone, timeRange } = ctx;
+  const { frames, theme, options, timeRange } = ctx;
 
   // Density (total points + densest series) drives the fast-path props; computed
   // once over the whole frame set so every series resolves against the same
   // numbers and a chart never renders half on the fast path.
   const density = getSeriesDensity(frames);
-  const stackAll = resolvePanelStacking(options) !== StackingMode.None;
 
-  const refs: Array<TimeSeriesFieldRef<unknown> & { type: CartesianSingleValueSeriesType | HeatmapSeriesType }> = [];
-  forEachTimeSeriesField(frames, (ref) => refs.push({ ...ref, type: resolveFieldSeriesType(ref.field, seriesType) }));
+  const { refs, sources } = getTimeSeriesSources(ctx);
   if (refs.length === 0) {
     return null;
   }
-
-  // Cartesian fields share the value, label and bar rules of the category
-  // converter; a heatmap-overlay field has no source.
-  const drawn = getDrawnSeries(refs, stackAll);
-  const sources = refs.map(({ frame, field, timeField, type }, i) => {
-    const isBar = type === 'bar';
-    // The frame rows that the series draws, and the drawn values (see `getDrawnSeries`). The field
-    // keeps its values.
-    const { rows, values, drawnValues, connected } = drawn[i];
-    const stacked = isTimeSeriesStacked(field, type, stackAll);
-    return {
-      field,
-      values,
-      drawnValues,
-      connected,
-      rows,
-      color: getCartesianSeriesColor(field, frames, theme),
-      xs: rows.map((row) => timeField.values[row]),
-      isBar,
-      stacked,
-      ...(stacked ? { stackId: getFieldStackId(field, isBar) } : {}),
-      formatValue: getValueFormatter(field, theme, timeZone),
-      colorField: findColorByField(frame, frames, options),
-    };
-  });
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
   const bandCount = getTimeBandCount(
     cartesian.filter((source) => source.isBar).map((source) => source.xs),
@@ -144,6 +123,66 @@ export function timeSeriesToEChartsOption(
       theme
     );
   });
+}
+
+/**
+ * The points that the proximity hover tests, one entry for each series of `timeSeriesToEChartsOption`,
+ * with the same data indexes. `y` is the position where the series draws the point: the drawn value
+ * (see `resolveDrawnValues`) plus the stack below it. A point with no field value is a gap.
+ */
+export function timeSeriesHoverPoints(ctx: CartesianContextWithOverlay): SeriesPoints[] {
+  const { refs, sources } = getTimeSeriesSources(ctx);
+  const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
+  const positions = resolveDrawnValues(cartesian, resolvePanelStacking(ctx.options));
+  for (const indexes of getStacks(cartesian).values()) {
+    const stack = indexes.map((index) => positions[index]);
+    const tops = stack.map((values, k) => values.map((_, point) => stackTop(stack, k, point)));
+    indexes.forEach((index, k) => (positions[index] = tops[k]));
+  }
+
+  let cartesianIndex = 0;
+  return refs.map(({ field, timeField, type }, i) => {
+    if (type === 'heatmap') {
+      return { x: timeField.values, y: field.values };
+    }
+    const position = positions[cartesianIndex++];
+    return { x: sources[i].xs, y: sources[i].values.map((value, point) => (value == null ? null : position[point])) };
+  });
+}
+
+/** The fields of the time-axis series, in series order, and the value source of each of them. */
+function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
+  const { frames, theme, options, seriesType, timeZone } = ctx;
+  const stackAll = resolvePanelStacking(options) !== StackingMode.None;
+
+  const refs: Array<TimeSeriesFieldRef<unknown> & { type: CartesianSingleValueSeriesType | HeatmapSeriesType }> = [];
+  forEachTimeSeriesField(frames, (ref) => refs.push({ ...ref, type: resolveFieldSeriesType(ref.field, seriesType) }));
+
+  // Cartesian fields share the value, label and bar rules of the category
+  // converter; a heatmap-overlay field has no source.
+  const drawn = getDrawnSeries(refs, stackAll);
+  const sources = refs.map(({ frame, field, timeField, type }, i) => {
+    const isBar = type === 'bar';
+    // The frame rows that the series draws, and the drawn values (see `getDrawnSeries`). The field
+    // keeps its values.
+    const { rows, values, drawnValues, connected } = drawn[i];
+    const stacked = isTimeSeriesStacked(field, type, stackAll);
+    return {
+      field,
+      values,
+      drawnValues,
+      connected,
+      rows,
+      color: getCartesianSeriesColor(field, frames, theme),
+      xs: rows.map((row) => timeField.values[row]),
+      isBar,
+      stacked,
+      ...(stacked ? { stackId: getFieldStackId(field, isBar) } : {}),
+      formatValue: getValueFormatter(field, theme, timeZone),
+      colorField: findColorByField(frame, frames, options),
+    };
+  });
+  return { refs, sources };
 }
 
 /**

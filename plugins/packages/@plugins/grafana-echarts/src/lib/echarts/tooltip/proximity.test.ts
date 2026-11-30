@@ -13,8 +13,9 @@ import {
   toDataFrame,
   type ValueFormatter,
 } from '@grafana/data';
-import { LegendDisplayMode, TooltipDisplayMode, type VizLegendOptions } from '@grafana/schema';
+import { LegendDisplayMode, StackingMode, TooltipDisplayMode, type VizLegendOptions } from '@grafana/schema';
 import { seriesTypePath } from 'editor/constants';
+import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
@@ -43,7 +44,11 @@ const frameOf = (values: Record<string, Array<number | null>>): DataFrame =>
     ],
   });
 
-const makeContext = (frames: DataFrame[], mode = TooltipDisplayMode.Single): ChartContext => ({
+const makeContext = (
+  frames: DataFrame[],
+  mode = TooltipDisplayMode.Single,
+  options?: Partial<PanelOptions>
+): ChartContext => ({
   frames,
   theme: createTheme(),
   timeZone: 'utc',
@@ -52,6 +57,7 @@ const makeContext = (frames: DataFrame[], mode = TooltipDisplayMode.Single): Cha
     [seriesTypePath]: 'line',
     legend,
     tooltip: { mode, sort: undefined, hideZeros: false },
+    ...options,
   } as unknown as PanelOptions,
   seriesType: 'line',
   formatValue,
@@ -59,14 +65,16 @@ const makeContext = (frames: DataFrame[], mode = TooltipDisplayMode.Single): Cha
   fieldConfig: { defaults: {}, overrides: [] },
 });
 
-/** Mount a live 400x300 chart for `frames` and return it with its series values. */
+/** Mount a live 400x300 chart for `frames` and return it with the hover points of its module. */
 function mount(
   frames: DataFrame[],
   mode = TooltipDisplayMode.Single,
-  patchAxisPointer?: Record<string, unknown>
+  patchAxisPointer?: Record<string, unknown>,
+  options?: Partial<PanelOptions>
 ): { chart: EChartsType; series: SeriesPoints[] } {
+  const ctx = makeContext(frames, mode, options);
   // Non-null: every fixture here is a cartesian frame the family can draw.
-  const option = buildPanelChartOption(makeContext(frames, mode), { isGrafanaLegend: true })!;
+  const option = buildPanelChartOption(ctx, { isGrafanaLegend: true })!;
   if (patchAxisPointer) {
     Object.assign(option.axisPointer as object, patchAxisPointer);
     Object.assign((option.tooltip as { axisPointer: object }).axisPointer, patchAxisPointer);
@@ -78,17 +86,22 @@ function mount(
   const chart = init(dom);
   chart.setOption(option, { notMerge: true });
 
-  const series: SeriesPoints[] = [];
-  for (const frame of frames) {
-    const time = frame.fields.find((f) => f.type === FieldType.time)!;
-    for (const field of frame.fields) {
-      if (field.type === FieldType.number) {
-        series.push({ x: time.values, y: field.values });
-      }
-    }
-  }
-  return { chart, series };
+  return { chart, series: cartesianChartModule.getHoverPoints!(ctx)! };
 }
+
+/** The pixel position where ECharts draws one point of a line series (the `points` layout of the series). */
+const drawnPixelOf = (chart: EChartsType, seriesIndex: number, dataIndex: number) => {
+  const points = (
+    chart as unknown as {
+      getModel(): { getSeriesByIndex(index: number): { getData(): { getLayout(key: string): ArrayLike<number> } } };
+    }
+  )
+    .getModel()
+    .getSeriesByIndex(seriesIndex)
+    .getData()
+    .getLayout('points');
+  return { x: points[dataIndex * 2], y: points[dataIndex * 2 + 1] };
+};
 
 /** Pixel position of one datapoint, as the chart lays it out. */
 const pixelOf = (chart: EChartsType, series: SeriesPoints[], seriesIndex: number, dataIndex: number) => {
@@ -287,6 +300,87 @@ describe('findHoveredPoint', () => {
     expect(findHoveredPoint(chart, pixelOf(chart, mounted.series, 1, 3), mounted.series)).toMatchObject({
       seriesIndex: 1,
       dataIndex: 3,
+    });
+  });
+
+  describe('drawn data', () => {
+    const stacked = (mode: StackingMode) => ({ stacking: mode }) as Partial<PanelOptions>;
+
+    it('measures a stacked line at the top of its stack', () => {
+      const mounted = mount(
+        [frameOf({ a: [10, 10, 10, 10, 10], b: [10, 10, 10, 10, 10] })],
+        TooltipDisplayMode.Single,
+        undefined,
+        stacked(StackingMode.Normal)
+      );
+      chart = mounted.chart;
+      const target = drawnPixelOf(chart, 1, 2);
+
+      expect(mounted.series[1].y[2]).toBe(20);
+      expect(pixelOf(chart, mounted.series, 1, 2).y).toBeCloseTo(target.y);
+      expect(findHoveredPoint(chart, target, mounted.series)).toMatchObject({ seriesIndex: 1, dataIndex: 2 });
+    });
+
+    it('measures a percent stack at the share of the stack', () => {
+      const mounted = mount(
+        [frameOf({ a: [10, 10, 10, 10, 10], b: [30, 30, 30, 30, 30] })],
+        TooltipDisplayMode.Single,
+        undefined,
+        stacked(StackingMode.Percent)
+      );
+      chart = mounted.chart;
+      const target = drawnPixelOf(chart, 1, 2);
+
+      expect([mounted.series[0].y[2], mounted.series[1].y[2]]).toEqual([0.25, 1]);
+      expect(findHoveredPoint(chart, target, mounted.series)).toMatchObject({ seriesIndex: 1, dataIndex: 2 });
+    });
+
+    it('gives the data index of the drawn point when a line connects over a null', () => {
+      const frame = toDataFrame({
+        fields: [
+          { name: 'time', type: FieldType.time, values: TIMES },
+          {
+            name: 'a',
+            type: FieldType.number,
+            values: [10, null, 30, 40, 50],
+            config: { custom: { spanNulls: TO - FROM } },
+          },
+        ],
+      });
+      const mounted = mount([frame]);
+      chart = mounted.chart;
+
+      // The series leaves out the null row, so the value 30 is the data item 1.
+      expect(Array.from(mounted.series[0].y)).toEqual([10, 30, 40, 50]);
+      expect(findHoveredPoint(chart, drawnPixelOf(chart, 0, 1), mounted.series)).toMatchObject({
+        seriesIndex: 0,
+        dataIndex: 1,
+      });
+    });
+
+    it('uses the rows of the time join for stacked frames with different timestamps', () => {
+      const frameAt = (name: string, times: number[], values: number[]) =>
+        toDataFrame({
+          fields: [
+            { name: 'time', type: FieldType.time, values: times },
+            { name, type: FieldType.number, values },
+          ],
+        });
+      const mounted = mount(
+        [frameAt('a', [TIMES[0], TIMES[2], TIMES[4]], [10, 10, 10]), frameAt('b', [TIMES[1], TIMES[2]], [5, 5])],
+        TooltipDisplayMode.Single,
+        undefined,
+        stacked(StackingMode.Normal)
+      );
+      chart = mounted.chart;
+
+      // Row 1 of frame `b` is row 2 of the join, where `b` draws on top of `a`.
+      expect(Array.from(mounted.series[1].x)).toEqual(TIMES.filter((_, i) => i !== 3));
+      expect(mounted.series[1].y[2]).toBe(15);
+      expect(findHoveredPoint(chart, drawnPixelOf(chart, 1, 2), mounted.series)).toMatchObject({
+        seriesIndex: 1,
+        dataIndex: 2,
+      });
     });
   });
 });

@@ -6,7 +6,7 @@ import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import { hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
-import { collectProximitySeries } from 'lib/echarts/tooltip/proximity';
+import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
 import React, {
   type RefObject,
   useCallback,
@@ -99,11 +99,14 @@ export const EChart: React.FC<Props> = ({
 
   const tooltipMode = chartContext.options.tooltip?.mode ?? TooltipDisplayMode.Single;
 
-  // Per-series values enabling Grafana-parity proximity hover; `undefined` for
+  // The drawn points of each series enabling Grafana-parity proximity hover; `undefined` for
   // the families and modes that keep ECharts' native hit-testing.
   const proximitySeries = useMemo(
-    () => (isPreview ? undefined : collectProximitySeries(chartContext.frames, chartContext.seriesType, tooltipMode)),
-    [chartContext.frames, chartContext.seriesType, isPreview, tooltipMode]
+    () =>
+      isPreview || !shouldUseProximity(chartContext.seriesType, tooltipMode)
+        ? undefined
+        : chartModule.getHoverPoints?.(chartContext),
+    [chartContext, chartModule, isPreview, tooltipMode]
   );
 
   // React tooltip overlay: ECharts' (invisible) tooltip formatter feeds hovered

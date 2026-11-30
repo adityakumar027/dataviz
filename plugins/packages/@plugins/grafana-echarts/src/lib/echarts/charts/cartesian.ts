@@ -36,7 +36,12 @@ import {
   resolveMultiValueSources,
 } from 'lib/echarts/converters/multiValueCartesian';
 import { applyFillBelowTo, resolveFillBelowTo } from 'lib/echarts/converters/fillBelowTo';
-import { getDrawnSeries, isTimeSeriesStacked, timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
+import {
+  getDrawnSeries,
+  isTimeSeriesStacked,
+  timeSeriesHoverPoints,
+  timeSeriesToEChartsOption,
+} from 'lib/echarts/converters/timeSeries';
 import { getCartesianGrid, getTimeCartesianGrid } from 'lib/echarts/grid/grid';
 import { ANNOTATION_LANE_SIZE, buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
 import { buildAnnotationSeries, toCategoryAnnotationMarks } from 'lib/echarts/options/annotations';
@@ -591,6 +596,19 @@ export const cartesianChartModule: ChartModule = {
       const rowIndex = drawnRows?.[item.seriesIndex]?.[dataIndex] ?? dataIndex;
       return field ? { field, rowIndex } : undefined;
     };
+  },
+
+  getHoverPoints(ctx: CartesianContext) {
+    const seriesType = ctx.seriesType;
+    // The same path as `buildOption`: only the time option draws `[time, value]` series.
+    if (
+      isHistogramPanel(ctx.options) ||
+      !isCartesianSingleValueSeriesType(seriesType) ||
+      !framesHaveTimeField(ctx.frames)
+    ) {
+      return undefined;
+    }
+    return timeSeriesHoverPoints({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) });
   },
 
   getTooltipDimensions(ctx) {

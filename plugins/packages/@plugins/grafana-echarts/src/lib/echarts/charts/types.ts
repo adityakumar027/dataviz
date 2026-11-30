@@ -57,6 +57,7 @@ import {
   type TooltipSink,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
+import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 import { type MarkerLegend } from 'lib/grafana/geo/legend';
@@ -424,6 +425,12 @@ export interface ChartModule {
    * the panel renders no badge.
    */
   getNotices?(ctx: ChartContext): ChartNotice[];
+
+  /**
+   * The points that each series draws, for the proximity hover (see `lib/echarts/tooltip/proximity`), or
+   * nothing when the chart keeps the hit test of ECharts.
+   */
+  getHoverPoints?(ctx: ChartContext): SeriesPoints[] | undefined;
 
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —

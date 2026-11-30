@@ -44,11 +44,9 @@
  * are identical; for unaligned frames, per-series snapping is strictly better,
  * since a global index would be meaningless for the other frames.
  */
-import { type DataFrame } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { type SeriesType } from 'editor/types';
 import { isCartesianSingleValueSeriesType } from 'lib/echarts/charts/narrowing';
-import { forEachTimeSeriesField, framesHaveTimeField } from 'lib/echarts/converters/frames';
 import { type EChartsType } from 'lib/echarts/echarts';
 
 /**
@@ -65,31 +63,19 @@ export const FOCUS_PROXIMITY_PX = 30;
 export const NULL_SCAN_PROXIMITY_PX = 15;
 
 /**
- * One series' raw values, in the order
- * `timeSeriesToEChartsOption` emits series, so the array index *is* the ECharts
- * `seriesIndex`.
+ * The points that one series draws, in the order `timeSeriesToEChartsOption`
+ * emits series and data items, so the array index *is* the ECharts
+ * `seriesIndex` and the point index *is* the `dataIndex`. The chart module
+ * supplies them (`ChartModule.getHoverPoints`).
  *
- * Values are unscaled field values (epoch-ms for `x`); pixel positions are
+ * Values are axis values (epoch-ms for `x`, the drawn position for `y`: a
+ * stacked series gives the top of its stack); pixel positions are
  * resolved through the chart's coordinate system, which keeps this correct for
  * log axes, multiple y axes, and zoomed ranges.
  */
 export interface SeriesPoints {
   x: ArrayLike<number>;
   y: ArrayLike<number | null | undefined>;
-}
-
-/**
- * Per-series values for {@link findHoveredPoint}, flattened in the same order
- * `timeSeriesToEChartsOption` emits series — both walk
- * {@link forEachTimeSeriesField}, which is what makes the array index usable as
- * the ECharts `seriesIndex`.
- */
-export function collectSeriesPoints(frames: DataFrame[]): SeriesPoints[] {
-  const series: SeriesPoints[] = [];
-  forEachTimeSeriesField(frames, ({ field, timeField }) => {
-    series.push({ x: timeField.values, y: field.values });
-  });
-  return series;
 }
 
 /**
@@ -107,30 +93,15 @@ export function collectSeriesPoints(frames: DataFrame[]): SeriesPoints[] {
  * matching what the user is pointing at (see `useEChartsTooltip`).
  *
  * None mode renders no tooltip at all, so it skips the work entirely.
+ *
+ * Both remaining tooltip modes qualify, but use the hit differently: in Single
+ * it decides what the tooltip shows, in All only which row is emphasised (see
+ * `useEChartsTooltip`).
  */
-function shouldUseProximity(seriesType: SeriesType, mode: TooltipDisplayMode): boolean {
+export function shouldUseProximity(seriesType: SeriesType, mode: TooltipDisplayMode): boolean {
   return (
     mode !== TooltipDisplayMode.None && seriesType !== 'bar' && isCartesianSingleValueSeriesType(seriesType) === true
   );
-}
-
-/**
- * The proximity inputs for a chart, or `undefined` when the family or mode does
- * not use proximity hover (see {@link shouldUseProximity}).
- *
- * Built for both remaining tooltip modes, but used differently by each: in
- * Single it decides what the tooltip shows, in All only which row is emphasised
- * (see `useEChartsTooltip`).
- */
-export function collectProximitySeries(
-  frames: DataFrame[],
-  seriesType: SeriesType,
-  mode: TooltipDisplayMode
-): SeriesPoints[] | undefined {
-  if (!shouldUseProximity(seriesType, mode) || !framesHaveTimeField(frames)) {
-    return undefined;
-  }
-  return collectSeriesPoints(frames);
 }
 
 /** The datapoint under (or near) the cursor. */

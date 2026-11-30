@@ -79,14 +79,8 @@ export function connectStackedLines(
   connected: number[][]
 ): Array<Array<number | null>> {
   const result = drawn.map((values) => [...values]);
-  const below = (k: number, index: number, sign: number) =>
-    result
-      .slice(0, k)
-      .reduce((sum, values) => sum + (Math.sign(values[index] ?? 0) === sign ? (values[index] ?? 0) : 0), 0);
-  const top = (k: number, index: number) => {
-    const value = result[k][index] ?? 0;
-    return value + below(k, index, value < 0 ? -1 : 1);
-  };
+  const below = (k: number, index: number, sign: number) => stackBelow(result, k, index, sign);
+  const top = (k: number, index: number) => stackTop(result, k, index);
 
   result.forEach((values, k) => {
     const points = new Set(connected[k]);
@@ -103,6 +97,19 @@ export function connectStackedLines(
     }
   });
   return result;
+}
+
+/** The sum of the drawn values of one sign below series `k` of a stack, at one point. */
+function stackBelow(drawn: Array<Array<number | null>>, k: number, index: number, sign: number): number {
+  return drawn
+    .slice(0, k)
+    .reduce((sum, values) => sum + (Math.sign(values[index] ?? 0) === sign ? (values[index] ?? 0) : 0), 0);
+}
+
+/** The y position where series `k` of a stack draws a point: its drawn value plus the values below it. */
+export function stackTop(drawn: Array<Array<number | null>>, k: number, index: number): number {
+  const value = drawn[k][index] ?? 0;
+  return value + stackBelow(drawn, k, index, value < 0 ? -1 : 1);
 }
 
 /** The nearest point of a line in one direction that has a drawn value and is not `connected`. */
