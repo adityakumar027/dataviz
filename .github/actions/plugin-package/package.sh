@@ -6,8 +6,9 @@
 #
 # Adapted from grafana/plugin-ci-workflows actions/internal/plugins/package
 # (package.sh). Differences: only the universal zip (no plugin here has a
-# backend, so there are no per-os/arch zips), @grafana/sign-plugin pinned
-# instead of @latest, and the unsigned check moved here from the action.
+# backend, so there are no per-os/arch zips), @grafana/sign-plugin from the
+# workspace lockfile instead of npx @latest (install plugins/ first), and the
+# unsigned check moved here from the action.
 #
 # Usage: package.sh <dist-folder> <output-folder>
 # Env: GRAFANA_ACCESS_POLICY_TOKEN (signs the plugin; empty means unsigned),
@@ -15,7 +16,7 @@
 # (default grafana), GITHUB_OUTPUT (optional; gets zip=<zip file name>).
 set -euo pipefail
 
-sign_plugin_version=3.3.3
+plugins="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../plugins" && pwd)"
 
 dist="${1:?usage: package.sh <dist-folder> <output-folder>}"
 output="${2:?usage: package.sh <dist-folder> <output-folder>}"
@@ -49,7 +50,8 @@ cp -R "$dist" "$staging/$plugin_id"
 
 cd "$staging"
 if [ -n "${GRAFANA_ACCESS_POLICY_TOKEN:-}" ]; then
-	npx -y "@grafana/sign-plugin@$sign_plugin_version" --signatureType="${SIGNATURE_TYPE:-grafana}" --distDir "$plugin_id"
+	# pnpm exec runs in $plugins and downloads nothing: the token never meets unpinned code.
+	pnpm --dir "$plugins" exec sign-plugin --signatureType="${SIGNATURE_TYPE:-grafana}" --distDir "$staging/$plugin_id"
 fi
 zip -qr "$output/$zip_name" "$plugin_id"
 sha1sum "$output/$zip_name" | cut -f1 -d' ' | tr -d '\n' >"$output/$zip_name.sha1"

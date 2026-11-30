@@ -1,4 +1,4 @@
-// actions/plugin-package/package.sh, with a fake `npx` on PATH that stands in
+// actions/plugin-package/package.sh, with a fake `pnpm` on PATH that stands in
 // for @grafana/sign-plugin, so nothing is sent to grafana.com.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,32 +12,32 @@ const SCRIPT = join(REPO, '.github/actions/plugin-package/package.sh');
 
 // Logs its arguments, and writes MANIFEST.txt into --distDir the way the
 // real signer does.
-const FAKE_NPX = `#!/usr/bin/env bash
-echo "npx $*" >> "$FAKE_LOG"
+const FAKE_PNPM = `#!/usr/bin/env bash
+echo "pnpm $*" >> "$FAKE_LOG"
 while [ "$#" -gt 0 ]; do
   if [ "$1" = --distDir ]; then echo signed > "$2/MANIFEST.txt"; fi
   shift
 done
 `;
 
-/** Writes a dist/ folder and runs package.sh on it with the fake npx. */
+/** Writes a dist/ folder and runs package.sh on it with the fake pnpm. */
 function runPackage(t: TestContext, env: Record<string, string>, pluginJson: unknown = { id: 'my-panel', info: { version: '1.2.3' } }) {
 	const workspace = tempDir(t);
 	const dist = join(workspace, 'dist');
 	writeJson(join(dist, 'plugin.json'), pluginJson);
 	writeText(join(dist, 'module.js'), 'console.log(1);\n');
 	const fakeBin = join(workspace, 'bin');
-	writeText(join(fakeBin, 'npx'), FAKE_NPX, { executable: true });
-	const npxLog = join(workspace, 'npx.log');
-	writeText(npxLog, '');
+	writeText(join(fakeBin, 'pnpm'), FAKE_PNPM, { executable: true });
+	const pnpmLog = join(workspace, 'pnpm.log');
+	writeText(pnpmLog, '');
 	const githubOutput = outputFile(t);
 	const output = join(workspace, 'out');
 	const packaged = bash(SCRIPT, [dist, output], {
 		cwd: workspace,
-		env: { PATH: `${fakeBin}:${process.env.PATH}`, FAKE_LOG: npxLog, GITHUB_OUTPUT: githubOutput, ...env },
+		env: { PATH: `${fakeBin}:${process.env.PATH}`, FAKE_LOG: pnpmLog, GITHUB_OUTPUT: githubOutput, ...env },
 	});
-	const npxCalls = readFileSync(npxLog, 'utf8').trim().split('\n').filter(Boolean);
-	return { ...packaged, dist, output, npxCalls, outputs: readOutputs(githubOutput) };
+	const pnpmCalls = readFileSync(pnpmLog, 'utf8').trim().split('\n').filter(Boolean);
+	return { ...packaged, dist, output, pnpmCalls, outputs: readOutputs(githubOutput) };
 }
 
 const zipEntries = (zipPath: string): string[] =>
@@ -60,14 +60,15 @@ describe('actions/plugin-package/package.sh', () => {
 		assert.equal(readFileSync(`${zipPath}.sha1`, 'utf8'), digest('sha1', zipPath));
 		assert.equal(readFileSync(`${zipPath}.md5`, 'utf8'), digest('md5', zipPath));
 		assert.deepEqual(packaged.outputs, { zip: 'my-panel-1.2.3.zip' });
-		assert.deepEqual(packaged.npxCalls, ['npx -y @grafana/sign-plugin@3.3.3 --signatureType=grafana --distDir my-panel']);
+		assert.equal(packaged.pnpmCalls.length, 1);
+		assert.match(packaged.pnpmCalls[0], /^pnpm --dir \S+\/plugins exec sign-plugin --signatureType=grafana --distDir \/\S+\/my-panel$/);
 		assert.ok(!existsSync(join(packaged.dist, 'MANIFEST.txt')), 'signing must not touch the dist folder');
 	});
 
 	test('passes the signature type through', (t) => {
 		const packaged = runPackage(t, { GRAFANA_ACCESS_POLICY_TOKEN: 'token', SIGNATURE_TYPE: 'private' });
 		assert.equal(packaged.status, 0, packaged.stderr);
-		assert.match(packaged.npxCalls[0], /--signatureType=private /);
+		assert.match(packaged.pnpmCalls[0], /--signatureType=private /);
 	});
 
 	test('fails without a token unless unsigned plugins are allowed', (t) => {
@@ -80,7 +81,7 @@ describe('actions/plugin-package/package.sh', () => {
 	test('packages unsigned when allowed, without calling the signer', (t) => {
 		const packaged = runPackage(t, { ALLOW_UNSIGNED: 'true' });
 		assert.equal(packaged.status, 0, packaged.stderr);
-		assert.deepEqual(packaged.npxCalls, []);
+		assert.deepEqual(packaged.pnpmCalls, []);
 		assert.deepEqual(zipEntries(join(packaged.output, 'my-panel-1.2.3.zip')), [
 			'my-panel/',
 			'my-panel/module.js',

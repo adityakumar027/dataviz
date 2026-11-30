@@ -93,7 +93,7 @@ into local actions with the same interface plus only what the monorepo needs, so
 | local action | from plugin-ci-workflows | adds |
 |---|---|---|
 | `release-please` | `actions/plugins/release-please` | inputs for the GitHub App and config files; all of release-please's outputs as one JSON output; no checkout |
-| `plugin-package` | `actions/internal/plugins/package` (sign + zip) | universal zip only (no backends here); `@grafana/sign-plugin` pinned |
+| `plugin-package` | `actions/internal/plugins/package` (sign + zip) | universal zip only (no backends here); `@grafana/sign-plugin` from the workspace lockfile, not `npx` |
 | `plugin-validator` | the validator step in `ci.yml` | packaged as an action, with the same image, arguments and default config; `source-version` for a plugin whose version is not in its source `package.json` (relations) |
 
 It also reuses this repo's `discover-plugins`, `setup-workspace` and `scripts/build-target.sh`, which checks

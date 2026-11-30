@@ -17,6 +17,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.8
         version: 2.6.8
+      '@grafana/sign-plugin':
+        specifier: 3.3.3
+        version: 3.3.3(supports-color@8.1.1)
       '@swc/core':
         specifier: 1.15.0
         version: 1.15.0(@swc/helpers@0.5.23)

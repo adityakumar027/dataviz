@@ -2,7 +2,8 @@ name: Sign and package a plugin
 description: |
   Sign a built plugin and package it as <id>-<version>.zip, with .sha1 and
   .md5 checksums. Adapted from grafana/plugin-ci-workflows
-  actions/internal/plugins/package (universal zip only, signer pinned); see
+  actions/internal/plugins/package (universal zip only, signer from the
+  workspace lockfile, so install plugins/ first); see
   package.sh.
 
 inputs:
