@@ -397,9 +397,6 @@ importers:
       sass-loader:
         specifier: 17.0.0
         version: 17.0.0(sass@1.108.2)(webpack@5.108.4)
-      semver:
-        specifier: 7.7.0
-        version: 7.7.0
       style-loader:
         specifier: 4.0.0
         version: 4.0.0(webpack@5.108.4)
@@ -6659,11 +6656,6 @@ packages:
 
   semver@6.3.1:
     resolution: {integrity: sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==}
-    hasBin: true
-
-  semver@7.7.0:
-    resolution: {integrity: sha512-DrfFnPzblFmNrIZzg5RzHegbiRWg7KMR7btwi2yjHwx06zsUbO5g613sVwEV7FTwmzJu+Io0lJe2GJ3LxqpvBQ==}
-    engines: {node: '>=10'}
     hasBin: true
 
   semver@7.8.5:
@@ -15842,8 +15834,6 @@ snapshots:
   selection-is-backward@1.0.0: {}
 
   semver@6.3.1: {}
-
-  semver@7.7.0: {}
 
   semver@7.8.5: {}
 
