@@ -98,6 +98,19 @@ describe('getBinnedHeatmapYAxis', () => {
     expect(axis).toMatchObject({ inverse: true });
   });
 
+  it('ignores Y min and max on bucket rows, as core does', () => {
+    // On a category axis ECharts reads min and max as row numbers, so a rule for a
+    // numeric Y axis cut the lowest buckets or squeezed the rows into part of the plot.
+    const axis = getBinnedHeatmapYAxis(baseData({ yBuckets: buckets }), { min: 2, max: 10 });
+    expect(axis).not.toHaveProperty('min');
+    expect(axis).not.toHaveProperty('max');
+  });
+
+  it('sets Y min and max on a numeric Y axis', () => {
+    const axis = getBinnedHeatmapYAxis(baseData({ yScale: { type: 'linear' } }), { min: 2, max: 10 });
+    expect(axis).toMatchObject({ type: 'value', min: 2, max: 10 });
+  });
+
   it('uses a log axis snapped to whole magnitudes for a log Y scale', () => {
     const axis = getBinnedHeatmapYAxis(baseData({ yScale: { type: 'log', log: 10 }, yMin: 0.02, yMax: 15000 }), {
       min: 700,
