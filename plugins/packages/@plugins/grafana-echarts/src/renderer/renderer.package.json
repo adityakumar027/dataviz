@@ -11,8 +11,8 @@
   "peerDependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@grafana/ui": "^13.3.0",
-    "@grafana/data": "^13.3.0",
+    "@grafana/ui": ">=13.3.0 <13.4.0",
+    "@grafana/data": ">=13.3.0 <13.4.0",
     "@emotion/css": "^11.10.6"
   }
 }
