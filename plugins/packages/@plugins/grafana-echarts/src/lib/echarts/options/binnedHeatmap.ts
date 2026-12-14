@@ -123,9 +123,11 @@ function parseBound(value: number | string | undefined): number | undefined {
  * options (unit, decimals, min, max, reverse).
  *
  * - `buckets`: one label per bucket bound (see {@link getBinnedHeatmapBucketAxis}).
- *   Numeric labels take the unit. `yAxis.min` and `yAxis.max` are ignored here, as
- *   core's Heatmap ignores them on bucket rows: on a category axis ECharts reads them
- *   as row numbers, which cut or squeezed the rows.
+ *   Numeric labels take the unit. On ordinal rows (`data.ordinalRows`) `yAxis.min` and
+ *   `yAxis.max` are ignored, as core's Heatmap ignores them there: the converter puts
+ *   row r at r to r + 1, so a bound names a row rather than a value, and a bound cut the
+ *   lowest buckets or squeezed the rows into part of the plot. Rows that sit at real
+ *   numbers, on a linear or log bucket scale, keep the bounds.
  * - `linear`: a plain value axis with auto ticks, as for the many uniform
  *   buckets of a calculated heatmap.
  * - `log`: a log axis with ticks at an equal distance. `plotHeight` sets how
@@ -195,7 +197,7 @@ export function getBinnedHeatmapYAxis(
           return label !== '' && Number.isFinite(num) ? formatNumber(num) : label;
         }
       : undefined;
-  return { ...getBinnedHeatmapBucketAxis(data, formatLabel), inverse };
+  return { ...getBinnedHeatmapBucketAxis(data, formatLabel), inverse, ...(data.ordinalRows ? {} : explicit) };
 }
 
 /**

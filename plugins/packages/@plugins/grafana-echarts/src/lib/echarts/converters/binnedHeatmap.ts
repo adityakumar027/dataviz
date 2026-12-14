@@ -83,6 +83,12 @@ export interface BinnedHeatmapData {
    */
   yLabelPlacement: 'bound' | 'center';
   /**
+   * True when the rows sit at row numbers rather than at real numbers: `le` buckets on the
+   * `auto` scale, where the converter puts row r at r to r + 1. Only then do `yAxis.min` and
+   * `yAxis.max` name row numbers, and only then are they ignored.
+   */
+  ordinalRows: boolean;
+  /**
    * The value field of the first contributing frame, so the caller can build a
    * display processor (unit, decimals) for the cell values from real field
    * config rather than a synthetic field.
@@ -143,11 +149,13 @@ interface FrameHeatmap {
   yScale?: BinnedHeatmapYScale;
   /** True for numeric/`le` bounds, false for ordinal (field-name) rows. */
   labelsAtBounds: boolean;
+  /** True when the rows sit at row numbers, so the axis bounds would name rows. */
+  ordinalRows: boolean;
   /** The frame's value field, used to derive the cell value display (unit, decimals). */
   valueField?: Field<number>;
 }
 
-const EMPTY_FRAME_HEATMAP: FrameHeatmap = { cells: [], buckets: [], labelsAtBounds: true };
+const EMPTY_FRAME_HEATMAP: FrameHeatmap = { cells: [], buckets: [], labelsAtBounds: true, ordinalRows: false };
 
 export { formatBucketBound } from 'lib/echarts/format';
 
@@ -297,6 +305,7 @@ function rowsToCells(
     cells,
     buckets,
     labelsAtBounds: hasLe,
+    ordinalRows: ordinal,
     valueField: rows[0]?.field,
     yScale,
     // The default names are the names of core (`rowsToCellsHeatmap`).
@@ -500,6 +509,7 @@ function cellsToCells(
     cells,
     buckets,
     labelsAtBounds: true,
+    ordinalRows: false,
     valueField,
     yScale,
     valueName: getFieldDisplayName(valueField, frame),
@@ -607,6 +617,8 @@ export function frameToBinnedHeatmap(
   // Bucket labels sit at their bounds unless every contributing frame is ordinal
   // (plain rows labelled by field name), in which case they sit at the center.
   let labelsAtBounds = true;
+  // Rows sit at row numbers only when every contributing frame places them there.
+  let ordinalRows = true;
   // The value field of the first frame that contributes cells
   let valueField: Field<number> | undefined;
   // Numeric Y scale of the first frame that has one; source buckets otherwise.
@@ -635,6 +647,7 @@ export function frameToBinnedHeatmap(
     valueField ??= frameHeatmap.valueField;
     xIsTime = xIsTime && frameXIsTime(frame);
     labelsAtBounds = labelsAtBounds && frameHeatmap.labelsAtBounds;
+    ordinalRows = ordinalRows && frameHeatmap.ordinalRows;
     for (const bucket of frameHeatmap.buckets) {
       const key = `${bucket.start}:${bucket.end}`;
       if (!bucketByKey.has(key)) {
@@ -689,6 +702,7 @@ export function frameToBinnedHeatmap(
     xIsTime,
     yBuckets,
     yLabelPlacement: labelsAtBounds ? 'bound' : 'center',
+    ordinalRows,
     yScale,
     valueField,
     valueName: valueName ?? 'Value',

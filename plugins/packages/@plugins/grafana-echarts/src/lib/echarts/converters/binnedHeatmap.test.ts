@@ -52,6 +52,13 @@ describe('frameToBinnedHeatmap - heatmap-rows', () => {
     expect(findCell(result!.cells, 1, 20)).toMatchObject({ yStart: 20, yEnd: 30, value: 9 });
   });
 
+  it('marks le rows on the auto scale as ordinal, and linear rows as not', () => {
+    // Ordinal rows sit at row numbers, so an axis bound would name a row. Rows on a
+    // linear scale sit at their real bounds.
+    expect(frameToBinnedHeatmap([rowsFrame()], undefined)!.ordinalRows).toBe(true);
+    expect(frameToBinnedHeatmap([rowsFrame()], undefined, linear)!.ordinalRows).toBe(false);
+  });
+
   it('spans X cells by the smallest timestamp gap', () => {
     const result = frameToBinnedHeatmap([rowsFrame()], undefined, linear);
     expect(findCell(result!.cells, 2, 0)).toMatchObject({ xStart: 2, xEnd: 3 });
