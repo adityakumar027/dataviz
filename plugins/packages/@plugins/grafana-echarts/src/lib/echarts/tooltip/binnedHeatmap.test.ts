@@ -1,7 +1,8 @@
+
 import { createTheme, type Field, FieldType, type ValueFormatter } from '@grafana/data';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type BinnedHeatmapCell, type BinnedHeatmapData } from 'lib/echarts/converters/binnedHeatmap';
-import { buildBinnedHeatmapSyncedTooltip, buildBinnedHeatmapTooltipModel } from 'lib/echarts/tooltip/binnedHeatmap';
+import { buildBinnedHeatmapTooltipModel } from 'lib/echarts/tooltip/binnedHeatmap';
 import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 
 const valueField: Field<number> = { name: 'value', type: FieldType.number, values: [], config: {} };
@@ -15,6 +16,7 @@ const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => (
   xIsTime: true,
   yBuckets: [],
   yLabelPlacement: 'bound',
+  ordinalRows: false,
   valueField,
   valueName: 'Value',
   ...overrides,
@@ -142,48 +144,3 @@ describe('buildBinnedHeatmapTooltipModel', () => {
   });
 });
 
-describe('buildBinnedHeatmapSyncedTooltip', () => {
-  const theme = createTheme();
-  const formatValue: ValueFormatter = (value) => ({ text: `${value}` });
-  const ctx = { theme, timeZone: 'utc', formatValue, colorOf: (value: number) => `color-${value}` };
-  const cell = (xStart: number, yStart: number, value: number | null): BinnedHeatmapCell => ({
-    xStart,
-    xEnd: xStart + 10,
-    yStart,
-    yEnd: yStart + 1,
-    value,
-    field: valueField,
-    rowIndex: 0,
-  });
-  const data = baseData({
-    xIsTime: false,
-    cells: [cell(10, 1, 4), cell(0, 1, 5), cell(0, 0, 3), cell(10, 0, 0), cell(0, 2, null)],
-  });
-  const rowsAt = (time: number, from = data) =>
-    buildBinnedHeatmapSyncedTooltip(
-      from,
-      ctx
-    )(time)?.rows.map(({ label, value, color, emphasis }) => [label, value, color, emphasis]);
-
-  it('shows each bucket with a value of the column at the time, lowest bucket first, as the All tooltip', () => {
-    expect(rowsAt(4)).toEqual([
-      ['Bucket 0-1', '3', 'color-3', false],
-      ['Bucket 1-2', '5', 'color-5', false],
-    ]);
-  });
-
-  it('takes the column that starts at the time, because a cell is [start, end)', () => {
-    expect(rowsAt(10)).toEqual([['Bucket 1-2', '4', 'color-4', false]]);
-  });
-
-  it('shows the start of the column in the header, and the end for a heatmap-cells frame', () => {
-    expect(buildBinnedHeatmapSyncedTooltip(data, ctx)(4)?.header.value).toBe('0');
-    expect(buildBinnedHeatmapSyncedTooltip({ ...data, xHeaderAtEnd: true }, ctx)(4)?.header.value).toBe('10');
-  });
-
-  it('gives no tooltip out of the columns, or in a column with no value', () => {
-    expect(rowsAt(-1)).toBeUndefined();
-    expect(rowsAt(20)).toBeUndefined();
-    expect(rowsAt(4, baseData({ cells: [cell(0, 0, 0)] }))).toBeUndefined();
-  });
-});
