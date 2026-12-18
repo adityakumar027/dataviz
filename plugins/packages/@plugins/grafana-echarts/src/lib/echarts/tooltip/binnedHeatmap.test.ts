@@ -1,3 +1,4 @@
+
 import { createTheme, type Field, FieldType, type ValueFormatter } from '@grafana/data';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type BinnedHeatmapCell, type BinnedHeatmapData } from 'lib/echarts/converters/binnedHeatmap';
@@ -15,6 +16,7 @@ const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => (
   xIsTime: true,
   yBuckets: [],
   yLabelPlacement: 'bound',
+  ordinalRows: false,
   valueField,
   valueName: 'Value',
   ...overrides,
@@ -141,3 +143,4 @@ describe('buildBinnedHeatmapTooltipModel', () => {
     });
   });
 });
+
