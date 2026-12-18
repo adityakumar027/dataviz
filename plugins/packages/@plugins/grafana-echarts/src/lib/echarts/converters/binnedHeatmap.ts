@@ -1,3 +1,4 @@
+
 import { type DataFrame, type Field, FieldType, getFieldDisplayName } from '@grafana/data';
 import { heatmapFrameTypes } from 'editor/constants';
 import { type EChartsFieldConfig } from 'editor/types';
@@ -305,7 +306,9 @@ function rowsToCells(
     cells,
     buckets,
     labelsAtBounds: hasLe,
-    ordinalRows: ordinal,
+    // Named rows with no `le` labels also sit at row numbers (0-1, 1-2), so the
+    // axis bounds would name rows there too.
+    ordinalRows: ordinal || !hasLe,
     valueField: rows[0]?.field,
     yScale,
     // The default names are the names of core (`rowsToCellsHeatmap`).
@@ -710,3 +713,4 @@ export function frameToBinnedHeatmap(
     xHeaderAtEnd,
   };
 }
+
