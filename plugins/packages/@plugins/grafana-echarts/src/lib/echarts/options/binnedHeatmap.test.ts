@@ -1,10 +1,32 @@
-import { FieldType } from '@grafana/data';
-import { type BinnedHeatmapData } from 'lib/echarts/converters/binnedHeatmap';
+
+import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { type BinnedHeatmapData, frameToBinnedHeatmap } from 'lib/echarts/converters/binnedHeatmap';
 import {
   getBinnedHeatmapBucketAxis,
   getBinnedHeatmapYAxis,
   getBinnedHeatmapYFormatter,
 } from 'lib/echarts/options/binnedHeatmap';
+
+const leRowsFrame = () =>
+  toDataFrame({
+    meta: { type: DataFrameType.HeatmapRows },
+    fields: [
+      { name: 'time', type: FieldType.time, values: [1, 2] },
+      { name: 'b1', type: FieldType.number, values: [5, 6], labels: { le: '10' } },
+      { name: 'b2', type: FieldType.number, values: [7, 8], labels: { le: '20' } },
+      { name: 'b3', type: FieldType.number, values: [9, 10], labels: { le: '+Inf' } },
+    ],
+  });
+
+const namedRowsFrame = () =>
+  toDataFrame({
+    meta: { type: DataFrameType.HeatmapRows },
+    fields: [
+      { name: 'time', type: FieldType.time, values: [1, 2] },
+      { name: 'low', type: FieldType.number, values: [5, 6] },
+      { name: 'high', type: FieldType.number, values: [7, 8] },
+    ],
+  });
 
 const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => ({
   cells: [],
@@ -15,6 +37,7 @@ const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => (
   xIsTime: true,
   yBuckets: [],
   yLabelPlacement: 'bound',
+  ordinalRows: true,
   valueField: { name: 'value', type: FieldType.number, values: [], config: {} },
   valueName: 'Value',
   ...overrides,
@@ -98,6 +121,42 @@ describe('getBinnedHeatmapYAxis', () => {
     expect(axis).toMatchObject({ inverse: true });
   });
 
+  it('ignores Y min and max on bucket rows, as core does', () => {
+    // On a category axis ECharts reads min and max as row numbers, so a rule for a
+    // numeric Y axis cut the lowest buckets or squeezed the rows into part of the plot.
+    const axis = getBinnedHeatmapYAxis(baseData({ yBuckets: buckets }), { min: 2, max: 10 });
+    expect(axis).not.toHaveProperty('min');
+    expect(axis).not.toHaveProperty('max');
+  });
+
+  it('keeps Y min and max on rows that sit at real numbers', () => {
+    // A linear bucket scale places row r at its real bounds, not at r, so a bound
+    // names a value and core applies it.
+    const axis = getBinnedHeatmapYAxis(baseData({ ordinalRows: false, yBuckets: buckets }), { min: 2, max: 10 });
+    expect(axis).toMatchObject({ min: 2, max: 10 });
+  });
+
+  it('keeps Y min and max on le rows drawn on a linear bucket scale', () => {
+    const data = frameToBinnedHeatmap([leRowsFrame()], undefined, { rowsScale: { type: 'linear' } })!;
+    const axis = getBinnedHeatmapYAxis(data, { min: 15, max: 100 });
+    expect(axis).toMatchObject({ min: 15, max: 100 });
+  });
+
+  it('ignores Y min and max on named rows, which sit at row numbers too', () => {
+    // Without `le` labels two fields named low and high occupy 0-1 and 1-2, so a bound
+    // names a row rather than a value and core ignores it. Applying it clipped both rows.
+    const data = frameToBinnedHeatmap([namedRowsFrame()], undefined, {})!;
+    expect(data.ordinalRows).toBe(true);
+    const axis = getBinnedHeatmapYAxis(data, { min: 15, max: 100 });
+    expect(axis).not.toHaveProperty('min');
+    expect(axis).not.toHaveProperty('max');
+  });
+
+  it('sets Y min and max on a numeric Y axis', () => {
+    const axis = getBinnedHeatmapYAxis(baseData({ yScale: { type: 'linear' } }), { min: 2, max: 10 });
+    expect(axis).toMatchObject({ type: 'value', min: 2, max: 10 });
+  });
+
   it('uses a log axis snapped to whole magnitudes for a log Y scale', () => {
     const axis = getBinnedHeatmapYAxis(baseData({ yScale: { type: 'log', log: 10 }, yMin: 0.02, yMax: 15000 }), {
       min: 700,
@@ -153,3 +212,4 @@ describe('getBinnedHeatmapYFormatter', () => {
     expect([format(0.01), format('0.005'), format('+Inf')]).toEqual(['10.0 ms', '5.0 ms', '+Inf']);
   });
 });
+
