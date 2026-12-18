@@ -1,3 +1,4 @@
+
 import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
 import { type BinnedHeatmapData, frameToBinnedHeatmap } from 'lib/echarts/converters/binnedHeatmap';
 import {
@@ -14,6 +15,16 @@ const leRowsFrame = () =>
       { name: 'b1', type: FieldType.number, values: [5, 6], labels: { le: '10' } },
       { name: 'b2', type: FieldType.number, values: [7, 8], labels: { le: '20' } },
       { name: 'b3', type: FieldType.number, values: [9, 10], labels: { le: '+Inf' } },
+    ],
+  });
+
+const namedRowsFrame = () =>
+  toDataFrame({
+    meta: { type: DataFrameType.HeatmapRows },
+    fields: [
+      { name: 'time', type: FieldType.time, values: [1, 2] },
+      { name: 'low', type: FieldType.number, values: [5, 6] },
+      { name: 'high', type: FieldType.number, values: [7, 8] },
     ],
   });
 
@@ -131,6 +142,16 @@ describe('getBinnedHeatmapYAxis', () => {
     expect(axis).toMatchObject({ min: 15, max: 100 });
   });
 
+  it('ignores Y min and max on named rows, which sit at row numbers too', () => {
+    // Without `le` labels two fields named low and high occupy 0-1 and 1-2, so a bound
+    // names a row rather than a value and core ignores it. Applying it clipped both rows.
+    const data = frameToBinnedHeatmap([namedRowsFrame()], undefined, {})!;
+    expect(data.ordinalRows).toBe(true);
+    const axis = getBinnedHeatmapYAxis(data, { min: 15, max: 100 });
+    expect(axis).not.toHaveProperty('min');
+    expect(axis).not.toHaveProperty('max');
+  });
+
   it('sets Y min and max on a numeric Y axis', () => {
     const axis = getBinnedHeatmapYAxis(baseData({ yScale: { type: 'linear' } }), { min: 2, max: 10 });
     expect(axis).toMatchObject({ type: 'value', min: 2, max: 10 });
@@ -191,3 +212,4 @@ describe('getBinnedHeatmapYFormatter', () => {
     expect([format(0.01), format('0.005'), format('+Inf')]).toEqual(['10.0 ms', '5.0 ms', '+Inf']);
   });
 });
+
