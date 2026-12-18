@@ -123,7 +123,11 @@ function parseBound(value: number | string | undefined): number | undefined {
  * options (unit, decimals, min, max, reverse).
  *
  * - `buckets`: one label per bucket bound (see {@link getBinnedHeatmapBucketAxis}).
- *   Numeric labels take the unit.
+ *   Numeric labels take the unit. On ordinal rows (`data.ordinalRows`) `yAxis.min` and
+ *   `yAxis.max` are ignored, as core's Heatmap ignores them there: the converter puts
+ *   row r at r to r + 1, so a bound names a row rather than a value, and a bound cut the
+ *   lowest buckets or squeezed the rows into part of the plot. Rows that sit at real
+ *   numbers, on a linear or log bucket scale, keep the bounds.
  * - `linear`: a plain value axis with auto ticks, as for the many uniform
  *   buckets of a calculated heatmap.
  * - `log`: a log axis with ticks at an equal distance. `plotHeight` sets how
@@ -193,7 +197,7 @@ export function getBinnedHeatmapYAxis(
           return label !== '' && Number.isFinite(num) ? formatNumber(num) : label;
         }
       : undefined;
-  return { ...getBinnedHeatmapBucketAxis(data, formatLabel), inverse, ...explicit };
+  return { ...getBinnedHeatmapBucketAxis(data, formatLabel), inverse, ...(data.ordinalRows ? {} : explicit) };
 }
 
 /**
@@ -244,30 +248,6 @@ export function clipRectByRect(target: ZRRectLike, clip: ZRRectLike): ZRRectLike
 }
 
 /**
- * The pixel rect of a cell, from the pixels of its two corners. `undefined` when the cell is out of the
- * grid rect `clip`.
- */
-export function getCellRect(
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  cellGap: number,
-  clip: ZRRectLike
-): ZRRectLike | undefined {
-  // With no gap, +0.5 closes sub-pixel seams between adjacent cells. A gap
-  // shrinks each cell from its far edges; cells stay at least 1px.
-  const pad = cellGap > 0 ? -cellGap : 0.5;
-  const rect = {
-    x: Math.min(x0, x1),
-    y: Math.min(y0, y1),
-    width: Math.max(1, Math.abs(x1 - x0) + pad),
-    height: Math.max(1, Math.abs(y1 - y0) + pad),
-  };
-  return clipRectByRect(rect, clip);
-}
-
-/**
  * Canvas shadow applied to a cell in its emphasis (hover) state. Assignable to
  * an element's `emphasis.style` (a subset of ECharts' path style props).
  */
@@ -309,12 +289,22 @@ export function makeBinnedHeatmapRenderItem(
     const start = api.coord([api.value(0), api.value(1)]);
     const end = api.coord([api.value(2), api.value(3)]);
 
+    // With no gap, +0.5 closes sub-pixel seams between adjacent cells. A gap
+    // shrinks each cell from its far edges; cells stay at least 1px.
+    const pad = cellGap > 0 ? -cellGap : 0.5;
+    const rect: ZRRectLike = {
+      x: Math.min(start[0], end[0]),
+      y: Math.min(start[1], end[1]),
+      width: Math.max(1, Math.abs(end[0] - start[0]) + pad),
+      height: Math.max(1, Math.abs(end[1] - start[1]) + pad),
+    };
+
     // ECharts types `coordSys` only as `{ type }`, but on cartesian2d it also
     // carries the grid rect at runtime; narrow to our Rect to clip against it.
     if (!isRect(params.coordSys)) {
       return;
     }
-    const shape = getCellRect(start[0], start[1], end[0], end[1], cellGap, params.coordSys);
+    const shape = clipRectByRect(rect, params.coordSys);
 
     if (!shape) {
       return;
