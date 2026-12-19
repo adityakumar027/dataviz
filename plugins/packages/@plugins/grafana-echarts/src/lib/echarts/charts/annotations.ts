@@ -44,3 +44,12 @@ export function getAnnotationLaneMargin(ctx: Pick<ChartContext, 'annotations' | 
     ? { margin: 8 + lanes * ANNOTATION_LANE_SIZE }
     : {};
 }
+
+/**
+ * The px that the marker lanes move the time labels down from the grid: one lane for each annotation frame, and 0
+ * without multi-lane markers. `8` is the ECharts default margin, so the offset is the margin above it.
+ */
+export function getAnnotationLaneOffset(ctx: Pick<ChartContext, 'annotations' | 'options'>): number {
+  const margin = getAnnotationLaneMargin(ctx).margin;
+  return margin === undefined ? 0 : margin - 8;
+}
