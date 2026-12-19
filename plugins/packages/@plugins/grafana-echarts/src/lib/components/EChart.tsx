@@ -35,7 +35,8 @@ import { useDoubleClickZoomOut } from './hooks/useDoubleClickZoomOut';
 import { useTouchGestures } from './hooks/useTouchGestures';
 import { useValueAxisPan } from './hooks/useValueAxisPan';
 import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
-import { yAxisAt } from 'lib/echarts/timePan';
+import { getAnnotationLaneOffset } from 'lib/echarts/charts/annotations';
+import { X_AXIS_LABEL_BAND, yAxisAt } from 'lib/echarts/timePan';
 import { TimeDragContext } from './TimeDragContext';
 import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
@@ -369,13 +370,17 @@ export const EChart: React.FC<Props> = ({
     () => ({ from: chartContext.timeRange.from.valueOf(), to: chartContext.timeRange.to.valueOf() }),
     [chartContext.timeRange]
   );
+  // Multi-lane markers push the time labels down by a lane for each annotation frame, so the band that counts as
+  // the labels has to grow with them, or a drag of the labels does not pan (issue #1081).
+  const xAxisLabelBand = X_AXIS_LABEL_BAND + getAnnotationLaneOffset(chartContext);
   useTimeAxisPan(
     timeAxis && pan !== null ? chart : null,
     axisRange,
     onChangeTimeRange,
     chartContext.timeZone,
     plotWidth,
-    pan ?? undefined
+    pan ?? undefined,
+    xAxisLabelBand
   );
   // Pan of a y axis with a drag of its labels (issue #559). The pan does not change the time range.
   useValueAxisPan(valuePanChart, yAxesRef, dismissTooltip);
@@ -418,7 +423,8 @@ export const EChart: React.FC<Props> = ({
     touchTime,
     chartContext.theme,
     getTouchPoints,
-    touchNav
+    touchNav,
+    xAxisLabelBand
   );
   useRelationsPersistence(isPreview ? null : chart, { chartContext, onFieldConfigChange, onOptionsChange });
   // Data links on a click of a value, for a family with no tooltip (gauge).
