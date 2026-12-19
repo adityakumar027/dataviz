@@ -2,7 +2,7 @@ import { type AbsoluteTimeRange } from '@grafana/data';
 import { type ComposeOption } from 'echarts';
 import type { XAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { isOnXAxisLabels, MIN_PAN_DISTANCE, msPerPixel, panTimeRange } from 'lib/echarts/timePan';
+import { isOnXAxisLabels, MIN_PAN_DISTANCE, msPerPixel, panTimeRange, X_AXIS_LABEL_BAND } from 'lib/echarts/timePan';
 import { useEffect, useRef } from 'react';
 import { type TimeDrag } from '../TimeDragContext';
 import { type RangePreview, rangeTicks, startRangePreview } from './rangePreview';
@@ -44,12 +44,14 @@ export function useTimeAxisPan(
   onChangeTimeRange: (timeRange: AbsoluteTimeRange) => void,
   timeZone: string,
   plotWidth: number,
-  host?: TimeDrag
+  host?: TimeDrag,
+  /** The px under the grid that hold the x-axis labels: `X_AXIS_LABEL_BAND` plus the lane offset. */
+  labelBand: number = X_AXIS_LABEL_BAND
 ): void {
-  const latest = useRef({ range, onChangeTimeRange, timeZone, plotWidth, host });
+  const latest = useRef({ range, onChangeTimeRange, timeZone, plotWidth, host, labelBand });
   useEffect(() => {
-    latest.current = { range, onChangeTimeRange, timeZone, plotWidth, host };
-  }, [range, onChangeTimeRange, timeZone, plotWidth, host]);
+    latest.current = { range, onChangeTimeRange, timeZone, plotWidth, host, labelBand };
+  }, [range, onChangeTimeRange, timeZone, plotWidth, host, labelBand]);
   // True when the x axis shows a pan that the host has to answer. The host passes a null `chart` until then.
   const awaitsHost = useRef(false);
   // The host gave its answer. If it drew no new range, the x axis goes back. The effect runs after each render:
@@ -72,7 +74,7 @@ export function useTimeAxisPan(
       showAxisRange(chart, shown, latest.current.timeZone, latest.current.plotWidth);
 
     const onHover = (event: { offsetX: number; offsetY: number }) => {
-      if (endDrag === undefined && isOnXAxisLabels(chart, event.offsetX, event.offsetY)) {
+      if (endDrag === undefined && isOnXAxisLabels(chart, event.offsetX, event.offsetY, latest.current.labelBand)) {
         zr.setCursorStyle('grab');
       }
     };
@@ -80,7 +82,7 @@ export function useTimeAxisPan(
     const onDown = (event: { offsetX: number; offsetY: number; event?: Event }) => {
       // Only the main button pans. The other buttons are for the context menu of the browser.
       const otherButton = event.event instanceof MouseEvent && event.event.button !== 0;
-      if (endDrag !== undefined || otherButton || !isOnXAxisLabels(chart, event.offsetX, event.offsetY)) {
+      if (endDrag !== undefined || otherButton || !isOnXAxisLabels(chart, event.offsetX, event.offsetY, latest.current.labelBand)) {
         return;
       }
       const perPixel = msPerPixel(chart, event.offsetX);
