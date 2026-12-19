@@ -82,12 +82,14 @@ export function useTouchGestures(
    * True for a chart with the pin navigation and the y range select: a cartesian chart with one value for each
    * point. With `false`, a drag on a pinned chart is the drag of a chart with no pin.
    */
-  nav: boolean
+  nav: boolean,
+  /** The px under the grid that hold the x-axis labels: `X_AXIS_LABEL_BAND` plus the lane offset. */
+  labelBand: number = X_AXIS_LABEL_BAND
 ): void {
-  const latest = useRef({ tooltip, time, theme, getPoints, nav });
+  const latest = useRef({ tooltip, time, theme, getPoints, nav, labelBand });
   useEffect(() => {
-    latest.current = { tooltip, time, theme, getPoints, nav };
-  }, [tooltip, time, theme, getPoints, nav]);
+    latest.current = { tooltip, time, theme, getPoints, nav, labelBand };
+  }, [tooltip, time, theme, getPoints, nav, labelBand]);
   // True when the x axis shows a range that a host with no bounds has to answer. `time` is null until the host has
   // its answer. If the host drew no new range, the x axis goes back (see `useTimeAxisPan`).
   const awaitsHost = useRef(false);
@@ -229,8 +231,8 @@ export function useTouchGestures(
       const t = latest.current.time;
       let rect: Rect | null = null;
       let region: 'xband' | 'plot' = 'plot';
-      if (t && isOnXAxisLabels(chart, x, y)) {
-        rect = { x: grid.x, y: grid.y + grid.height, width: grid.width, height: X_AXIS_LABEL_BAND };
+      if (t && isOnXAxisLabels(chart, x, y, latest.current.labelBand)) {
+        rect = { x: grid.x, y: grid.y + grid.height, width: grid.width, height: latest.current.labelBand };
         region = 'xband';
       } else if (isInPlotArea(chart, x, y)) {
         rect = grid;
