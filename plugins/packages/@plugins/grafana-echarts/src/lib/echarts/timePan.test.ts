@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { AXIS_OFFSET_STEP } from 'lib/echarts/axes/yAxes';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { panTimeRange, rangeTransform, yAxisAt } from './timePan';
+import { isOnXAxisLabels, panTimeRange, rangeTransform, X_AXIS_LABEL_BAND, yAxisAt } from './timePan';
 
 // Core `calculatePanRange` is `@internal` and not in the exports of `@grafana/ui`, so the test loads its file.
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/XAxisInteractionAreaPlugin.tsx
@@ -93,5 +93,31 @@ describe('yAxisAt', () => {
     expect(at([axis], 80)).toBeNull();
     // The axis is also not the outer axis of the side.
     expect(at([axis, { position: 'left', type: 'log' }], 1)).toBe(1);
+  });
+});
+
+// A chart whose grid ends at `bottom`: a point is in the grid when its y is at most `bottom`.
+const gridEndingAt = (bottom: number) =>
+  ({ containPixel: (_finder: unknown, point: number[]) => point[1] <= bottom }) as unknown as EChartsType;
+
+describe('isOnXAxisLabels', () => {
+  it('counts the band under the grid as the labels', () => {
+    const chart = gridEndingAt(200);
+    expect(isOnXAxisLabels(chart, 10, 201)).toBe(true);
+    expect(isOnXAxisLabels(chart, 10, 200 + X_AXIS_LABEL_BAND)).toBe(true);
+    expect(isOnXAxisLabels(chart, 10, 200 + X_AXIS_LABEL_BAND + 1)).toBe(false);
+  });
+
+  it('counts the band it is given, for the lanes that push the labels down', () => {
+    // Three lanes of markers move the labels 21 px down, so the band is 24 + 21 (issue #1081).
+    const chart = gridEndingAt(200);
+    const band = X_AXIS_LABEL_BAND + 21;
+    expect(isOnXAxisLabels(chart, 10, 200 + X_AXIS_LABEL_BAND + 5, band)).toBe(true);
+    expect(isOnXAxisLabels(chart, 10, 200 + band)).toBe(true);
+    expect(isOnXAxisLabels(chart, 10, 200 + band + 1, band)).toBe(false);
+  });
+
+  it('does not count a point in the plot', () => {
+    expect(isOnXAxisLabels(gridEndingAt(200), 10, 100)).toBe(false);
   });
 });
