@@ -45,13 +45,14 @@ export function rangeTransform(
 }
 
 /**
- * True when `[x, y]` is on the labels of the bottom x axis: under the grid, and at most
- * `X_AXIS_LABEL_BAND` px from it.
+ * True when `[x, y]` is on the labels of the bottom x axis: under the grid, and at most `band` px from it.
+ * `band` is `X_AXIS_LABEL_BAND` for one row of markers, and that plus the lane offset when multi-lane markers
+ * push the labels further down (`getAnnotationLaneOffset`).
  * https://echarts.apache.org/en/api.html#echartsInstance.containPixel
  */
-export function isOnXAxisLabels(chart: EChartsType, x: number, y: number): boolean {
+export function isOnXAxisLabels(chart: EChartsType, x: number, y: number, band = X_AXIS_LABEL_BAND): boolean {
   const grid = { gridIndex: 0 };
-  return !chart.containPixel(grid, [x, y]) && chart.containPixel(grid, [x, y - X_AXIS_LABEL_BAND]);
+  return !chart.containPixel(grid, [x, y]) && chart.containPixel(grid, [x, y - band]);
 }
 
 /**
