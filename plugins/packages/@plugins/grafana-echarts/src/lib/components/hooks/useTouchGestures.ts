@@ -174,7 +174,7 @@ export function useTouchGestures(
     // A pan and a pinch show the range on a picture of the chart, so the chart does not draw again on each move.
     let preview: RangePreview | null | undefined;
     const showPreview = (t: TouchTime, range: AbsoluteTimeRange) => {
-      preview ??= startRangePreview(chart, t.range, t.timeZone, t.plotWidth);
+      preview ??= startRangePreview(chart, t.range, t.timeZone, t.plotWidth, latest.current.labelBand);
       preview?.show(range);
     };
     const endPreview = () => {
