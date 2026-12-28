@@ -2,6 +2,7 @@ import { type AbsoluteTimeRange } from '@grafana/data';
 import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { AXIS_OFFSET_STEP } from 'lib/echarts/axes/yAxes';
 import { type EChartsType } from 'lib/echarts/echarts';
+import { getPlotRect } from 'lib/echarts/plotArea';
 
 // Pan of the time range with a drag of the x-axis labels, as core time panels
 // (`XAxisInteractionAreaPlugin` of `@grafana/ui`, viz contract 26.1).
@@ -45,14 +46,19 @@ export function rangeTransform(
 }
 
 /**
- * True when `[x, y]` is on the labels of the bottom x axis: under the grid, and at most `band` px from it.
- * `band` is `X_AXIS_LABEL_BAND` for one row of markers, and that plus the lane offset when multi-lane markers
- * push the labels further down (`getAnnotationLaneOffset`).
+ * True when `[x, y]` is on the labels of the bottom x axis: under the grid, within `band` px of its bottom edge,
+ * and within its width. The point is compared with the plot rectangle, so a short plot keeps the band under its
+ * grid. `band` is `X_AXIS_LABEL_BAND` for one row of markers, and that plus the lane offset when multi-lane
+ * markers push the labels further down (`getAnnotationLaneOffset`).
  * https://echarts.apache.org/en/api.html#echartsInstance.containPixel
  */
 export function isOnXAxisLabels(chart: EChartsType, x: number, y: number, band = X_AXIS_LABEL_BAND): boolean {
-  const grid = { gridIndex: 0 };
-  return !chart.containPixel(grid, [x, y]) && chart.containPixel(grid, [x, y - band]);
+  const grid = getPlotRect(chart);
+  if (!grid) {
+    return false;
+  }
+  const bottom = grid.y + grid.height;
+  return x >= grid.x && x <= grid.x + grid.width && y > bottom && y <= bottom + band;
 }
 
 /**
