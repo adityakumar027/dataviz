@@ -47,7 +47,9 @@ export function startRangePreview(
   chart: EChartsType,
   start: AbsoluteTimeRange,
   timeZone: string,
-  plotWidth: number
+  plotWidth: number,
+  /** The px under the plot that hold the labels: `X_AXIS_LABEL_BAND` plus the lane offset. */
+  labelBand: number = X_AXIS_LABEL_BAND
 ): RangePreview | null {
   const grid = readGridRect(chart);
   const dom = chart.getDom();
@@ -71,13 +73,15 @@ export function startRangePreview(
   type Area = { x: number; y: number; width: number; height: number };
   const position = (r: Area) => `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;`;
   const bottom = grid.y + grid.height;
+  // The labels are `LABEL_MARGIN` under the plot, and the lanes of the markers move them further down.
+  const labelsTop = LABEL_MARGIN + labelBand - X_AXIS_LABEL_BAND;
   // The parts that do not move: all of the chart without the parts that move and the labels of the x axis.
   const still = copy(0, 0, chart.getWidth(), chart.getHeight());
   still.ctx?.clearRect(
     grid.x * ratio,
     (bottom + LABEL_MARGIN) * ratio,
     grid.width * ratio,
-    (X_AXIS_LABEL_BAND - LABEL_MARGIN) * ratio
+    (labelBand - LABEL_MARGIN) * ratio
   );
   /** A part of the picture that moves in its own area. `originX` is the left edge of the plot in the part. */
   const moving = (area: Area, originX: number) => {
@@ -105,11 +109,11 @@ export function startRangePreview(
   // The strip between the plot and the labels, which has the tick marks of the x axis and the annotation markers.
   // A marker on an edge of the plot is half out of it.
   const strip = moving(
-    { x: grid.x - EDGE, y: bottom + AXIS_LINE, width: grid.width + 2 * EDGE, height: LABEL_MARGIN - AXIS_LINE },
+    { x: grid.x - EDGE, y: bottom + AXIS_LINE, width: grid.width + 2 * EDGE, height: labelsTop - AXIS_LINE },
     EDGE
   );
   const labels = document.createElement('div');
-  labels.style.cssText = `${position({ ...grid, y: bottom + LABEL_MARGIN, height: 0 })}font-size:${AXIS_FONT_SIZE}px;line-height:1;white-space:nowrap`;
+  labels.style.cssText = `${position({ ...grid, y: bottom + labelsTop, height: 0 })}font-size:${AXIS_FONT_SIZE}px;line-height:1;white-space:nowrap`;
   const root = document.createElement('div');
   root.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
   root.append(still.canvas, plot.clip, strip.clip, labels);
