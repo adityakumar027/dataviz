@@ -105,7 +105,13 @@ export function useTimeAxisPan(
 
       let preview: RangePreview | null | undefined;
       const onMove = (e: MouseEvent) => {
-        preview ??= startRangePreview(chart, start, latest.current.timeZone, latest.current.plotWidth);
+        preview ??= startRangePreview(
+          chart,
+          start,
+          latest.current.timeZone,
+          latest.current.plotWidth,
+          latest.current.labelBand
+        );
         preview?.show(rangeAt(e.clientX - downClientX));
       };
       const onUp = (e: MouseEvent) => {
