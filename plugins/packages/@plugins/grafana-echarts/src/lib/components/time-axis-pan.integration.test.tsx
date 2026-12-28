@@ -1,6 +1,9 @@
-import { FieldType, toDataFrame } from '@grafana/data';
-import { render } from '@testing-library/react';
+import { DataTopic, FieldType, toDataFrame } from '@grafana/data';
+import { act, render } from '@testing-library/react';
 import { getInstanceByDom } from 'lib/echarts/echarts';
+import { ANNOTATION_LANE_SIZE } from 'lib/echarts/options/annotationMarkers';
+import { getPlotRect } from 'lib/echarts/plotArea';
+import { X_AXIS_LABEL_BAND } from 'lib/echarts/timePan';
 import { defaultTimeRange, getComponent, height } from 'test/panel';
 import { dragXAxis, msPerAxisPixel } from 'test/xAxisDrag';
 
@@ -14,6 +17,24 @@ const timeFrame = toDataFrame({
   fields: [
     { name: 'time', type: FieldType.time, values: [0, 1, 2, 3].map((i) => from + (i * (to - from)) / 3) },
     { name: 'cpu', type: FieldType.number, values: [10, 40, 20, 50], config: { displayName: 'cpu' } },
+  ],
+});
+
+// Two annotation frames, as two dashboard annotation queries give: a point, then a region.
+const pointFrame = toDataFrame({
+  meta: { dataTopic: DataTopic.Annotations },
+  fields: [
+    { name: 'time', type: FieldType.time, values: [from + 1_000_000] },
+    { name: 'color', type: FieldType.string, values: ['red'] },
+  ],
+});
+const regionFrame = toDataFrame({
+  meta: { dataTopic: DataTopic.Annotations },
+  fields: [
+    { name: 'time', type: FieldType.time, values: [from + 2_000_000] },
+    { name: 'timeEnd', type: FieldType.time, values: [from + 2_400_000] },
+    { name: 'isRegion', type: FieldType.boolean, values: [true] },
+    { name: 'color', type: FieldType.string, values: ['blue'] },
   ],
 });
 
@@ -95,5 +116,34 @@ describe('time axis pan in the Grafana panel', () => {
 
     expect(after.first).not.toBe(before.first);
     expect(after.offset).toBe(before.offset);
+  });
+
+  // Issue #1081: a second annotation frame moves the time labels one lane down, so a press under the plot that is
+  // further than the base band is still on the labels and starts the pan.
+  it('starts the pan from a press under the lane of a second annotation frame', async () => {
+    const onChangeTimeRange = jest.fn();
+    const { container, unmount } = render(
+      getComponent(
+        [timeFrame],
+        'line',
+        { animation: { enabled: false }, editorMode: 'advanced', annotations: { multiLane: true } },
+        { annotations: [pointFrame, regionFrame] },
+        { onChangeTimeRange }
+      )
+    );
+    const chart = getInstanceByDom(container.querySelector<HTMLElement>('[_echarts_instance_]')!)!;
+    const grid = getPlotRect(chart)!;
+    const x = Number(chart.convertToPixel({ xAxisIndex: 0 }, (from + to) / 2));
+    // Under the plot by the base band plus one lane, which is inside the band that two lanes make.
+    const y = grid.y + grid.height + X_AXIS_LABEL_BAND + ANNOTATION_LANE_SIZE;
+
+    act(() => {
+      chart.getZr().handler.dispatch('mousedown', { zrX: x, zrY: y });
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: x + 60 }));
+      document.dispatchEvent(new MouseEvent('mouseup', { clientX: x + 120 }));
+    });
+    unmount();
+
+    expect(onChangeTimeRange).toHaveBeenCalledTimes(1);
   });
 });
