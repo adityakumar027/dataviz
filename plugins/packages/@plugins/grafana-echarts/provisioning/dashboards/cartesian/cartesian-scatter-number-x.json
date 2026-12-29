@@ -394,6 +394,310 @@
       "title": "ECharts: Show, point shape, stroke, fill and line style",
       "type": "grafana-echartscartesian-panel",
       "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "A bar override on a number x axis (#1175). The bars take their bands from the X values, so the labels have the room of the axis, whatever the dashboard range.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "v"
+            },
+            "properties": [
+              {
+                "id": "custom.seriesType",
+                "value": "bar"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "scatter",
+        "showValues": "auto"
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "x,v\n1,10\n2,20\n3,30\n4,40",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: bars on a number x axis, sorted rows",
+      "type": "grafana-echartscartesian-panel",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "The same rows in the order 1, 11, 2, 12, 3. The bands come from the sorted X values, not from the row order.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "v"
+            },
+            "properties": [
+              {
+                "id": "custom.seriesType",
+                "value": "bar"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "scatter",
+        "showValues": "auto"
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "x,v\n1,10\n11,20\n2,30\n12,40\n3,50",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: bars on a number x axis, rows in mixed order",
+      "type": "grafana-echartscartesian-panel",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "The axis spans every series, so the wider X range of the scatter decides how much room a label has.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "v"
+            },
+            "properties": [
+              {
+                "id": "custom.seriesType",
+                "value": "bar"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 27
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "scatter",
+        "showValues": "auto"
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "x,v\n1,10\n2,20\n3,30",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        },
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "x,w\n0,5\n500,8\n1000,3",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B"
+        }
+      ],
+      "title": "ECharts: bars next to a series with a wider X range",
+      "type": "grafana-echartscartesian-panel",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Two bars with 13 digit values in a panel 5 grid columns wide. The axis adds about half a bar at each end, so the count is the span over the gap plus one.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "v"
+            },
+            "properties": [
+              {
+                "id": "custom.seriesType",
+                "value": "bar"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 5,
+        "x": 12,
+        "y": 27
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "scatter",
+        "showValues": "auto"
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "x,v\n3,1234567890123\n4,1234567890124",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: two bars in a narrow panel",
+      "type": "grafana-echartscartesian-panel",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "An empty X cell is a missing value, not zero: it is skipped, so one empty cell does not stretch the axis over the whole range.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "v"
+            },
+            "properties": [
+              {
+                "id": "custom.seriesType",
+                "value": "bar"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 17,
+        "y": 27
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "scatter",
+        "showValues": "auto"
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "x,v\n1000,10\n,20\n1002,30",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: bars with one empty X cell",
+      "type": "grafana-echartscartesian-panel",
+      "transformations": []
     }
   ]
 }
