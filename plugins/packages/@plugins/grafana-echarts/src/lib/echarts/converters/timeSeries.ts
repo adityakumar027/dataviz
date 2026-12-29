@@ -62,10 +62,8 @@ export function timeSeriesToEChartsOption(
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
   const hasTimeField = framesHaveTimeField(frames);
   const barXs = cartesian.filter((source) => source.isBar).map((source) => source.xs);
-  // A bar on a time axis takes its band from the dashboard range, which the axis shows. On a number x axis the
-  // range is the X values, so the band comes from them (issue #1175): the dashboard range would give millions of
-  // bands on a six-hour range and the bar labels would have no room.
-  const bandCount = getBarBandCount(barXs, timeRange.to.valueOf() - timeRange.from.valueOf(), hasTimeField);
+  const axisXs = cartesian.map((source) => source.xs);
+  const bandCount = getBarBandCount(barXs, axisXs, timeRange.to.valueOf() - timeRange.from.valueOf(), hasTimeField);
   const resolved = resolveSeriesValues(
     cartesian,
     { horizontal: false, bandCount, plotLength: layout.plotLength, overlapBars: true },
@@ -306,23 +304,40 @@ export function getDrawnSeries(
 }
 
 /**
- * The bands of the bars of a chart: the distance the x axis shows divided by the smallest gap between two bars.
- * A time axis shows the dashboard range. A number x axis shows the X values, so the dashboard range must not
- * decide the band there (issue #1175).
+ * The bands on the x axis of a chart: the distance the axis shows divided by the smallest gap between two bars,
+ * plus one, because the axis adds about half a bar at each end. A time axis shows the dashboard range; a number
+ * x axis shows the X values of every series, and the bars are counted from their own X values in sorted order,
+ * since a number X field arrives in any row order (issue #1175).
  */
-export function getBarBandCount(barXs: Array<ArrayLike<unknown>>, timeSpan: number, hasTimeField: boolean): number {
-  return getTimeBandCount(barXs, hasTimeField ? timeSpan : getNumberSpan(barXs));
+export function getBarBandCount(
+  barXs: Array<ArrayLike<unknown>>,
+  axisXs: Array<ArrayLike<unknown>>,
+  timeSpan: number,
+  hasTimeField: boolean
+): number {
+  if (hasTimeField) {
+    return getTimeBandCount(barXs, timeSpan);
+  }
+  const span = getNumberSpan(axisXs);
+  const gap = getSmallestGap(barXs);
+  if (!(span > 0) || !(gap > 0)) {
+    return 0;
+  }
+  return Math.round(span / gap) + 1;
 }
 
 /**
- * The span of the X values of a number x axis: the largest value less the smallest. It is the distance the axis
- * shows, the way the dashboard range is for a time axis.
+ * The span of the X values of a number x axis: the largest value less the smallest, over every series, because
+ * the axis spans all of them. A null cell is skipped rather than read as zero.
  */
-export function getNumberSpan(times: Array<ArrayLike<unknown>>): number {
+export function getNumberSpan(seriesXs: Array<ArrayLike<unknown>>): number {
   let min = Infinity;
   let max = -Infinity;
-  for (const values of times) {
+  for (const values of seriesXs) {
     for (const value of Array.from(values)) {
+      if (value == null) {
+        continue;
+      }
       const number = Number(value);
       if (Number.isFinite(number)) {
         min = Math.min(min, number);
@@ -331,6 +346,23 @@ export function getNumberSpan(times: Array<ArrayLike<unknown>>): number {
     }
   }
   return Number.isFinite(min) ? max - min : 0;
+}
+
+/** The smallest gap between two bars of a number x axis, in sorted order: the X values arrive in any row order. */
+function getSmallestGap(seriesXs: Array<ArrayLike<unknown>>): number {
+  let gap = Infinity;
+  for (const values of seriesXs) {
+    const sorted = Array.from(values, (value) => (value == null ? NaN : Number(value)))
+      .filter((value) => Number.isFinite(value))
+      .sort((a, b) => a - b);
+    for (let i = 1; i < sorted.length; i++) {
+      const step = sorted[i] - sorted[i - 1];
+      if (step > 0 && step < gap) {
+        gap = step;
+      }
+    }
+  }
+  return gap;
 }
 
 /**
