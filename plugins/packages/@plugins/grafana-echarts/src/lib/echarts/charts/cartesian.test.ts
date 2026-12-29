@@ -195,7 +195,7 @@ describe('cartesian bars: time axis', () => {
     expect(getBarBandCount(xs, xs, sixHours, true)).toBe(sixHours);
     // Three bars a unit apart span two units, and the axis adds a bar at each end.
     expect(getBarBandCount(xs, xs, sixHours, false)).toBe(3);
-    expect(getBarBandCount([[1]], [[1]], sixHours, false)).toBe(0);
+    expect(getBarBandCount([[1]], [[1]], sixHours, false)).toBe(1);
     expect(getBarBandCount([], [], sixHours, false)).toBe(0);
     expect(
       getNumberSpan([
@@ -203,6 +203,21 @@ describe('cartesian bars: time axis', () => {
         [5, 9],
       ])
     ).toBe(8);
+  });
+
+  // ECharts puts the X values of every bar series on one axis, so the gap between a bar of one series and a bar
+  // of another decides the band as well.
+  it('takes the gap of a number x axis across every bar series', () => {
+    const first = [1, 5, 9];
+    const second = [3, 7];
+    // Sorted together the values are a gap of two apart, so eight units of span hold four bands and the ends.
+    expect(getBarBandCount([first, second], [first, second], 0, false)).toBe(5);
+    expect(getBarBandCount([first], [first], 0, false)).toBe(3);
+  });
+
+  // A single bar has no span, and used to get no band, so its label never showed.
+  it('gives a single bar on a number x axis one band', () => {
+    expect(getBarBandCount([[7]], [[7]], 0, false)).toBe(1);
   });
 
   // The X values of a number x axis arrive in row order. Gaps read in that order are not the gaps of the axis.
@@ -243,7 +258,7 @@ describe('cartesian bars: time axis', () => {
     });
     const labelSize = (spanMs: number) => {
       const ctx = {
-        ...context([frame], { showValues: true }, 'scatter'),
+        ...context([frame], { showValues: 'always' }, 'scatter'),
         timeRange: { from: dateTime(0), to: dateTime(spanMs), raw: { from: 'now-1h', to: 'now' } },
       };
       const bar = (build(ctx).series as Array<{ type?: string; label?: { fontSize?: number } }>).find(
