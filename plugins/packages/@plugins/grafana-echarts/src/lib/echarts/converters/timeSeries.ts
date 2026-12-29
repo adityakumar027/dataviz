@@ -60,10 +60,12 @@ export function timeSeriesToEChartsOption(
     return null;
   }
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
-  const bandCount = getTimeBandCount(
-    cartesian.filter((source) => source.isBar).map((source) => source.xs),
-    timeRange.to.valueOf() - timeRange.from.valueOf()
-  );
+  const hasTimeField = framesHaveTimeField(frames);
+  const barXs = cartesian.filter((source) => source.isBar).map((source) => source.xs);
+  // A bar on a time axis takes its band from the dashboard range, which the axis shows. On a number x axis the
+  // range is the X values, so the band comes from them (issue #1175): the dashboard range would give millions of
+  // bands on a six-hour range and the bar labels would have no room.
+  const bandCount = getBarBandCount(barXs, timeRange.to.valueOf() - timeRange.from.valueOf(), hasTimeField);
   const resolved = resolveSeriesValues(
     cartesian,
     { horizontal: false, bandCount, plotLength: layout.plotLength, overlapBars: true },
@@ -71,7 +73,6 @@ export function timeSeriesToEChartsOption(
     theme
   );
 
-  const hasTimeField = framesHaveTimeField(frames);
   let cartesianIndex = 0;
   return refs.map(({ frame, field, timeField, type }, i) => {
     const { color } = sources[i];
@@ -302,6 +303,34 @@ export function getDrawnSeries(
     const drawn = rows.map((row) => values[row] ?? null);
     return isConstant(field, type === 'bar') ? { rows, ...constantValues(drawn) } : { rows, values: drawn };
   });
+}
+
+/**
+ * The bands of the bars of a chart: the distance the x axis shows divided by the smallest gap between two bars.
+ * A time axis shows the dashboard range. A number x axis shows the X values, so the dashboard range must not
+ * decide the band there (issue #1175).
+ */
+export function getBarBandCount(barXs: Array<ArrayLike<unknown>>, timeSpan: number, hasTimeField: boolean): number {
+  return getTimeBandCount(barXs, hasTimeField ? timeSpan : getNumberSpan(barXs));
+}
+
+/**
+ * The span of the X values of a number x axis: the largest value less the smallest. It is the distance the axis
+ * shows, the way the dashboard range is for a time axis.
+ */
+export function getNumberSpan(times: Array<ArrayLike<unknown>>): number {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const values of times) {
+    for (const value of Array.from(values)) {
+      const number = Number(value);
+      if (Number.isFinite(number)) {
+        min = Math.min(min, number);
+        max = Math.max(max, number);
+      }
+    }
+  }
+  return Number.isFinite(min) ? max - min : 0;
 }
 
 /**
