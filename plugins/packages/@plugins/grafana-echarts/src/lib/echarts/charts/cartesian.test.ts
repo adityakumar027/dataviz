@@ -21,7 +21,7 @@ import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { toSymlog } from 'lib/echarts/axes/symlog';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
-import { getTimeBandCount } from 'lib/echarts/converters/timeSeries';
+import { getBarBandCount, getNumberSpan, getTimeBandCount } from 'lib/echarts/converters/timeSeries';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { applyGrafanaFieldDefaults } from 'test/panel';
@@ -184,6 +184,22 @@ describe('cartesian bars: time axis', () => {
   it('counts the time bands from the smallest gap between two points', () => {
     expect(getTimeBandCount([[0, 10, 30]], 100)).toBe(10);
     expect(getTimeBandCount([[5]], 100)).toBe(0);
+  });
+
+  // Issue #1175: a bar on a number x axis takes its band from the X values, not from the dashboard range, which
+  // gave millions of bands on a six-hour range and left the bar labels no room.
+  it('takes the bands of a bar on a number x axis from the X values', () => {
+    const sixHours = 6 * 60 * 60 * 1000;
+    expect(getBarBandCount([[1, 2, 3]], sixHours, true)).toBe(sixHours);
+    expect(getBarBandCount([[1, 2, 3]], sixHours, false)).toBe(2);
+    expect(getBarBandCount([[1]], sixHours, false)).toBe(0);
+    expect(getBarBandCount([], sixHours, false)).toBe(0);
+    expect(
+      getNumberSpan([
+        [1, 2, 3],
+        [5, 9],
+      ])
+    ).toBe(8);
   });
 });
 
