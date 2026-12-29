@@ -64,7 +64,7 @@ describe('bars on a number x axis', () => {
       ],
     });
 
-  const chart = (frames: ReturnType<typeof barFrame>[], panelWidth?: number) =>
+  const chart = (frames: Array<ReturnType<typeof barFrame>>, panelWidth?: number) =>
     getComponent(
       frames,
       'scatter',
