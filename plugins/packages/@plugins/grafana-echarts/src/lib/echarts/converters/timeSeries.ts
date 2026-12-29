@@ -305,9 +305,10 @@ export function getDrawnSeries(
 
 /**
  * The bands on the x axis of a chart: the distance the axis shows divided by the smallest gap between two bars,
- * plus one, because the axis adds about half a bar at each end. A time axis shows the dashboard range; a number
- * x axis shows the X values of every series, and the bars are counted from their own X values in sorted order,
- * since a number X field arrives in any row order (issue #1175).
+ * plus one, because the axis adds about half a bar at each end. A time axis shows the dashboard range. A number
+ * x axis shows the X values of every series, and the bars are counted from the X values of every bar series at
+ * once, sorted, because the axis puts them all on one scale and a number X field arrives in any row order
+ * (issue #1175).
  */
 export function getBarBandCount(
   barXs: Array<ArrayLike<unknown>>,
@@ -319,8 +320,15 @@ export function getBarBandCount(
     return getTimeBandCount(barXs, timeSpan);
   }
   const span = getNumberSpan(axisXs);
-  const gap = getSmallestGap(barXs);
-  if (!(span > 0) || !(gap > 0)) {
+  const { gap, count } = getBarGaps(barXs);
+  if (count === 0) {
+    return 0;
+  }
+  if (!(span > 0)) {
+    // One X value: the axis holds the bar and the room of a bar at each end.
+    return 1;
+  }
+  if (!Number.isFinite(gap) || gap <= 0) {
     return 0;
   }
   return Math.round(span / gap) + 1;
@@ -348,28 +356,33 @@ export function getNumberSpan(seriesXs: Array<ArrayLike<unknown>>): number {
   return Number.isFinite(min) ? max - min : 0;
 }
 
-/** The smallest gap between two bars of a number x axis, in sorted order: the X values arrive in any row order. */
-function getSmallestGap(seriesXs: Array<ArrayLike<unknown>>): number {
-  let gap = Infinity;
-  for (const values of seriesXs) {
-    const sorted = Array.from(values, (value) => (value == null ? NaN : Number(value)))
-      .filter((value) => Number.isFinite(value))
-      .sort((a, b) => a - b);
-    for (let i = 1; i < sorted.length; i++) {
-      const step = sorted[i] - sorted[i - 1];
-      if (step > 0 && step < gap) {
-        gap = step;
+/** The smallest gap between two bars of a number x axis, over every bar series at once, and how many bar X
+ * values there are. ECharts puts the X values of all the bar series on one axis, so the gap between a bar of one
+ * series and a bar of another counts too. The X values arrive in any row order, so they are sorted first. */
+function getBarGaps(seriesXs: Array<ArrayLike<unknown>>): { gap: number; count: number } {
+  const values: number[] = [];
+  for (const series of seriesXs) {
+    for (const value of Array.from(series)) {
+      if (value == null) {
+        continue;
+      }
+      const number = Number(value);
+      if (Number.isFinite(number)) {
+        values.push(number);
       }
     }
   }
-  return gap;
+  values.sort((a, b) => a - b);
+  let gap = Infinity;
+  for (let i = 1; i < values.length; i++) {
+    const step = values[i] - values[i - 1];
+    if (step > 0 && step < gap) {
+      gap = step;
+    }
+  }
+  return { gap, count: values.length };
 }
 
-/**
- * Bar bands on a time axis: ECharts sizes a time-axis bar from the smallest gap
- * between two points, so the axis span holds `span / gap` bands.
- * https://echarts.apache.org/en/option.html#series-bar.barWidth
- */
 export function getTimeBandCount(times: Array<ArrayLike<unknown>>, span: number): number {
   let gap = Infinity;
   for (const values of times) {
