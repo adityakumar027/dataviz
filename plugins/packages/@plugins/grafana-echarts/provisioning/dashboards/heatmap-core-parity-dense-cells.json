@@ -366,6 +366,102 @@
       ],
       "title": "echarts: Dense cells, bound of 0, Y bucket scale Log 2",
       "type": "grafana-echartsheatmap-panel"
+    },
+    {
+      "type": "heatmap",
+      "title": "core: One-click data link",
+      "description": "Core Heatmap has the One click switch, but no click opens the link. A click pins a tooltip with the text \"Click to open\".",
+      "id": 7,
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "panelId": 1,
+          "refId": "A",
+          "withTransforms": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "title": "Sparse cells",
+              "url": "/d/heatmap-sparse-cells",
+              "targetBlank": true,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "rowsFrame": {
+          "yBucketScale": {
+            "type": "log",
+            "log": 2
+          }
+        },
+        "color": {
+          "mode": "scheme",
+          "scheme": "Spectral"
+        }
+      }
+    },
+    {
+      "type": "grafana-echartsheatmap-panel",
+      "title": "echarts: One-click data link",
+      "description": "A hover shows \"Click to open\" and the link of the cell. A click opens it in a new tab.",
+      "id": 8,
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "panelId": 1,
+          "refId": "A",
+          "withTransforms": true
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 12,
+        "h": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "title": "Sparse cells",
+              "url": "/d/heatmap-sparse-cells",
+              "targetBlank": true,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "rowsFrame": {
+          "yBucketScale": {
+            "type": "log",
+            "log": 2
+          }
+        },
+        "color": {
+          "mode": "scheme",
+          "scheme": "Spectral"
+        }
+      }
     }
   ],
   "schemaVersion": 41,

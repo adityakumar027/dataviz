@@ -17,7 +17,8 @@ plugins/
 │   │       ├── package.json
 │   │       └── tsconfig.json
 │   ├── @grafana/              # Libraries that are to be published to npm
-│   │   └── table/             # The Grafana table (@grafana/table)
+│   │   ├── table/             # The Grafana table (@grafana/table)
+│   │   └── viz-ui/            # Shared visualization components (@grafana/viz-ui)
 │   └── @plugins/              # Grafana plugins
 │       └── grafana-workspace-panel/   # Example panel plugin
 │           ├── src/

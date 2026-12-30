@@ -210,7 +210,8 @@ describe('plot alignment between panels', () => {
 
     it('keeps its own position', async () => {
       // A wide gutter on the left of one panel and on the right of an other: each plot fits, the aligned plot does not.
-      const panels = [longLabels(10), heatmap];
+      const wideColorScale = heatmapCanvasOptions({ heatmapColorScale: { placement: 'right', width: 100 } });
+      const panels = [longLabels(10), { ...heatmap, options: wideColorScale }];
       const natural = plotEdges((await renderPanels(panels)).container);
       expect(natural.every(({ left, right }) => left + right <= panelWidth / 2)).toBe(true);
       expect(natural[0].left + natural[1].right).toBeGreaterThan(panelWidth / 2);

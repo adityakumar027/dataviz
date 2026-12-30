@@ -526,7 +526,9 @@ Read the calculate rows with these limits:
 - At 100,000 buckets, each of the seven pointer positions of the command is on a gap for the ECharts panel, so the command gives no hover time for that panel.
 - With calculate, the first draw and the time range include the calculation of the buckets from 10 raw series. At 500,000 buckets, that input is 1.5 million points.
 
-The calculation costs the ECharts panel more than core, although the two panels use the same core transformer. At 500,000 buckets the ECharts time range is 131 ms longer than its resize, and the core time range is 27 ms longer than its resize. A second operation gave 134 ms and 43 ms. The dense shape does not have this difference. The cause is not known: see [issue 1011](https://github.com/grafana/dataviz/issues/1011).
+Before the fix of [issue 1011](https://github.com/grafana/dataviz/issues/1011), the calculation cost the ECharts panel more than core, although the two panels use the same core transformer. In the reference measurement, at 500,000 buckets the ECharts time range was 131 ms longer than its resize, and the core time range was 27 ms longer than its resize. A second operation gave 134 ms and 43 ms. The dense shape does not have this difference. The cause was the conversion of core's dense `heatmap-cells` frame in the ECharts panel: for each of the 500,000 cells it built a string key to find the cell's Y bucket, although a dense frame has one bucket for each Y bound. It also built filtered intermediate arrays for the bucket sizes and checked whether they fit a log scale when the rows scale was not log. The fix precomputes one bucket for each dense Y bound and reuses it for every cell, collects finite bounds in a Set without an intermediate array, skips the log check unless the rows scale is log, and keeps the first frame's cell array instead of copying it.
+
+The fix was measured on 2026-12-30 with Grafana 13.3.0, ECharts 6.1.0, the production build of the plugin, headless Chromium 1260 (Playwright 1.66.1) on a Linux x86_64 machine with an Intel Core i5-4590 CPU in Docker. Before the change, the same machine measured 2.2x core for the time range at 500,000 buckets (711 ms against 322 ms). After the change, two operations measured 1.5x (484 ms against 322 ms in both). Absolute numbers on this machine differ from the reference machine above; compare the ratios.
 
 Two results are not related to the frame shape:
 
@@ -568,7 +570,7 @@ A workflow runs `pnpm run bench:heatmap` on each PR that changes the heatmap mod
 
 Each measure is in budget at each size, for the dense shape and the sparse shape. The smallest margin is the time range at 500,000 dense cells: 1.9x.
 
-For the calculate shape, each measure that has a result is in budget, with one that is at the budget: the time range at 500,000 buckets. Two operations gave 2.0x (189 ms against 95 ms) and 1.85x (196 ms against 106 ms). One animation frame is approximately 0.18 on this ratio, so the measurement cannot show that this measure is below 2x. The hover of the ECharts panel at 100,000 buckets has no result.
+For the calculate shape, the reference table above was measured before the fix of issue 1011. It had one measure at the budget: the time range at 500,000 buckets, at 2.0x (189 ms against 95 ms) and 1.85x (196 ms against 106 ms). In the post-fix measurement above, that ratio is 1.5x (484 ms against 322 ms), which is 160 ms below 2x core, or more than one animation frame. The hover of the ECharts panel at 100,000 buckets has no result.
 
 # Flame graph against core Flame graph
 

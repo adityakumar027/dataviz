@@ -324,18 +324,34 @@ describe('annotation marker tooltip', () => {
     }
   );
 
-  it('pins the marker tooltip on a click, as core', async () => {
-    const chart = await renderPanel(TooltipDisplayMode.Single);
-    const [x, y] = markerCenter(chart, 0);
-    await dispatch(chart, 'mousemove', x, y);
-    await clickAt(chart, x, y);
-    // A pinned tooltip has a close button, and a move off the marker keeps it.
-    await dispatch(chart, 'mousemove', x + 40, y);
-    await dispatch(chart, 'mousemove', x + 41, y);
-    await dispatch(chart, 'mousemove', x + 42, y);
-    expect(tooltipText()).toContain('Deploy');
-    expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
-  });
+  it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
+    'pins the marker tooltip on a click in %s mode, as core',
+    async (mode) => {
+      const chart = await renderPanel(mode);
+      const [x, y] = markerCenter(chart, 0);
+      await dispatch(chart, 'mousemove', x, y);
+      // The second click dismisses the first pin and pins again.
+      await clickAt(chart, x, y);
+      await clickAt(chart, x, y);
+      // A pinned tooltip has a close button, and a move off the marker keeps it.
+      await dispatch(chart, 'mousemove', x + 40, y);
+      await dispatch(chart, 'mousemove', x + 41, y);
+      await dispatch(chart, 'mousemove', x + 42, y);
+      expect(tooltipText()).toContain('Deploy');
+      expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
+    }
+  );
+
+  it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
+    'keeps the marker tooltip for a short time after the pointer leaves the marker in %s mode',
+    async (mode) => {
+      const chart = await renderPanel(mode);
+      const [x, y] = markerCenter(chart, 0);
+      await dispatch(chart, 'mousemove', x, y);
+      await dispatch(chart, 'mousemove', x + 40, y);
+      expect(tooltipText()).toContain('Deploy');
+    }
+  );
 
   it('opens the editor with the text of a saved annotation on a click on Edit', async () => {
     const saved = toDataFrame({

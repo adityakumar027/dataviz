@@ -15,6 +15,7 @@ dataViz/                    # git root
     ├── packages/
     │   ├── @shared/core/               # @shared/core — shared utilities package
     │   ├── @grafana/table/             # @grafana/table — the Grafana table (TableNG of @grafana/ui/unstable for now)
+    │   ├── @grafana/viz-ui/            # Shared visualization components (@grafana/viz-ui)
     │   └── @plugins/
     │       ├── grafana-workspace-panel/  # template/example panel plugin (this monorepo's build system)
     │       └── grafana-clock-panel/      # imported from grafana/clock-panel (own toolchain, see below)

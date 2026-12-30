@@ -3,6 +3,7 @@ import { type VizLegendOptions } from '@grafana/schema';
 import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
 import { type RefObject } from 'react';
 import { type PanelOptions } from 'types';
@@ -32,4 +33,5 @@ export interface ChartContentProps {
   onFieldConfigChange: PanelComponentProps['onFieldConfigChange'];
   onOptionsChange: PanelComponentProps['onOptionsChange'];
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
 }

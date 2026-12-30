@@ -227,9 +227,8 @@ byValue + bySeries).
   a move up or down. Thus, for a core panel, the horizontal line follows the pointer on its plot (`u-over`). While a
   click pins the core tooltip, core locks its cursor, and the line stays at the height of the click. A click that pins
   no tooltip, for example when the tooltip is off, does not stop the line. Differences from core:
-  - Series with different time steps: core shows each series at its own nearest point. The panel shows only the
-    series that have a point at the nearest time, as its All tooltip. For example, with one series every 10 minutes
-    and one every hour, at 04:30 core shows `dense 21` and `sparse 30`, and the panel shows `dense 21`.
+  - All rows, also in the All tooltip of the panel: core counts the times of a series that a legend click hides, so
+    its header can show a time with no drawn point. This panel uses only the times of the drawn series.
   - Core panels draw the horizontal line of a hover of this panel at half of the plot height, because
     `EventBusPlugin` does not read `point.panelRelY`.
   - A drag does not sync. Core shows the selected band on the other core panels through the cursor sync of uPlot,
@@ -259,7 +258,8 @@ byValue + bySeries).
     for each mark. On a scatter chart with more than 3,000 points, the emphasis changes only the color
     (`hoverLayerThreshold`).
 - **Hide in area** has three toggles, as core. `viz` removes the series from the
-  chart, and the series stays grey in the legend. `legend` removes the legend
+  chart, and the series stays grey in the legend (not on a number x axis, see
+  [xychart.md](./xychart.md)). `legend` removes the legend
   item. `tooltip` removes the tooltip row. A click on a legend item sets the
   same `viz` state.
 - **Annotations** draw on the time axis (line, bar and scatter) and on the candlestick
@@ -413,7 +413,7 @@ the registered runtime surface.
 | `series` (line)                                                                                | Supported       | `seriesType: line`; a panel can mix bar/scatter per field.                                                                                                                                                                                   |
 | `grid`                                                                                         | Supported       | Single cartesian grid; spacing adapts to stacked y-axes and legend.                                                                                                                                                                          |
 | `xAxis` / `yAxis`                                                                              | Supported       | X follows the data (time or category); one y-axis per field unit.                                                                                                                                                                            |
-| `tooltip`                                                                                      | Supported       | Rendered by a React `@grafana/ui` `VizTooltip` overlay; the (invisible) ECharts tooltip only drives hover + "All"-mode aggregation. Mode maps to `trigger` (item / axis / none). Supports pin, data links, ad-hoc filters, max width/height. |
+| `tooltip`                                                                                      | Supported       | Rendered by a React `@grafana/ui` `VizTooltip` overlay; the (invisible) ECharts tooltip only drives hover + category "All" tooltip. Mode maps to `trigger` (item / axis / none). Supports pin, data links, ad-hoc filters, max width/height. |
 | Tooltip: hover sort, hide zeros                                                                | Supported       | `tooltip.sort` / `tooltip.hideZeros` (Multi only)                                                                                                                                                                                            |
 | Tooltip: max width / height + scroll                                                           | Supported       | `tooltip.maxWidth` / `maxHeight` (React `VizTooltip`)                                                                                                                                                                                        |
 | Tooltip: click-to-pin, data links, ad-hoc filters                                              | Supported       | React `VizTooltip` footer (with "Add annotation")                                                                                                                                                                                            |

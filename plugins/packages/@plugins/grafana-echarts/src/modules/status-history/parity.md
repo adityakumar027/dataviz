@@ -40,6 +40,7 @@ option paths and defaults are core's.
 | Color scheme          | Grafana `field.display`, default Thresholds              | Supported     | [canvas: status grid of numbers in threshold colours][canvas]                                                      | [parity dashboard][db-parity] · [#101][live-101] |
 | Value mappings        | Grafana `field.display`; mapped `null`/`NaN` draw a cell | Supported     | [canvas: string states with value mappings][canvas], [unit: draws no cell for undefined, null or NaN][prepare]     | [parity dashboard][db-parity] · [#108][live-108] |
 | Thresholds            | Grafana `field.display`; never merged by step            | Supported     | [unit: does not merge threshold steps][prepare]                                                                    | [parity dashboard][db-parity] · [#103][live-103] |
+| Data links            | Grafana `getLinks`, also with One click                  | Supported     | [integration: shows the link of the hovered item, and a click opens it with no pin: %s][one-click]                 | [parity dashboard][db-parity] · [#115][live-115] |
 | Axis placement, width | —                                                        | Not supported | —                                                                                                                  | —                                                |
 | Hide in area          | —                                                        | Not supported | —                                                                                                                  | —                                                |
 
@@ -60,6 +61,8 @@ option paths and defaults are core's.
 - **X axis ticks.** Core puts the ticks on the sample times. ECharts puts them on round times, so
   a tick can sit between two cells. Issue #101.
 - **Last X axis label.** A tick at the right edge can have its label cut ("16:0"). Issue #120.
+- **Data links.** The differences of the state timeline apply. See
+  [its parity doc](../state-timeline/parity.md#differences-from-core).
 - **Shared crosshair and shared tooltip.** Core draws no line. It lightens the cells at the time of the
   other panel. This panel draws the line and does not lighten the cells. Core hides the shared tooltip in
   the space between two cells. This panel keeps the tooltip of the nearest sample there, so the tooltip
@@ -75,6 +78,7 @@ option paths and defaults are core's.
 [tooltip]: ../../lib/echarts/tooltip/timeline.test.ts
 [tooltip-int]: ../../lib/components/timeline-tooltip.integration.test.tsx
 [sync]: ../../lib/components/cursor-sync.integration.test.tsx
+[one-click]: ../../lib/components/one-click-links.integration.test.tsx
 [db-parity]: ../../../provisioning/dashboards/timeline/status-history-core-parity.json
 [db-sync]: ../../../provisioning/dashboards/cursor-sync.json
 [live-100]: http://localhost:3001/d/echarts-status-history-parity?viewPanel=100
@@ -85,3 +89,4 @@ option paths and defaults are core's.
 [live-111]: http://localhost:3001/d/echarts-status-history-parity?viewPanel=111
 [live-112]: http://localhost:3001/d/echarts-status-history-parity?viewPanel=112
 [live-114]: http://localhost:3001/d/echarts-status-history-parity?viewPanel=114
+[live-115]: http://localhost:3001/d/echarts-status-history-parity?viewPanel=115

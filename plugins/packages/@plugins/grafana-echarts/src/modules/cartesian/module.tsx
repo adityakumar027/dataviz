@@ -47,7 +47,7 @@ import { addCartesianXTickRotateOptions } from 'lib/grafana/editor/cartesian/x-t
 import { addCartesianSeriesMappingOption, addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
-import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
+import { ONE_CLICK_LINKS_OPTION, STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { addPerformanceOptions } from 'lib/grafana/editor/common/performance-options';
 import { type PanelOptions } from 'types';
@@ -79,7 +79,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
   // core Time series and XY chart.
   // https://grafana.com/docs/grafana/latest/panels-visualizations/configure-data-links/
   .useFieldConfig({
-    standardOptions: { ...STANDARD_FIELD_OPTIONS, [FieldConfigProperty.Links]: { settings: { showOneClick: true } } },
+    standardOptions: { ...STANDARD_FIELD_OPTIONS, [FieldConfigProperty.Links]: ONE_CLICK_LINKS_OPTION },
     // Per-field series type override. Combined with Grafana field overrides
     // (by name, regex, type, or query), this lets a single panel mix cartesian
     // types, e.g. drawing one field as `bar` and another as `line`. Unset

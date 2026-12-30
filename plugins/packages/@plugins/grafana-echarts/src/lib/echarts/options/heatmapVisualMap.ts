@@ -1,4 +1,5 @@
 import { colorManipulator, type DisplayProcessor, formattedValueToString, type GrafanaTheme2 } from '@grafana/data';
+import { type GraphicComponentOption } from 'echarts';
 import {
   type ContinuousVisualMapOption,
   type PiecewiseVisualMapOption,
@@ -6,18 +7,28 @@ import {
 } from 'echarts/types/dist/shared';
 import { getThemeTextStyle } from 'lib/echarts/options/base';
 import { getCoreHeatmapColors, getHeatmapColors, isCoreHeatmapScheme } from 'lib/echarts/options/constants';
-import { type HeatmapColorScalePlacement, type HeatmapColorScheme } from 'lib/echarts/options/types';
+import {
+  COLOR_SCALE_THICKNESS,
+  getHeatmapColorScaleBarPosition,
+  getHeatmapColorScaleLabels,
+  getHeatmapColorScaleLayout,
+} from 'lib/echarts/options/heatmapColorScale';
+import {
+  type HeatmapColorScalePlacement,
+  type HeatmapColorScaleWidth,
+  type HeatmapColorScheme,
+} from 'lib/echarts/options/types';
 import { type CoreHeatmapOptions } from 'types';
 
-/** Bar thickness (px), shared by both orientations (ECharts `itemWidth`). */
-const VISUALMAP_ITEM_THICKNESS = 12;
-/** Bar length (px) along the gradient; ECharts uses `itemHeight` in both orientations. */
-const VISUALMAP_ITEM_LENGTH = 120;
-const VISUALMAP_RIGHT_INSET = 0;
-const VISUALMAP_BOTTOM_INSET = 0;
+// ECharts positions the bar and its two handles as one box. This is how far a handle goes out of the 9 px bar.
+// `handleSize` is 120%, the border is 1 px and `handleIcon` is 29 by 7. A side is 10.8 / 2 + 1 - 9 / 2 = 1.9 px, and an
+// end is 10.8 * (7 / 29) / 2 + 1 = 2.3 px.
+// https://echarts.apache.org/en/option.html#visualMap-continuous.handleSize
+const HANDLE_OVERHANG = { side: 1.9, end: 2.3 };
+const NO_LABEL = () => '';
 /**
  * The least count of color stops for the bar of a core scheme. ECharts blends two adjacent stops, so each step
- * color is repeated. With 1,024 stops, the blend between two steps is about 0.1 px of the 120 px bar.
+ * color is repeated. With 1,024 stops, the blend between two steps is at most 0.3 px of the 300 px bar.
  */
 const MIN_STEPPED_BAR_STOPS = 1024;
 
@@ -34,6 +45,16 @@ export interface HeatmapVisualMapParams {
   /** Core heatmap color options: opacity mode and a fixed value range. */
   color?: CoreHeatmapOptions['color'];
   formatDisplayValue: DisplayProcessor;
+  width?: HeatmapColorScaleWidth;
+  plotWidth?: number;
+  plotHeight?: number;
+}
+
+export interface HeatmapColorScaleLegend {
+  visualMap: VisualMapComponentOption[];
+  labels?: GraphicComponentOption;
+  right: number;
+  bottom: number;
 }
 
 /** Color stops for opacity mode. Enough stops to follow the exponential curve. */
@@ -172,7 +193,7 @@ function getColorRange({ valueMin, valueMax, color }: Pick<HeatmapVisualMapParam
  * Continuous visualMap (the heatmap color scale) shared by the binned and matrix
  * layouts, after a hidden piecewise visualMap that gives the cells of a core scheme
  * their step colors. Placed on the right (vertical) or bottom (horizontal) per `placement`,
- * inset from the panel edge and kept thin so it sits within the grid margin the
+ * so it sits within the grid margin the
  * heatmap reserves (see `getHeatmapGrid`) instead of overlapping the cells, axis,
  * or legend. `hoverLink` highlights the cells in a hovered value range.
  *
@@ -180,7 +201,7 @@ function getColorRange({ valueMin, valueMax, color }: Pick<HeatmapVisualMapParam
  * orientations, so the same sizes apply to horizontal and vertical.
  * See https://echarts.apache.org/en/option.html#visualMap-continuous
  */
-export function getHeatmapVisualMap({
+export function getHeatmapColorScaleLegend({
   valueMin,
   valueMax,
   dimension,
@@ -190,45 +211,41 @@ export function getHeatmapVisualMap({
   placement = 'right',
   color,
   formatDisplayValue,
-}: HeatmapVisualMapParams): VisualMapComponentOption[] {
+  width,
+  plotWidth,
+  plotHeight,
+}: HeatmapVisualMapParams): HeatmapColorScaleLegend {
   const { min, max: top } = getColorRange({ valueMin, valueMax, color });
-  // Position/size the bar per placement. ECharts positions accept a number (px)
-  // or a percent/keyword string, so plain px numbers are used here.
-  const orientation: Pick<
-    ContinuousVisualMapOption,
-    'orient' | 'left' | 'right' | 'top' | 'bottom' | 'itemWidth' | 'itemHeight'
-  > =
-    placement === 'bottom'
-      ? {
-          orient: 'horizontal',
-          bottom: VISUALMAP_BOTTOM_INSET,
-          left: 'center',
-          itemWidth: VISUALMAP_ITEM_THICKNESS,
-          itemHeight: VISUALMAP_ITEM_LENGTH,
-        }
-      : {
-          orient: 'vertical',
-          right: VISUALMAP_RIGHT_INSET,
-          top: 'middle',
-          itemWidth: VISUALMAP_ITEM_THICKNESS,
-          itemHeight: VISUALMAP_ITEM_LENGTH,
-        };
+  const max = color?.max ?? valueMax;
+  const format = (value: number) => formattedValueToString(formatDisplayValue(value));
+  const layout = getHeatmapColorScaleLayout({ placement, width, min, max, format, plotWidth, plotHeight });
 
   // `none` hides the color scale legend but still maps cell values to colors,
   // so the heatmap stays colored without the scale taking up panel space.
   // https://echarts.apache.org/en/option.html#visualMap-continuous.show
   const scale: ContinuousVisualMapOption = {
     type: 'continuous',
-    show: placement !== 'none',
+    show: layout != null,
+    orient: layout?.orient ?? 'vertical',
     dimension,
     seriesIndex,
     hoverLink: true,
+    padding: 0,
     textStyle: getThemeTextStyle(theme),
     min,
     max: top,
     calculable: true,
-    ...orientation,
-    formatter: (value) => formattedValueToString(formatDisplayValue(Number(value))),
+    formatter: NO_LABEL,
+    ...(layout && {
+      ...getHeatmapColorScaleBarPosition(layout, HANDLE_OVERHANG),
+      itemWidth: COLOR_SCALE_THICKNESS,
+      itemHeight: layout.length,
+    }),
+  };
+  const legend = {
+    labels: layout && getHeatmapColorScaleLabels(layout, theme),
+    right: layout?.right ?? 0,
+    bottom: layout?.bottom ?? 0,
   };
 
   if (color?.mode !== 'opacity' && isCoreHeatmapScheme(scheme)) {
@@ -236,10 +253,10 @@ export function getHeatmapVisualMap({
     // the last range have no outer limit, because core gives the end colors to the values out of the range.
     // https://echarts.apache.org/en/option.html#visualMap-piecewise.pieces
     const colors = getCoreHeatmapColors(scheme, theme.isDark, color?.steps, color?.reverse);
-    const width = (top - min) / colors.length;
+    const pieceWidth = (top - min) / colors.length;
     const pieces = colors.map((pieceColor, i) => ({
-      ...(i > 0 && { gte: min + i * width }),
-      ...(i < colors.length - 1 && { lt: min + (i + 1) * width }),
+      ...(i > 0 && { gte: min + i * pieceWidth }),
+      ...(i < colors.length - 1 && { lt: min + (i + 1) * pieceWidth }),
       color: pieceColor,
     }));
     // ECharts blends the steps when one continuous visualMap colors the cells. Thus a hidden piecewise visualMap
@@ -248,26 +265,43 @@ export function getHeatmapVisualMap({
     // and the color of a step must not replace the transparent color.
     // https://echarts.apache.org/en/option.html#visualMap-continuous.controller
     // `target` is in this section: https://echarts.apache.org/en/option.html#visualMap-continuous.inRange
-    return [
-      { type: 'piecewise', show: false, dimension, seriesIndex, pieces },
-      {
-        ...scale,
-        controller: { inRange: { color: getSteppedBarStops(colors) } },
-        target: { inRange: {}, outOfRange: { color: 'transparent' } },
-      },
-    ];
+    return {
+      ...legend,
+      visualMap: [
+        { type: 'piecewise', show: false, dimension, seriesIndex, pieces },
+        {
+          ...scale,
+          controller: { inRange: { color: getSteppedBarStops(colors) } },
+          target: { inRange: {}, outOfRange: { color: 'transparent' } },
+        },
+      ],
+    };
   }
 
   const gradient = color?.mode === 'opacity' ? getOpacityColorStops(color, theme) : getHeatmapColors(scheme);
-  return [
-    {
-      ...scale,
-      inRange: { color: color?.mode !== 'opacity' && color?.reverse ? [...gradient].reverse() : gradient },
-    },
-  ];
+  return {
+    ...legend,
+    visualMap: [
+      {
+        ...scale,
+        inRange: { color: color?.mode !== 'opacity' && color?.reverse ? [...gradient].reverse() : gradient },
+      },
+    ],
+  };
 }
 
 function getSteppedBarStops(colors: string[]): string[] {
   const stopsPerStep = Math.ceil(MIN_STEPPED_BAR_STOPS / colors.length);
   return [...colors.flatMap((color) => Array<string>(stopsPerStep).fill(color)), colors[colors.length - 1]];
+}
+
+export function getHeatmapVisualMap(params: HeatmapVisualMapParams): VisualMapComponentOption[] {
+  return getHeatmapColorScaleLegend(params).visualMap;
+}
+
+export function getHeatmapColorScaleOption({ visualMap, labels }: HeatmapColorScaleLegend): {
+  visualMap: VisualMapComponentOption[];
+  graphic?: GraphicComponentOption;
+} {
+  return { visualMap, ...(labels && { graphic: labels }) };
 }

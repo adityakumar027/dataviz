@@ -19,6 +19,7 @@ import { getSeriesColor } from 'lib/echarts/style';
 import { getHiddenSeriesNames, getSeriesColorOverride } from 'lib/grafana/fields/seriesConfig';
 import { filterUnsupportedFields } from 'lib/grafana/filtering';
 import { isNumberField, isStringField, isTimeField } from 'lib/grafana/narrowing';
+import { withSourceRowLinks } from 'lib/grafana/sourceRowLinks';
 import { type TimeSpan } from 'lib/grafana/time/outsideRange';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
@@ -370,7 +371,9 @@ function resolveBoxplotFrames(frames: DataFrame[]): DataFrame[] {
     return full;
   }
   const joined = outerJoinDataFrames({ frames, joinBy: isXField });
-  return joined && frameHasNumericFieldsNamed(joined, BOXPLOT_FIELDS) ? [joined] : [];
+  return joined && frameHasNumericFieldsNamed(joined, BOXPLOT_FIELDS)
+    ? [withSourceRowLinks(joined, frames, ({ fields }) => fields.find(isXField))]
+    : [];
 }
 
 /**

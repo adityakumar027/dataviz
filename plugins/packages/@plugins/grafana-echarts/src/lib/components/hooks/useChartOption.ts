@@ -2,6 +2,7 @@ import { debug, LOG_LEVELS } from 'development';
 import { type ChartContext, type EChartBuildOption } from 'lib/echarts/charts/types';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { applyGeoView, type GeoViewState, readLiveGeoView } from 'lib/echarts/geo/liveView';
+import { applyHeatmapRange, type PickedHeatmapRange, watchHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
 import { getPlotRect } from 'lib/echarts/plotArea';
 import {
@@ -52,6 +53,8 @@ interface Options {
   reportTooltipTrigger: EChartsTooltipController['reportTrigger'];
   /** Keeps an interacted Relations view while empty states replace the chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  /** Keeps the picked range of the heatmap color scale while empty states replace the chart. */
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
   /** The node id of the treemap view root after a drill down (`useTreemapDrillDown`). */
   treemapRoot?: string;
   /** The live state of the chart instance that this instance replaced. */
@@ -91,6 +94,11 @@ function getViewVariant(chartContext: ChartContext): ViewVariant | undefined {
 /** The geo view options: a change of them gives the start view again. */
 function getGeoViewKey(chartContext: ChartContext): string | undefined {
   return chartContext.family === 'geo' ? JSON.stringify(chartContext.options.view ?? null) : undefined;
+}
+
+/** The start and end value of the heatmap color scale: a change of them gives the full scale again. */
+function getHeatmapRangeKey({ seriesType, options }: ChartContext): string | undefined {
+  return seriesType === 'heatmap' ? JSON.stringify([options.color?.min, options.color?.max]) : undefined;
 }
 
 /** Apply only the transient view to the newly built first series. */
@@ -144,6 +152,7 @@ export function useChartOption(
     tooltipPointerTime,
     reportTooltipTrigger,
     relationsViewRef,
+    heatmapRangeRef,
     treemapRoot,
     replacedStateRef,
     yAxesRef,
@@ -279,6 +288,19 @@ export function useChartOption(
     };
   }, [chart, geoViewKey]);
 
+  const heatmapRangeKey = getHeatmapRangeKey(chartContext);
+  useEffect(() => {
+    if (heatmapRangeRef.current?.key !== heatmapRangeKey) {
+      heatmapRangeRef.current = undefined;
+    }
+    if (!chart || heatmapRangeKey == null) {
+      return;
+    }
+    return watchHeatmapRange(chart, (range) => {
+      heatmapRangeRef.current = range && { key: heatmapRangeKey, range };
+    });
+  }, [chart, heatmapRangeKey, heatmapRangeRef]);
+
   useEffect(() => {
     if (!chart) {
       return;
@@ -328,6 +350,11 @@ export function useChartOption(
       applyGeoView(option, readLiveGeoView(chart) ?? replaced?.geoView ?? geoView.view);
     }
 
+    // `notMerge` makes a new color scale. Give it the range that the user picked.
+    if (heatmapRangeRef.current) {
+      applyHeatmapRange(option, heatmapRangeRef.current.range);
+    }
+
     // A new option with the same nodes, for example after a zoom or an option change, keeps the force layout.
     const liveForceLayout = readLiveForceLayout(chart);
     const forceLayout = liveForceLayout.positions.size === 0 && replaced ? replaced.forceLayout : liveForceLayout;
@@ -373,6 +400,7 @@ export function useChartOption(
     chartContext,
     fontLoadVersion,
     geoViewKey,
+    heatmapRangeRef,
     isGrafanaLegend,
     plotTop,
     relationsViewRef,

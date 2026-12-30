@@ -2727,6 +2727,138 @@
         },
         "perPage": 2
       }
+    },
+    {
+      "type": "state-timeline",
+      "title": "Core: One-click data links",
+      "description": "SensorB has a one-click link. A hover shows \"Click to open\" and the link of the bar, and a click opens it in a new tab. The other lanes have an ordinary link, which is in the pinned tooltip.",
+      "id": 30,
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "panelId": 4,
+          "refId": "A",
+          "withTransforms": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 117,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 1
+          },
+          "links": [
+            {
+              "title": "Open the dashboard",
+              "url": "/d/echarts-status-history-parity"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SensorB"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Status history of ${__field.name}",
+                    "url": "/d/echarts-status-history-parity",
+                    "targetBlank": true,
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "alignValue": "center",
+        "rowHeight": 0.98,
+        "showValue": "always"
+      }
+    },
+    {
+      "type": "grafana-echartsstatetimeline-panel",
+      "title": "ECharts: One-click data links",
+      "description": "SensorB has a one-click link. A hover shows \"Click to open\" and the link of the bar, and a click opens it in a new tab. The other lanes have an ordinary link, which is in the pinned tooltip.",
+      "id": 31,
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "panelId": 4,
+          "refId": "A",
+          "withTransforms": true
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 117,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 1
+          },
+          "links": [
+            {
+              "title": "Open the dashboard",
+              "url": "/d/echarts-status-history-parity"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SensorB"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Status history of ${__field.name}",
+                    "url": "/d/echarts-status-history-parity",
+                    "targetBlank": true,
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "alignValue": "center",
+        "rowHeight": 0.98,
+        "showValue": "always"
+      }
     }
   ]
 }

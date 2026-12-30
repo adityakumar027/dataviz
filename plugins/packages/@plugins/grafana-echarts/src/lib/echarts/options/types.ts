@@ -34,6 +34,8 @@ export type HeatmapLayout = 'binned' | 'matrix';
  */
 export type HeatmapColorScalePlacement = 'right' | 'bottom' | 'none';
 
+export type HeatmapColorScaleWidth = number | string;
+
 /** Inputs of {@link getCartesianValueLabel}. */
 export interface CartesianValueLabelInput {
   showValues: CartesianShowValues | undefined;

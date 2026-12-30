@@ -1,7 +1,8 @@
 import { createDataFrame, FieldType } from '@grafana/data';
 import { FrameGeometrySourceMode, type MapLayerOptions } from '@grafana/schema';
 import { coordsFrame, geoTheme } from 'test/geo';
-import { getRouteLayers } from './route';
+import { getRouteLayers, getRouteTracks } from './route';
+import { getTrackPosition } from './routeTrack';
 
 const route = (config: object = {}, extra: Partial<MapLayerOptions> = {}): MapLayerOptions => ({
   type: 'route',
@@ -152,5 +153,48 @@ describe('getRouteLayers', () => {
     expect(text({})).toBeUndefined();
     expect(text({ text: { mode: 'fixed', fixed: 'Route 66' } }, 1)).toBeUndefined();
     expect(text({ text: { mode: 'field', field: 'label' } })).toBeUndefined();
+  });
+});
+
+describe('getRouteTracks', () => {
+  const timed = (lats: Array<number | null>) =>
+    createDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: lats.map((_, i) => 1000 * (i + 1)) },
+        { name: 'lat', type: FieldType.number, values: lats },
+        { name: 'lon', type: FieldType.number, values: lats },
+      ],
+    });
+
+  it('gives the times and the positions of each route layer with a time field', () => {
+    const [track] = getRouteTracks([timed([1, null, 3])], [route()]);
+
+    expect(track).toMatchObject({ times: [1000, 2000, 3000], positions: [[1, 1], undefined, [3, 3]] });
+    // The row with the nearest time. A row with no position gives no crosshair.
+    expect(getTrackPosition(track, 2600)).toEqual([3, 3]);
+    expect(getTrackPosition(track, 0)).toEqual([1, 1]);
+    expect(getTrackPosition(track, 2100)).toBeUndefined();
+  });
+
+  // Core: `(style.base.lineWidth || 6) + 3`, and `getStyleConfigState` reads `lineWidth ?? 1` of a saved style.
+  it('gives the radius of the core crosshair circle from the line width', () => {
+    const radius = (config?: object) =>
+      getRouteTracks([timed([1, 2])], [{ ...route(), config }]).map((track) => track.radius);
+
+    // No saved style: the default style has the line width 2.
+    expect(radius(undefined)).toEqual([5]);
+    expect(radius({ style: { opacity: 1 } })).toEqual([4]);
+    expect(radius({ style: { lineWidth: 4 } })).toEqual([7]);
+    expect(radius({ style: { lineWidth: 0 } })).toEqual([9]);
+  });
+
+  it('gives no track for a route with no time field, with less than 2 points, or for another layer type', () => {
+    const noTime = coordsFrame([
+      [1, 1],
+      [2, 2],
+    ]);
+    expect(getRouteTracks([noTime], [route()])).toEqual([]);
+    expect(getRouteTracks([timed([1])], [route()])).toEqual([]);
+    expect(getRouteTracks([timed([1, 2])], [{ ...route(), type: 'markers' }])).toEqual([]);
   });
 });

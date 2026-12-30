@@ -6,7 +6,7 @@ import { type ChartModule } from './types';
 /** The parts of the geo chart module that the geo panel registers from its async chunk. */
 export type GeoChartParts = Pick<
   ChartModule,
-  'buildOption' | 'getSettledResizeOption' | 'getMarkerLegends' | 'getDataIssue'
+  'buildOption' | 'getSettledResizeOption' | 'getMarkerLegends' | 'getRouteTracks' | 'getDataIssue'
 >;
 
 let geoParts: GeoChartParts | undefined;

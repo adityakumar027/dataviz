@@ -6,6 +6,7 @@ interface Options {
   enabled?: boolean;
   strategy?: ChartResizeStrategy;
   getSettledOption?: (width: number, height: number) => EChartBuildOption | undefined;
+  getResizeOption?: (width: number, height: number) => EChartBuildOption | undefined;
 }
 
 const SETTLE_DELAY_MS = 150;
@@ -19,7 +20,7 @@ export function useChartResize(
   chart: EChartsType | null,
   width: number,
   height: number,
-  { enabled = true, strategy = 'immediate', getSettledOption }: Options = {}
+  { enabled = true, strategy = 'immediate', getSettledOption, getResizeOption }: Options = {}
 ): void {
   const priorIdentity = useRef<{ chart: EChartsType | null; strategy: ChartResizeStrategy }>(undefined);
 
@@ -47,6 +48,15 @@ export function useChartResize(
       });
     }
 
+    const resizeOption = getResizeOption?.(width, height);
+    if (resizeOption) {
+      // A normal merge keeps the old labels of a `graphic` group. `$action: 'replace'` on the group has an ECharts bug:
+      // it removes only every second child, then updates the others in the old group, and so the labels get lost.
+      // `replaceMerge` removes all the old elements.
+      // https://echarts.apache.org/en/api.html#echartsInstance.setOption
+      const replaceMerge = 'graphic' in resizeOption ? ['graphic'] : [];
+      chart.setOption(resizeOption, { lazyUpdate: true, replaceMerge });
+    }
     chart.resize({ width, height });
 
     if (strategy === 'animated-force' && !identityChanged && getSettledOption) {
@@ -59,5 +69,5 @@ export function useChartResize(
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [chart, width, height, enabled, strategy, getSettledOption]);
+  }, [chart, width, height, enabled, strategy, getSettledOption, getResizeOption]);
 }

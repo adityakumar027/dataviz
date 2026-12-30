@@ -101,7 +101,7 @@ export function prepareECharts(
   }
   // `renderer.68`: the Renderer has no panel editor, so the editor mode of the viz spec has no effect. In the
   // Default mode, the panel draws each `advanced` option with its default (`applyEditorModeDefaults`).
-  const options: PanelOptions = { ...migrated, [editorModePath]: 'advanced' };
+  const options: PanelOptions = { ...migrated, [editorModePath]: 'advanced', legendListsHiddenFields: true };
   if (family === 'heatmap') {
     const rows = classicHistograms(series, spec);
     series = rows.series;

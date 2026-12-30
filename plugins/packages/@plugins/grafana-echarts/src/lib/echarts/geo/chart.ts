@@ -6,7 +6,7 @@ import { getGeoJsonLayers } from 'lib/grafana/geo/geojson';
 import { getHeatmapLayers } from 'lib/grafana/geo/heatmap';
 import { getMarkerLegends } from 'lib/grafana/geo/legend';
 import { getMarkerLayers } from 'lib/grafana/geo/markers';
-import { getRouteLayers } from 'lib/grafana/geo/route';
+import { getRouteLayers, getRouteTracks } from 'lib/grafana/geo/route';
 import { getBasemapStyle } from 'lib/grafana/geo/style';
 import { resolveCoreMapView } from 'lib/grafana/geo/view';
 import { registerBasemap } from './basemap';
@@ -39,6 +39,7 @@ export function registerGeoChart(): void {
     // After a resize, the view keeps the core zoom: OpenLayers keeps the px per degree, not the world fit.
     getDataIssue: (ctx) => getGeoDataIssue(ctx.frames, ctx.options.layers, ctx.queryRefIds),
     getMarkerLegends: (ctx) => getMarkerLegends(ctx.frames, ctx.options.layers, ctx.theme, ctx.queryRefIds),
+    getRouteTracks: (ctx) => getRouteTracks(ctx.frames, ctx.options.layers, ctx.queryRefIds),
     getSettledResizeOption: (ctx, { plotWidth, plotHeight }) => ({
       geo: buildGeoComponent(toMarkersInput(ctx, { width: plotWidth, height: plotHeight })),
     }),

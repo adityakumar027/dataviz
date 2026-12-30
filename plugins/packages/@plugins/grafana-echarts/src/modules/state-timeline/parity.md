@@ -43,6 +43,7 @@ so a panel switched from core keeps its settings.
 | Thresholds            | Grafana `field.display`; merged by step                                            | Supported     | [unit: merges numbers in threshold colour mode by threshold step][prepare]                                                               | [parity dashboard][db-parity] · [#11][live-11] |
 | Connect null values   | `custom.spanNulls`: Never, Always or a threshold, as core's `nullToUndefThreshold` | Supported     | [canvas: connect null values always][canvas], [integration: closes the gap of a null with Connect null values][integration]              | [parity dashboard][db-parity] · [#25][live-25] |
 | Disconnect values     | `custom.insertNulls`: Grafana `applyNullInsertThreshold`                           | Supported     | [canvas: disconnect values over 15 minutes][canvas], [integration: adds gaps with Disconnect values under the row interval][integration] | [parity dashboard][db-parity] · [#27][live-27] |
+| Data links            | Grafana `getLinks`, also with One click. See "Differences from core"               | Supported     | [integration: shows the link of the hovered item, and a click opens it with no pin: %s][one-click]                                       | [parity dashboard][db-parity] · [#31][live-31] |
 | Axis placement, width | —                                                                                  | Not supported | —                                                                                                                                        | —                                              |
 | Hide in area          | —                                                                                  | Not supported | —                                                                                                                                        | —                                              |
 
@@ -61,6 +62,9 @@ so a panel switched from core keeps its settings.
 - **X axis ticks.** ECharts puts fewer ticks on the time axis than core (hourly against every 30
   minutes on a 6 h range). All the time-axis families share this.
 - **Hover.** Core lightens the hovered bar. This panel does not.
+- **Data links.** Core loads the page again for a one-click link that opens in the same tab. This panel
+  does not. The variables of a link read the frame of the query, not the joined frame of core. Thus, for
+  merged threshold steps, `${__value.raw}` is the value and not the name of the step.
 - **Shared crosshair and shared tooltip.** The time in the header of the shared tooltip is the time of
   the other panel. Core shows the start of one of the listed states. Core State timeline publishes the
   start of the hovered state, not the time of the pointer. Thus, for a hover of a core State timeline,
@@ -88,6 +92,7 @@ so a panel switched from core keeps its settings.
 [tooltip]: ../../lib/echarts/tooltip/timeline.test.ts
 [tooltip-int]: ../../lib/components/timeline-tooltip.integration.test.tsx
 [sync]: ../../lib/components/cursor-sync.integration.test.tsx
+[one-click]: ../../lib/components/one-click-links.integration.test.tsx
 [db-parity]: ../../../provisioning/dashboards/timeline/timeline-core-parity.json
 [db-sync]: ../../../provisioning/dashboards/cursor-sync.json
 [live-3]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=3
@@ -100,5 +105,6 @@ so a panel switched from core keeps its settings.
 [live-25]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=25
 [live-27]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=27
 [live-29]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=29
+[live-31]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=31
 [live-17]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=17
 [live-19]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=19

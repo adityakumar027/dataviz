@@ -64,13 +64,27 @@ Pass `RenderOptions` as the optional third argument to `render`. Use `onState` t
 observe errors, notices and completed draws. Both entries export `version`,
 `specVersions`, `optionalControls` and the contract types, including `RenderHandle`.
 
+## Read chart options and release metadata
+
+Use these JSON exports without loading the renderer:
+
+- `@grafana/viz-renderer/artifacts/icons.json` contains the SVG icons for offline rendering.
+- `@grafana/viz-renderer/artifacts/chart-options.json` lists the options and field configuration for each chart and the plugin version for each panel.
+- `@grafana/viz-renderer/artifacts/renderer.manifest.json` lists the renderer version, the contract version and the supported spec versions.
+- `@grafana/viz-renderer/artifacts/panel-specs.json` contains the JSON Schemas for saved panels. This export is available when the manifest includes `panelSpecsSha256`.
+
+These files match the GitHub release byte for byte. To verify the chart options,
+compare the SHA-256 of the file bytes with `chartOptionsSha256` in the manifest.
+The separate `sha256` field identifies the GitHub release's `renderer.js`.
+It does not cover either npm JavaScript entry.
+
 ## Share host packages
 
 Import `render` from `@grafana/viz-renderer` to use the host's React, React DOM,
 `@grafana/ui`, `@grafana/data`, `@emotion/css`, and `echarts@~6.1.0`. Install all six packages
 in the ranges in `peerDependencies`. npm treats them as optional for standalone users.
 Configure the bundler for Grafana UI CSS and extensionless imports.
-For offline use, preload `@grafana/viz-renderer/icons.json` into the same
+For offline use, preload `@grafana/viz-renderer/artifacts/icons.json` into the same
 `react-inlinesvg` cache as Grafana UI before rendering.
 
 Resolve the five ECharts subpaths to one runtime. The renderer installs shared components and the edge-label hooks on import. Each chart family registers its own series and extensions before its first draw. Concurrent draws share the same load. The shared entry loads chart families with dynamic imports. If a chart family fails to download, the renderer reports `render-error` and the next `chart.update(nextSpec)` retries the download. Keep these imports when bundling the host. Standalone and MCP include all families in one file.

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "c5dd053a971bc8491619b83cf3ef06a250eb35e1",
+  "separate-pull-requests": true,
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "/",
+  "draft": true,
+  "force-tag-creation": true,
+  "changelog-sections": [
+    { "section": "🎉 Features", "type": "feat" },
+    { "section": "🐛 Bug Fixes", "type": "fix" },
+    { "section": "📝 Documentation", "type": "docs", "hidden": true },
+    { "section": "💄 Styles", "type": "style", "hidden": true },
+    { "section": "♻️ Code Refactoring", "type": "refactor", "hidden": true },
+    { "section": "⚡ Performance Improvements", "type": "perf", "hidden": true },
+    { "section": "✅ Tests", "type": "test", "hidden": true },
+    { "section": "🏗️ Builds", "type": "build", "hidden": true },
+    { "section": "🤖 Continuous Integrations", "type": "ci", "hidden": true },
+    { "section": "🔧 Chores", "type": "chore", "hidden": true },
+    { "section": "⏪ Reverts", "type": "revert", "hidden": true }
+  ],
+  "label": "autorelease: pending viz-ui",
+  "release-label": "autorelease: tagged viz-ui",
+  "packages": {
+    "plugins/packages/@grafana/viz-ui": {
+      "release-type": "node",
+      "initial-version": "0.1.0",
+      "component": "grafana-viz-ui",
+      "package-name": "@grafana/viz-ui",
+      "bump-minor-pre-major": true
+    }
+  }
+}

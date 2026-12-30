@@ -7,7 +7,6 @@ import {
   BigValueGraphMode,
   GraphThresholdsStyleMode,
   HeatmapCalculationMode,
-  HeatmapCellLayout,
   type LineStyle,
   type MapLayerOptions,
   ScaleDistribution,
@@ -142,7 +141,6 @@ const SAVED_OPTIONS: Record<string, Record<string, ValueSchema>> = {
     'calculation.xBuckets.mode': { enum: Object.values(HeatmapCalculationMode) },
     'calculation.xBuckets.scale': scale,
     'calculation.yBuckets.mode': { enum: Object.values(HeatmapCalculationMode) },
-    'rowsFrame.layout': { enum: Object.values(HeatmapCellLayout) },
     selectionMode: oneOf<NonNullable<PanelOptions['selectionMode']>>({ x: true, y: true, xy: true }),
   },
   // The suggestions of a panel save the series type. A switch from another panel type keeps the orientation.

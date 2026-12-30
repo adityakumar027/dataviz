@@ -260,6 +260,32 @@ describe('shared crosshair and shared tooltip between panels', () => {
     expect(tooltipText()).toContain('mem50');
   });
 
+  it('shows each series at its own nearest point in the shared tooltip when the time steps differ', async () => {
+    const lineFrame = (name: string, x: number[], values: Array<number | null>) =>
+      toDataFrame({
+        fields: [
+          { name: 'time', type: FieldType.time, values: x },
+          { name, type: FieldType.number, values },
+        ],
+      });
+    const frames = [
+      lineFrame('dense', times, [10, 20, 30]),
+      lineFrame('sparse', [times[0], to], [40, 50]),
+      lineFrame('gap', times, [60, null, 70]),
+    ];
+    const { other } = await renderSynced(DashboardCursorSync.Tooltip, {
+      frames,
+      seriesType: 'line',
+      family: 'cartesian',
+    });
+    await publish(other, hoverAt(times[1]));
+
+    expect(tooltipText()).toContain('dense20');
+    expect(tooltipText()).toContain('sparse40');
+    // The values next to the null are more than 15 px away.
+    expect(tooltipText()).not.toContain('gap');
+  });
+
   it('hides the crosshair and the tooltip when the other panel publishes a clear', async () => {
     const { other } = await renderSynced(DashboardCursorSync.Tooltip);
     await publish(other, hoverAt(times[1]));

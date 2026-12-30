@@ -11,7 +11,7 @@ import {
 } from 'editor/cartesian';
 import { seriesTypePath } from 'editor/constants';
 import { writeFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
-import { isObject, pick } from 'lib/grafana/panelChange/objects';
+import { isObject } from 'lib/grafana/panelChange/objects';
 import { timeseriesAdapter } from 'lib/grafana/panelChange/timeseries';
 
 /**
@@ -41,7 +41,7 @@ export function cartesianPanelChangeHandler(
     writeFieldConfig(panel, structuredClone(prevFieldConfig));
     return {
       ...existing,
-      ...pick(prevOptions, ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', 'legend', 'tooltip']),
+      ...copyOrClear(prevOptions, HISTOGRAM_SAME_OPTIONS),
       [seriesTypePath]: 'histogram',
     };
   }
@@ -58,11 +58,26 @@ export function cartesianPanelChangeHandler(
   writeFieldConfig(panel, imported.fieldConfig);
   return {
     ...existing,
-    ...(prevPluginId === 'barchart' ? barChartOptions(prevOptions, prevFieldConfig) : imported.options),
+    ...(prevPluginId === 'barchart'
+      ? barChartOptions(prevOptions, prevFieldConfig)
+      : { ...imported.options, ...copyOrClear(imported.options, TIME_SERIES_OPTIONAL_OPTIONS) }),
     // The user clicked a card, so its options win over the core options.
     ...(isObject(suggestedOptions) ? suggestedOptions : {}),
   };
 }
+
+/**
+ * A copy of each option of `from` in `keys`. An unset option stays in the result as `undefined`, so it clears the value
+ * that Grafana cached.
+ */
+const copyOrClear = (from: Record<string, unknown>, keys: string[]) =>
+  Object.fromEntries(keys.map((key) => [key, structuredClone(from[key])]));
+
+/** The core Histogram options that the cartesian panel has with the same path and the same values. */
+const HISTOGRAM_SAME_OPTIONS = ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', 'legend', 'tooltip'];
+
+/** The options that the Time series adapter leaves out when core Time series does not set them. */
+const TIME_SERIES_OPTIONAL_OPTIONS = ['legend', 'tooltip', 'annotations', 'timezone', 'stacking'];
 
 /** The core Bar chart options that the cartesian panel has with the same path and the same values. */
 const BAR_CHART_SAME_OPTIONS = [
@@ -87,8 +102,7 @@ const BAR_CHART_SAME_OPTIONS = [
 function barChartOptions(options: Record<string, unknown>, fieldConfig: FieldConfigSource): Record<string, unknown> {
   const custom = isObject(fieldConfig.defaults.custom) ? fieldConfig.defaults.custom : {};
   return {
-    // An unset option stays in the result as `undefined`, so it clears the value that Grafana cached.
-    ...Object.fromEntries(BAR_CHART_SAME_OPTIONS.map((key) => [key, structuredClone(options[key])])),
+    ...copyOrClear(options, BAR_CHART_SAME_OPTIONS),
     [seriesTypePath]: 'bar',
     showValues: options.showValue ?? CARTESIAN_SHOW_VALUES_DEFAULT,
     // Core turns a positive angle clockwise, and ECharts turns it counterclockwise. On horizontal bars, core rotates

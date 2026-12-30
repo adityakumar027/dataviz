@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The bundle checks of the Renderer (`delivery.2`, `delivery.5`, `delivery.6`, `renderer.9`, no `@grafana/runtime`
-// module), and the checks of `chart-options.json` (`delivery.20`, `delivery.24`).
+// module), and the checks of `chart-options.json` (`delivery.20`, `delivery.24`) and `panel-specs.json`
+// (`delivery.46`).
 // Usage: node scripts/check-renderer-bundle.mjs [--no-build]
 // It builds the bundle with webpack stats, writes the manifest, then checks the files in `dist-renderer/`.
 // The `delivery.6` and `delivery.2` checks compare the manifest with the functions that wrote it. So they find a
@@ -35,6 +36,7 @@ import {
   writeRendererPackage,
 } from './renderer-manifest.mjs';
 import { scriptImports } from './bundle-imports.mjs';
+import { PANEL_SPECS_FILE, panelSpecsFile, panelSpecsProblems } from './panel-specs.mjs';
 import { CHART_OPTIONS_FILE, chartOptionsFile, chartOptionsProblems, coreProblems } from './renderer-chart-options.mjs';
 import { iconProblems, writeIcons } from './renderer-icons.mjs';
 
@@ -263,6 +265,29 @@ check(
   'delivery.16',
   sameCharts,
   `${CHART_OPTIONS_FILE} ${sameCharts ? 'has' : 'does not have'} the charts of src/renderer/chartOptions.json`
+);
+
+// contract-rule: delivery.46. Each spec is complete, accepts only its panel, and accepts the options of its charts.
+const panelSpecsPath = join(DIST_DIR, PANEL_SPECS_FILE);
+const panelSpecs = readJson(panelSpecsPath);
+const panelSpecsIssues = panelSpecsProblems(panelSpecs, chartOptions);
+check(
+  'delivery.46',
+  panelSpecsIssues.length === 0,
+  `${PANEL_SPECS_FILE} ${panelSpecsIssues.join('; ') || 'obeys the contract'}`
+);
+const panelSpecsHash = sha256(panelSpecsPath);
+check(
+  'delivery.46',
+  manifest.panelSpecsSha256 === panelSpecsHash,
+  `manifest panelSpecsSha256 ${manifest.panelSpecsSha256}, ${PANEL_SPECS_FILE} sha256 ${panelSpecsHash}`
+);
+// contract-rule: delivery.45. The file has the checked-in specs of `src/spec/`, which the Jest tests read.
+const sameSpecs = isDeepStrictEqual(panelSpecs, panelSpecsFile());
+check(
+  'delivery.45',
+  sameSpecs,
+  `${PANEL_SPECS_FILE} ${sameSpecs ? 'has' : 'does not have'} the specs of src/spec/, ${gzipSync(readFileSync(panelSpecsPath)).length} bytes with gzip`
 );
 
 // The bundle uses no eval. The sandbox test excuses an eval report only for the peer probe of the App.

@@ -20,7 +20,7 @@ import { findOutsideDataRange, type TimeSpan } from 'lib/grafana/time/outsideRan
 import { prepareTimeline } from 'lib/grafana/timeline/prepareTimeline';
 import { type TimelineMode, type TimelineModel, type TimelinePrepareResult } from 'lib/grafana/timeline/types';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
-import { getCrosshairAxisPointer } from 'lib/echarts/tooltip/option';
+import { getPointerTooltipOption } from 'lib/echarts/tooltip/option';
 import { buildTimelineMultiTooltipModel, buildTimelineSyncedTooltipModel } from 'lib/echarts/tooltip/timeline';
 import { type ChartContext, type ChartModule, type EChartTimelineOption } from './types';
 
@@ -112,14 +112,9 @@ export const timelineChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   updateAxesOnResize: true,
 
-  // "All" keeps the `axis` trigger only for the crosshair. `getPointerTooltip` gives the
-  // content at the pointer. Single and Hidden use the panel tooltip.
-  // https://echarts.apache.org/en/option.html#tooltip.showContent
+  // Single and Hidden use the panel tooltip.
   getTooltipOption(ctx) {
-    if (ctx.options.tooltip?.mode !== TooltipDisplayMode.Multi) {
-      return undefined;
-    }
-    return { show: true, trigger: 'axis', showContent: false, axisPointer: getCrosshairAxisPointer() };
+    return ctx.options.tooltip?.mode === TooltipDisplayMode.Multi ? getPointerTooltipOption() : undefined;
   },
 
   getPointerTooltip(ctx) {

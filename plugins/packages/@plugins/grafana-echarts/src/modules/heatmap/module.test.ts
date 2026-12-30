@@ -43,6 +43,15 @@ describe('heatmap module', () => {
     expect(showIf(options('matrix', 'scheme'))).toBe(true);
   });
 
+  it('shows the tick alignment only for bucket rows on the Auto scale, as core', async () => {
+    const showIf = await showIfOf('rowsFrame.layout');
+    const binned = options('binned', 'scheme');
+    expect(showIf(binned)).toBe(true);
+    expect(showIf({ ...binned, calculate: true })).toBe(false);
+    expect(showIf({ ...binned, rowsFrame: { yBucketScale: { type: 'linear' } } })).toBe(false);
+    expect(showIf(options('matrix', 'scheme'))).toBe(false);
+  });
+
   it('asks for the dashboard annotations, as core Heatmap', async () => {
     const { plugin } = await import('./module');
     // A Scenes dashboard removes `data.annotations` for a panel plugin with no annotation support.

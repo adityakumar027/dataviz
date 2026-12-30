@@ -33,6 +33,7 @@ export const ChartContent: React.FC<ChartContentProps> = ({
   onFieldConfigChange,
   onOptionsChange,
   relationsViewRef,
+  heatmapRangeRef,
 }) => {
   const isPreview = chartContext.options.isPreview === true;
   const outsideDataRange = useMemo(
@@ -111,6 +112,7 @@ export const ChartContent: React.FC<ChartContentProps> = ({
                 panelWidth={width}
                 instanceRef={chartInstanceRef}
                 relationsViewRef={relationsViewRef}
+                heatmapRangeRef={heatmapRangeRef}
               />
               {hostNotices === undefined && <ChartNotices notices={notices} />}
               <GeoMarkersLegend legends={markerLegends} />

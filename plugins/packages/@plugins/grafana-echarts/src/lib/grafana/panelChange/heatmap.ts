@@ -21,7 +21,7 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   filterValues: ['le', 'ge'],
   yAxis: ['axisPlacement', 'unit', 'decimals', 'min', 'max', 'axisWidth', 'axisLabel', 'reverse'],
   color: ['mode', 'fill', 'scale', 'exponent', 'steps', 'reverse', 'min', 'max'],
-  rowsFrame: ['yBucketScale', 'value'],
+  rowsFrame: ['layout', 'yBucketScale', 'value'],
   cellValues: ['unit', 'decimals'],
   tooltip: ['mode', 'maxWidth', 'maxHeight', 'yHistogram', 'showColorScale'],
   annotations: ['multiLane', 'clustering', 'lines', 'regions'],
@@ -67,7 +67,9 @@ const translateLegend = (legend: unknown) => {
     return {};
   }
   const shown = legend.placement === 'right' ? 'right' : 'bottom';
-  return { heatmapColorScale: { placement: legend.show ? shown : 'none' } };
+  const { width } = legend;
+  const hasWidth = (typeof width === 'number' && width > 0) || (typeof width === 'string' && width.trim() !== '');
+  return { heatmapColorScale: { placement: legend.show ? shown : 'none', ...(hasWidth && { width }) } };
 };
 
 /**

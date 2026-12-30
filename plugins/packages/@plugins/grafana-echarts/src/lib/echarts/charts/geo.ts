@@ -18,6 +18,7 @@ export const geoChartModule: ChartModule = {
   getTooltipOption: (ctx) => buildGeoTooltipOption(ctx.options.tooltip?.mode),
   getSettledResizeOption: (ctx, dimensions) => getGeoChartParts()?.getSettledResizeOption?.(ctx, dimensions),
   getMarkerLegends: (ctx) => getGeoChartParts()?.getMarkerLegends?.(ctx) ?? [],
+  getRouteTracks: (ctx) => getGeoChartParts()?.getRouteTracks?.(ctx) ?? [],
   // The core `controls.showZoom` (on when unset). The buttons scale the `geo` component, and the reset
   // writes the start view of the panel options again.
   // https://echarts.apache.org/en/api.html#action.geo.geoRoam

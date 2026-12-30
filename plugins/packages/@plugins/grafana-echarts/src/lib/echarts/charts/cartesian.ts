@@ -1,6 +1,6 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type DataFrame, type Field, getFieldDisplayName } from '@grafana/data';
-import { BarAlignment, StackingMode } from '@grafana/schema';
+import { BarAlignment, StackingMode, TooltipDisplayMode } from '@grafana/schema';
 import { type BarSeriesOption, type LineSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
@@ -82,6 +82,7 @@ import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
 import { getCartesianSeriesColor, getFieldValueFormatters, getValueFormatter } from 'lib/echarts/style';
 import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
 import { indexedFormatterResolver, tooltipItemColor } from 'lib/echarts/tooltip/model';
+import { getPointerTooltipOption } from 'lib/echarts/tooltip/option';
 import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 import { formatFieldValue, getXYTooltipRows, getXYTooltipSeries } from 'lib/grafana/xyTooltip';
@@ -928,6 +929,18 @@ export const cartesianChartModule: ChartModule = {
     }));
   },
 
+  // The All rows on a time axis. ECharts lists only the series with a point at the nearest time, and core lists each
+  // series at its own nearest point.
+  getPointerTooltip(ctx: CartesianContext) {
+    const tooltip =
+      ctx.options.tooltip?.mode === TooltipDisplayMode.Multi ? cartesianChartModule.getSyncedTooltip?.(ctx) : undefined;
+    return tooltip && ((time, _y, timeToX) => tooltip(time, timeToX));
+  },
+
+  getTooltipOption(ctx: CartesianContext) {
+    return cartesianChartModule.getPointerTooltip?.(ctx) && getPointerTooltipOption();
+  },
+
   getOutsideDataRange(ctx: CartesianContext) {
     const seriesType = ctx.seriesType;
     if (isHistogramPanel(ctx)) {
@@ -1012,6 +1025,8 @@ export const cartesianChartModule: ChartModule = {
     // One set of frames for the legend and the percent fields: the set holds the fields by identity.
     const frames = cartesianTimeFrames(ctx);
     const { percentFields } = getBarFieldSets(collectTimeSeriesFields(frames), ctx, true);
+    // On a number x axis, a field that an override hides from the viz is not a series, as core XY chart.
+    const unlistHidden = !framesHaveTimeField(frames) && !ctx.options.legendListsHiddenFields;
     return buildTimeSeriesLegendItems(
       frames,
       ctx.theme,
@@ -1019,7 +1034,8 @@ export const cartesianChartModule: ChartModule = {
       ctx.fieldConfig,
       ctx.timeZone,
       percentFields,
-      ctx.seriesNames
+      ctx.seriesNames,
+      unlistHidden
     );
   },
 };

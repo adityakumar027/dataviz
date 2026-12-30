@@ -29,7 +29,7 @@ describe('version.txt', () => {
 });
 
 describe('release files', () => {
-  test('are the eight files that a consumer needs', () => {
+  test('are the nine files that a consumer needs', () => {
     assert.deepEqual(RELEASE_FILES, [
       'renderer.js',
       'renderer.js.LICENSE.txt',
@@ -37,6 +37,7 @@ describe('release files', () => {
       'package.json',
       'icons.json',
       'chart-options.json',
+      'panel-specs.json',
       'renderer.d.ts',
       'LICENSE',
     ]);

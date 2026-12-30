@@ -88,6 +88,10 @@ package/table:
   - changed-files:
       - any-glob-to-any-file: plugins/packages/@grafana/table/**
 
+package/viz-ui:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@grafana/viz-ui/**
+
 # --- area ---
 
 area/ci:

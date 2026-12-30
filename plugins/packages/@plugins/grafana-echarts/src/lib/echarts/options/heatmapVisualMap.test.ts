@@ -5,6 +5,7 @@ import {
   getHeatmapColorAt,
   getHeatmapColorGroup,
   getHeatmapColorScale,
+  getHeatmapColorScaleLegend,
   getHeatmapVisualMap,
   type HeatmapVisualMapParams,
 } from './heatmapVisualMap';
@@ -123,6 +124,73 @@ describe('getHeatmapVisualMap', () => {
     expect(visualMap({ scheme: 'Oranges', color: { mode: 'opacity' } })).toMatchObject([
       { type: 'continuous', calculable: true },
     ]);
+  });
+});
+
+describe('getHeatmapColorScaleLegend', () => {
+  const plot = { plotWidth: 762, plotHeight: 322 };
+  const scale = (params: Partial<HeatmapVisualMapParams>) =>
+    getHeatmapColorScaleLegend({
+      valueMin: 0,
+      valueMax: 8,
+      dimension: 2,
+      theme: dark,
+      seriesIndex: 0,
+      formatDisplayValue,
+      ...plot,
+      ...params,
+    });
+
+  it.each(['Oranges', 'blues'] as const)(
+    'places the bar so that its handles stay in the color scale space: %s',
+    (scheme) => {
+      const vertical = scale({ scheme }).visualMap.at(-1);
+      const horizontal = scale({ scheme, placement: 'bottom' }).visualMap.at(-1);
+      expect(vertical).toMatchObject({ right: 41 - 8 - 9 - 1.9, top: 'middle', itemWidth: 9, itemHeight: 280 });
+      expect(horizontal).toMatchObject({ left: 25 - 2.3, bottom: 26 - 1.9, itemWidth: 9, itemHeight: 300 });
+      expect([vertical?.padding, horizontal?.padding]).toEqual([0, 0]);
+    }
+  );
+
+  it.each(['Oranges', 'blues'] as const)(
+    'hides the value labels of the handles and of the hover marker, because the labels of the scale show the values: %s',
+    (scheme) => {
+      const bar = scale({ scheme }).visualMap.at(-1);
+      const formatter = bar && 'formatter' in bar ? bar.formatter : undefined;
+      expect(typeof formatter === 'function' && formatter(4, 4)).toBe('');
+    }
+  );
+
+  it('gives the labels and the space of the color scale', () => {
+    expect(scale({ scheme: 'Oranges' })).toMatchObject({ right: 41, bottom: 0, labels: { type: 'group' } });
+    expect(scale({ scheme: 'Oranges', placement: 'bottom' })).toMatchObject({ right: 0, bottom: 45 });
+    expect(scale({ scheme: 'Oranges', width: 120 })).toMatchObject({
+      right: 120,
+      visualMap: [{ show: false }, { right: 120 - 17 - 1.9 }],
+    });
+  });
+
+  it('gives no labels, no space and no bar size when the color scale is hidden', () => {
+    const hidden = scale({ scheme: 'Oranges', placement: 'none' });
+    expect(hidden).toMatchObject({ right: 0, bottom: 0, visualMap: [{ show: false }, { show: false }] });
+    expect(hidden.labels).toBeUndefined();
+    expect(hidden.visualMap.at(-1)).not.toHaveProperty('itemHeight');
+  });
+
+  const labelTexts = ({ labels }: ReturnType<typeof scale>) => {
+    const children = (labels && 'children' in labels && labels.children) || [];
+    return children.map((child) => ('style' in child && child.style && 'text' in child.style ? child.style.text : ''));
+  };
+
+  it('labels the fixed color range', () => {
+    const texts = labelTexts(scale({ scheme: 'Oranges', color: { min: 10, max: 20 } }));
+    expect([texts[0], texts[texts.length - 1]]).toEqual(['10', '20']);
+  });
+
+  it('labels a range of one value with that value, as core, and gives its colors a wider range', () => {
+    const one = scale({ scheme: 'blues', valueMin: 7, valueMax: 7 });
+    expect(labelTexts(one)).toEqual(['7', '7']);
+    expect(one.visualMap).toMatchObject([{ min: 7, max: 8 }]);
   });
 });
 

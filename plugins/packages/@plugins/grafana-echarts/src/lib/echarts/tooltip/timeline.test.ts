@@ -124,6 +124,13 @@ describe('buildTimelineMultiTooltipModel', () => {
     expect(produce(5, 1)?.header.coordinate).toEqual({ type: 'time', value: 0 });
   });
 
+  it('has the state of the hovered lane as its source, and none when no lane with a state is hovered', () => {
+    expect(produce(16, 0)?.source).toEqual({ field, rowIndex: 1 });
+    expect(produce(16, 1)?.source).toEqual({ field, rowIndex: 0 });
+    expect(produce(16, NO_LANE)?.source).toBeUndefined();
+    expect(produce(5, 1)?.source).toBeUndefined();
+  });
+
   it('has no row for a lane with no state at that time', () => {
     expect(produce(5, 0)?.rows.map((row) => row.label)).toEqual(['A']);
   });

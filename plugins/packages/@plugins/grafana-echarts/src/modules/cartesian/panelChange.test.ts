@@ -116,22 +116,43 @@ describe('cartesianPanelChangeHandler', () => {
     expect(target.fieldConfig).toEqual(fieldConfig);
   });
 
-  it('keeps the options that Grafana cached for the cartesian panel on a change back from core Histogram', () => {
+  it('clears each unset core Histogram option, and keeps the cached options that only the cartesian panel has', () => {
     const target = panel();
-    target.options = { bucketSize: 5, barFillOpacity: 25, lineWidth: 6 };
+    target.options = {
+      bucketCount: 30,
+      bucketSize: 5,
+      bucketOffset: 2,
+      combine: true,
+      barFillOpacity: 25,
+      lineWidth: 6,
+    };
     const options = cartesianPanelChangeHandler(
       target,
       'histogram',
       { bucketCount: 12 },
       { defaults: {}, overrides: [] }
     );
-    expect(options).toEqual({
-      bucketSize: 5,
-      barFillOpacity: 25,
-      lineWidth: 6,
-      bucketCount: 12,
-      seriesType: 'histogram',
-    });
+    // `toEqual` reads an option with the value `undefined` as not set.
+    expect(options).toEqual({ bucketCount: 12, barFillOpacity: 25, lineWidth: 6, seriesType: 'histogram' });
+  });
+
+  it('clears each unset core Time series option, and keeps the cached options that only the cartesian panel has', () => {
+    const target = panel();
+    target.options = {
+      stacking: 'normal',
+      timezone: ['Europe/Berlin'],
+      annotations: { multiLane: true },
+      xField: 'Region',
+      groupWidth: 0.5,
+    };
+    const options = cartesianPanelChangeHandler(
+      target,
+      'timeseries',
+      {},
+      { defaults: { custom: { stacking: { mode: 'none', group: 'A' } } }, overrides: [] }
+    );
+    expect(options).toMatchObject({ xField: 'Region', groupWidth: 0.5 });
+    expect(options).toMatchObject({ stacking: undefined, timezone: undefined, annotations: undefined });
   });
 
   // Each core Bar chart option at a value that is not the core default.

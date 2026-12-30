@@ -300,6 +300,12 @@ Add the same tag input as above to preview a release. The dry run builds and val
 then invokes npm offline with an empty cache so it also works for published versions. It cannot verify
 OIDC permissions, version availability or provenance. Without `dry_run=true` the workflow publishes.
 
+`@grafana/viz-ui` has its own Release Please config and manifest (`viz-ui` suffix).
+The initial release is `0.1.0`. Preview with
+`gh workflow run npm-publish.yml --ref main -f package=@grafana/viz-ui -f dry_run=true`.
+Merging the release PR dispatches publication from `grafana-viz-ui/v0.1.0`.
+Live runs require a matching tag. Only a successful live publish confirms npm trust.
+
 The renderer uses the existing `grafana-echarts-renderer/vX.Y.Z` tag and `src/renderer/version.txt`.
 After release assets are attached, the workflow dispatches npm publication. A failed attach job
 can block dispatch even if another package failed. Check the renderer assets and registry before
@@ -420,8 +426,8 @@ the grant also requires `workflow_ref` (the workflow file on `main`) and `event_
 | Catalog publish token | `plugin-publish.yml`, inside `cd.yml`'s publish job | same as the signing token | same as the signing token |
 | Google credentials (GCS upload, dev and ops catalog APIs) | `plugin-publish.yml`, inside `cd.yml` | Google workload identity | `repository_owner` is `grafana`, and attributes such as `repository_id` and `job_workflow_ref`; not `sub` |
 | `GITHUB_TOKEN`, `contents: write` | `release-please.yml` attach job (upload to the draft release, then publish it) | GitHub | none |
-| `GITHUB_TOKEN`, `actions: write` | `release-please.yml`, publish-table job (dispatch `npm-publish.yml`) | GitHub | none |
-| npm login, to publish a version of `@grafana/table` | `npm-publish.yml` | npm Trusted Publishing, see [The npm package](#the-npm-package) | the repository, the workflow file name and the environment, as the trusted publisher on npmjs.com has them |
+| `GITHUB_TOKEN`, `actions: write` | `release-please.yml`, publish-table and publish-viz-ui jobs (dispatch `npm-publish.yml`) | GitHub | none |
+| npm login, to publish a version of `@grafana/table` or `@grafana/viz-ui` | `npm-publish.yml` | npm Trusted Publishing, see [The npm package](#the-npm-package) | the repository, the workflow file name and the environment, as the trusted publisher on npmjs.com has them |
 
 Only the GitHub App token checks `sub` against a value set for this repo, so it is the only credential the
 immutable subject affects. A token-step failure with `claim "sub" does not match any associated bound claim

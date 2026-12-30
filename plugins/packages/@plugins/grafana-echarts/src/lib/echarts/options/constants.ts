@@ -140,11 +140,3 @@ export const HEATMAP_LARGE_THRESHOLD = 3000;
 export { HEATMAP_CELLS_SHAPE } from 'lib/echarts/extensions/heatmapCellsShape';
 /** Dimension index of the value within a matrix cell tuple `[xIndex, yIndex, value]`. */
 export const MATRIX_VALUE_DIM = 2;
-/** Reserved width (px) for the vertical visualMap color scale on the right. */
-export const HEATMAP_VISUALMAP_WIDTH = 82;
-/**
- * Reserved height (px) for the horizontal visualMap color scale on the bottom.
- * Sized to hold the x-axis labels AND the color bar in a dedicated band below
- * them, so the bar clears the labels instead of overlapping them.
- */
-export const HEATMAP_VISUALMAP_HEIGHT = 60;

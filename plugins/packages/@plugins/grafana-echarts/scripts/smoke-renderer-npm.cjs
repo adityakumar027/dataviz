@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 const { chromium } = require('@playwright/test');
 const webpack = require('webpack');
@@ -24,6 +25,19 @@ async function smoke(dir) {
   const notice = 'renderer.js.LICENSE.txt';
   assert.deepEqual(readFileSync(join(pkg, notice)), readFileSync(join('dist-renderer', notice)));
   const consumer = join(dir, 'consumer.mts');
+  const fromConsumer = createRequire(consumer);
+  const manifest = JSON.parse(readFileSync('dist-renderer/renderer.manifest.json', 'utf8'));
+  assert.throws(() => fromConsumer.resolve('@grafana/viz-renderer/icons.json'), {
+    code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
+  });
+  const artifacts = ['icons.json', 'chart-options.json', 'renderer.manifest.json'];
+  if ('panelSpecsSha256' in manifest) {
+    artifacts.push('panel-specs.json');
+  }
+  for (const file of artifacts) {
+    const exported = fromConsumer.resolve(`@grafana/viz-renderer/artifacts/${file}`);
+    assert.deepEqual(readFileSync(exported), readFileSync(join('dist-renderer', file)));
+  }
   writeFileSync(
     consumer,
     `

@@ -12,6 +12,7 @@ import {
 } from '@grafana/data';
 import { type TimeZone } from '@grafana/schema';
 import { isTimeField } from 'lib/grafana/narrowing';
+import { withSourceRowLinks } from 'lib/grafana/sourceRowLinks';
 
 /**
  * Apply the "X Axis" option of the cartesian panel (core Bar chart `xField`). In each frame that has the field,
@@ -35,7 +36,7 @@ export function applyXField(
     frames.length > 1 && frames[0].fields.some(isTimeField)
       ? outerJoinDataFrames({ frames, keepDisplayNames: true })
       : undefined;
-  const sources = joined ? [joined] : frames;
+  const sources = joined ? [withSourceRowLinks(joined, frames, ({ fields }) => fields.find(isTimeField))] : frames;
   let found = false;
   const result = sources.map((frame) => {
     const xField = frame.fields.find(

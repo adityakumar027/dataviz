@@ -42,8 +42,8 @@ describe('binned heatmap synced tooltip', () => {
     buildPanelChartOption(ctx, { isGrafanaLegend: true, plotWidth: 400, plotHeight: 300 });
     const syncedTooltip = buildPanelSyncedTooltip(ctx);
 
-    expect(syncedTooltip?.(second)?.rows).toHaveLength(3);
-    expect(syncedTooltip?.(third)?.rows).toHaveLength(3);
+    expect(syncedTooltip?.(second, Number)?.rows).toHaveLength(3);
+    expect(syncedTooltip?.(third, Number)?.rows).toHaveLength(3);
     expect(frameToBinnedHeatmap).toHaveBeenCalledTimes(1);
   });
 });
@@ -79,6 +79,12 @@ describe('binned heatmap selection', () => {
     ['le rows with the ge layout', leRowsFrame, { rowsFrame: { layout: ge } }, { from: 1, to: 3 }],
     ['ge rows with the unknown layout', geRowsFrame, { rowsFrame: { layout: unknown } }, { from: 0.5, to: 2.5 }],
     ['rows with a name and the le layout', namedRowsFrame, { rowsFrame: { layout: le } }, { from: 0, to: 2 }],
+    [
+      'rows with a name, whose bucket scale turns the le layout off',
+      namedRowsFrame,
+      { rowsFrame: { layout: le, yBucketScale: { type: 'linear' } } },
+      { from: 0.5, to: 2.5 },
+    ],
     ['le rows on a reversed axis', leRowsFrame, { yAxis: { reverse: true } }, { from: 2, to: 0 }],
     ['a numeric axis', denseCellsFrame(), {}, { from: 1, to: 3 }],
   ])('gives the second and the third row in the units of core for %s', (_, frame, options, expected) => {

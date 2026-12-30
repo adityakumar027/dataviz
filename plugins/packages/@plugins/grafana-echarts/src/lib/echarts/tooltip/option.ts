@@ -106,6 +106,22 @@ export function getCrosshairAxisPointer(): TooltipOption['axisPointer'] {
 }
 
 /**
+ * The "All" tooltip of a family with `ChartModule.getPointerTooltip`, which gives the content at the pointer. The
+ * `axis` trigger is only for the crosshair. The empty `formatter` lets a series keep its own tooltip (an annotation
+ * marker), which `showContent: false` does not.
+ * https://echarts.apache.org/en/option.html#tooltip.formatter
+ */
+export function getPointerTooltipOption(): TooltipOption {
+  return {
+    show: true,
+    trigger: 'axis',
+    axisPointer: getCrosshairAxisPointer(),
+    formatter: () => '',
+    ...SILENT_TOOLTIP_CHROME,
+  };
+}
+
+/**
  * Neutralize every visual aspect of the native box; the React overlay draws the real tooltip.
  * `pointer-events: none` keeps the empty box from intercepting hover.
  * https://echarts.apache.org/en/option.html#tooltip.extraCssText

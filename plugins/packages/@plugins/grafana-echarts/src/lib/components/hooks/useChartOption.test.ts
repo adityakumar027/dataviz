@@ -60,6 +60,7 @@ const options = {
   tooltipSink: NOOP_TOOLTIP_SINK,
   reportTooltipTrigger: () => undefined,
   relationsViewRef,
+  heatmapRangeRef: { current: undefined },
 };
 
 describe('useChartOption', () => {

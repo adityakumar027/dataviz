@@ -129,7 +129,8 @@ export function useCursorSync(
         left + rect.width <= window.innerWidth - SCROLLBAR_WIDTH &&
         top + rect.height <= window.innerHeight - SCROLLBAR_WIDTH;
       const { tooltip, syncedTooltip, showTooltip } = latest.current;
-      const model = mode === DashboardCursorSync.Tooltip && showTooltip && visible ? syncedTooltip?.(time) : null;
+      const model =
+        mode === DashboardCursorSync.Tooltip && showTooltip && visible ? syncedTooltip?.(time, plot.timeToX) : null;
       if (model) {
         tooltip.showSynced(model, { x: box.left + x, y: box.top + y });
       } else {

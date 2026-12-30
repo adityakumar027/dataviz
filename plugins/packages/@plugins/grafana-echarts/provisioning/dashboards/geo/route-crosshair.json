@@ -1,0 +1,142 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "type": "text",
+      "title": "What to check",
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "mode": "markdown",
+        "content": "The route layer shows a crosshair at the route point of the time that the user hovers in another panel.\n\nHover the time series. The core Geomap panel and the ECharts Geo panel show a circle and two dashed lines at the same city. Move the pointer out of the time series: the two crosshairs go away. The dashboard has the shared crosshair on, so the time series sends the hover time."
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Core time series: hover here",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 4 },
+      "id": 2,
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,lat,lon,speed\n2024-01-01T00:05:00Z,52.52,13.405,80\n2024-01-01T00:15:00Z,50.0755,14.4378,95\n2024-01-01T00:25:00Z,48.2082,16.3738,110\n2024-01-01T00:35:00Z,45.4408,12.3155,70\n2024-01-01T00:45:00Z,41.9028,12.4964,60"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "conversions": [{ "targetField": "time", "destinationType": "time" }] }
+        },
+        { "id": "filterFieldsByName", "options": { "include": { "names": ["time", "speed"] } } }
+      ]
+    },
+    {
+      "type": "geomap",
+      "title": "Core Geomap: Route with a time field",
+      "description": "A route from Berlin to Rome through Prague, Vienna and Venice, one point for each 10 minutes.",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "gridPos": { "h": 13, "w": 12, "x": 0, "y": 11 },
+      "id": 3,
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": {
+        "view": { "id": "europe", "lat": 46, "lon": 14, "zoom": 4 },
+        "controls": { "showZoom": true, "mouseWheelZoom": true, "showAttribution": true },
+        "basemap": { "type": "osm-standard", "name": "Basemap" },
+        "layers": [
+          {
+            "type": "route",
+            "name": "Layer 1",
+            "config": {
+              "style": {
+                "color": { "fixed": "dark-blue" },
+                "size": { "fixed": 3, "min": 2, "max": 15 },
+                "opacity": 1,
+                "lineWidth": 2
+              },
+              "arrow": 0
+            },
+            "location": { "mode": "auto" },
+            "tooltip": true
+          }
+        ],
+        "tooltip": { "mode": "details" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,lat,lon,speed\n2024-01-01T00:05:00Z,52.52,13.405,80\n2024-01-01T00:15:00Z,50.0755,14.4378,95\n2024-01-01T00:25:00Z,48.2082,16.3738,110\n2024-01-01T00:35:00Z,45.4408,12.3155,70\n2024-01-01T00:45:00Z,41.9028,12.4964,60"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "conversions": [{ "targetField": "time", "destinationType": "time" }] }
+        }
+      ]
+    },
+    {
+      "type": "grafana-echartsgeo-panel",
+      "title": "ECharts Geo: Route with a time field",
+      "description": "A route from Berlin to Rome through Prague, Vienna and Venice, one point for each 10 minutes.",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "gridPos": { "h": 13, "w": 12, "x": 12, "y": 11 },
+      "id": 4,
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": {
+        "seriesType": "map",
+        "view": { "id": "europe", "lat": 46, "lon": 14, "zoom": 4 },
+        "layers": [
+          {
+            "type": "route",
+            "name": "Layer 1",
+            "config": {
+              "style": {
+                "color": { "fixed": "dark-blue" },
+                "size": { "fixed": 3, "min": 2, "max": 15 },
+                "opacity": 1,
+                "lineWidth": 2
+              },
+              "arrow": 0
+            },
+            "location": { "mode": "auto" },
+            "tooltip": true
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,lat,lon,speed\n2024-01-01T00:05:00Z,52.52,13.405,80\n2024-01-01T00:15:00Z,50.0755,14.4378,95\n2024-01-01T00:25:00Z,48.2082,16.3738,110\n2024-01-01T00:35:00Z,45.4408,12.3155,70\n2024-01-01T00:45:00Z,41.9028,12.4964,60"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "conversions": [{ "targetField": "time", "destinationType": "time" }] }
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["echarts", "geo", "core-parity"],
+  "templating": { "list": [] },
+  "time": { "from": "2024-01-01T00:00:00.000Z", "to": "2024-01-01T01:00:00.000Z" },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "Geo / Route crosshair",
+  "uid": "geo-route-crosshair",
+  "version": 1
+}

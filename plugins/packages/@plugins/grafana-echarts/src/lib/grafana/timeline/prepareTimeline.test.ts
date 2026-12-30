@@ -431,6 +431,38 @@ describe('prepareTimeline lane names', () => {
   });
 });
 
+describe('prepareTimeline data links', () => {
+  const frame = (time: Record<string, number[]>, state: string[], custom = {}) =>
+    toDataFrame({
+      fields: [
+        ...Object.entries(time).map(([name, values]) => ({ name, type: FieldType.time, values })),
+        { name: 'state', type: FieldType.string, values: state, config: { custom } },
+      ],
+    });
+
+  it.each<[string, DataFrame[]]>([
+    ['frames with different times', [frame({ t: [0, 20, 40] }, ['a', 'b', 'c']), frame({ t: [10, 30] }, ['d', 'e'])]],
+    ['rows in descending time order', [frame({ t: [40, 20, 0] }, ['c', 'b', 'a'])]],
+    ['rows that Disconnect values adds', [frame({ t: [0, 10, 40] }, ['a', 'b', 'c'], { insertNulls: 15 })]],
+    ['start and end times', [frame({ start: [0, 20, 40], end: [10, 30, 50] }, ['a', 'b', 'c'])]],
+  ])('gives the link of a state its row in the source frame: %s', (_name, series) => {
+    for (const { fields } of series) {
+      const state = fields[fields.length - 1];
+      state.getLinks = ({ valueRowIndex }) => [
+        { href: '', title: state.values[valueRowIndex!], target: undefined, origin: state },
+      ];
+    }
+    const { model } = prepareTimeline(withDisplay(series), opts(range(0, 60)));
+    expect(model!.lanes).toHaveLength(series.length);
+    for (const { field, segments } of model!.lanes) {
+      expect(segments.length).toBeGreaterThan(1);
+      expect(segments.map(({ rowIndex }) => field.getLinks!({ valueRowIndex: rowIndex })[0].title)).toEqual(
+        segments.map(({ text }) => text)
+      );
+    }
+  });
+});
+
 describe('prepareTimeline legend', () => {
   const timeRange = range(1, 10);
 

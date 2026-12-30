@@ -1,8 +1,6 @@
 import { type VizLegendOptions } from '@grafana/schema';
 import { debug, LOG_LEVELS } from 'development';
 import { type GridOption } from 'echarts/types/dist/shared';
-import { HEATMAP_VISUALMAP_HEIGHT, HEATMAP_VISUALMAP_WIDTH } from 'lib/echarts/options/constants';
-import { type HeatmapColorScalePlacement } from 'lib/echarts/options/types';
 
 const LEGEND_GRID_PADDING = 12;
 export const DEFAULT_GRID_PADDING = 8;
@@ -58,7 +56,7 @@ export function getTimeCartesianGrid(legend: VizLegendOptions | undefined, top: 
  * axes stay inboard of a right-placed visualMap (see `buildBinnedHeatmapOption`).
  */
 export function getHeatmapGrid(
-  placement: HeatmapColorScalePlacement,
+  colorScale: { right: number; bottom: number },
   legend: VizLegendOptions | undefined,
   extraAxisSpacing?: { left?: number; right?: number },
   yAxisSpace: { left: number; right: number } = { left: LEFT_GRID_PADDING, right: 0 }
@@ -80,13 +78,12 @@ export function getHeatmapGrid(
   // The visualMap reserves width on the right (its default/`right` placement),
   // height on the bottom, or nothing when hidden (`none`); overlay axis offset
   // spacing is reserved regardless so stacked right axes always fit.
-  const visualMapRight = placement === 'right' ? HEATMAP_VISUALMAP_WIDTH : 0;
-  const right = (baseGrid.right ?? 16) + visualMapRight + (extraAxisSpacing?.right ?? 0) + yAxisSpace.right;
-  const bottom = (baseGrid.bottom ?? 0) + HEATMAP_VISUALMAP_HEIGHT;
+  const right = (baseGrid.right ?? 16) + colorScale.right + (extraAxisSpacing?.right ?? 0) + yAxisSpace.right;
+  const bottom = (baseGrid.bottom ?? 0) + colorScale.bottom;
   return {
     ...baseGrid,
     left: yAxisSpace.left + (extraAxisSpacing?.left ?? 0),
     right,
-    ...(placement === 'bottom' ? { bottom } : {}),
+    ...(colorScale.bottom > 0 ? { bottom } : {}),
   };
 }

@@ -1,10 +1,10 @@
 import type { HeatmapCellRects } from 'lib/echarts/extensions/heatmapCellsShape';
 import { type CustomSeriesOption, type CustomSeriesRenderItemReturn } from 'echarts';
-import { getInstanceByDom } from 'echarts/core';
 import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import { type BinnedHeatmapData } from 'lib/echarts/converters/binnedHeatmap';
 import { encodeBinnedHeatmapData, getCellRect } from 'lib/echarts/options/binnedHeatmap';
 import { HEATMAP_CELLS_SHAPE, HEATMAP_VALUE_DIM } from 'lib/echarts/options/constants';
+import { readHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import { getHeatmapColorAt, getHeatmapColorGroup } from 'lib/echarts/options/heatmapVisualMap';
 import { isRect } from 'lib/echarts/options/narrowing';
 import { buildBinnedHeatmapTooltipModel } from 'lib/echarts/tooltip/binnedHeatmap';
@@ -13,30 +13,6 @@ import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 
 /** Most groups that have one value each. A frame with more values has one group for each color. */
 const MAX_VALUE_GROUPS = 256;
-
-/**
- * The value range that the handles of a continuous color scale select, or `undefined` when the range has all
- * values. A handle at the end of the scale gives no limit, as in ECharts (`unboundedRange`). ECharts keeps
- * the range in the option of the chart, and `renderItem` gets only the root element of the chart.
- * https://echarts.apache.org/en/option.html#visualMap-continuous.range
- * https://echarts.apache.org/en/api.html#echartsInstance.getOption
- */
-function getSelectedRange(visualMap: VisualMapComponentOption[], dom?: HTMLElement): [number, number] | undefined {
-  const scaleIndex = visualMap.length - 1;
-  const { min, max } = visualMap[scaleIndex];
-  if (min == null || max == null || !dom) {
-    return undefined;
-  }
-  const maps: unknown = getInstanceByDom(dom)?.getOption().visualMap;
-  const map: unknown = Array.isArray(maps) ? maps[scaleIndex] : undefined;
-  const range: unknown = typeof map === 'object' && map !== null && 'range' in map ? map.range : undefined;
-  if (!Array.isArray(range)) {
-    return undefined;
-  }
-  const [from, to] = [Number(range[0]), Number(range[1])];
-  const [noFrom, noTo] = [from <= min, to >= max];
-  return noFrom && noTo ? undefined : [noFrom ? -Infinity : from, noTo ? Infinity : to];
-}
 
 interface CellGroup extends HeatmapCellRects {
   /** The index in `data.cells` of each cell of the group. */
@@ -126,7 +102,7 @@ export function getLargeBinnedHeatmapSeries(
         render = params.context;
         xPixels.clear();
         yPixels.clear();
-        range = byColor ? getSelectedRange(visualMap, api.getZr().dom) : undefined;
+        range = byColor ? readHeatmapRange(api.getZr().dom) : undefined;
       }
       const pixelOf = (pixels: Map<number, number>, bound: number, axis: 0 | 1) => {
         let pixel = pixels.get(bound);

@@ -73,9 +73,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: pnpm run check:contract-rules
 
-      # Builds the bundle with webpack stats, writes the manifest, the package.json, icons.json and chart-options.json,
-      # and checks them: delivery.2, delivery.5 (reports the gzip size), delivery.6, delivery.9, delivery.11 (reports
-      # the gzip size of icons.json), delivery.19 to delivery.21, renderer.9, and the @grafana/runtime modules.
+      # Builds the bundle with webpack stats, writes the manifest, the package.json, icons.json, chart-options.json and
+      # panel-specs.json, and checks them: delivery.2, delivery.5 (reports the gzip size), delivery.6, delivery.9,
+      # delivery.11 (reports the gzip size of icons.json), delivery.19 to delivery.21, delivery.45, delivery.46,
+      # renderer.9, and the @grafana/runtime modules.
       # Of delivery.24, this step checks only that `panels` has exactly the panels of the charts: it reads the panel
       # versions from the same sources that wrote them. The Plugin CI workflow (plugin-ci.yml) compares the versions
       # with the built plugin.json files.

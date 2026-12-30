@@ -114,7 +114,7 @@ export const scoreHeatmap = (summary: PanelDataSummary): VisualizationSuggestion
  * `10-20`, `0.5..1.5`. Not a Prometheus convention, but it is what a pivoted SQL
  * histogram and this plugin's own `heatmap-overlay.json` fixture look like, and
  * `frameToBinnedHeatmap` renders such names as ordinal row labels
- * (`labelsAtBounds: false`). Accepts `-`, an en dash, or `..` as the separator, and
+ * (`yLabelPlacement: 'center'`). Accepts `-`, an en dash, or `..` as the separator, and
  * signed bounds on either side.
  */
 const BUCKET_RANGE_NAME = /^-?\d+(?:\.\d+)?\s*(?:-|–|\.\.)\s*-?\d+(?:\.\d+)?$/;

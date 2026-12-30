@@ -17,8 +17,13 @@ describe('heatmap option baselines', () => {
       heatmapLayout: layout,
       ...options,
     });
-    // Commit the layer that the option changes; the other layers are viewer-only context.
-    const [committed, context] = layer === 'default' ? [defaultEvents, seriesEvents] : [seriesEvents, defaultEvents];
+    // Commit the layers that the option changes; the other layers are viewer-only context.
+    const [committed, context] =
+      layer === 'both'
+        ? [[...defaultEvents, ...seriesEvents], []]
+        : layer === 'default'
+          ? [defaultEvents, seriesEvents]
+          : [seriesEvents, defaultEvents];
     expect(normalizeCanvasEvents(committed)).toMatchCanvasSnapshot([...context, ...axisEvents], { width, height });
   });
 });

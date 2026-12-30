@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Writes the manifest (`delivery.2`) and `chart-options.json` (`delivery.16`), and copies `src/renderer/renderer.package.json` (`renderer.9`), with the Renderer
-// version, next to the Renderer bundle. It also copies the license and the types of the contract, so `dist-renderer/`
-// has each file of a release.
+// Writes the manifest (`delivery.2`), `chart-options.json` (`delivery.16`) and `panel-specs.json` (`delivery.45`), and
+// copies `src/renderer/renderer.package.json` (`renderer.9`), with the Renderer version, next to the Renderer bundle.
+// It also copies the license and the types of the contract, so `dist-renderer/` has each file of a release.
 // Run it after the bundle build: `pnpm run build:renderer` runs both. See docs/renderer.md.
 import { createHash } from 'node:crypto';
 import { copyFileSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { satisfies } from 'semver';
+import { PANEL_SPECS_FILE, panelSpecsFile } from './panel-specs.mjs';
 import { CHART_OPTIONS_FILE, chartOptionsFile } from './renderer-chart-options.mjs';
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,6 +41,7 @@ export const RELEASE_FILES = [
   'package.json',
   ICONS_FILE,
   CHART_OPTIONS_FILE,
+  PANEL_SPECS_FILE,
   TYPES_FILE,
   LICENSE_FILE,
 ];
@@ -145,7 +147,8 @@ export function templateProblems(template = readTemplate(), expected = expectedV
 }
 
 /**
- * Writes `chart-options.json`, the manifest and the `package.json`, copies the types and the license, and returns the two written objects.
+ * Writes `chart-options.json`, `panel-specs.json`, the manifest and the `package.json`, copies the types and the
+ * license, and returns the manifest and the `package.json`.
  * It throws when the template differs from its sources.
  */
 export function writeRendererPackage() {
@@ -159,10 +162,14 @@ export function writeRendererPackage() {
   // `delivery.16`: `chart-options.json` is next to the manifest, and the manifest has its hash (`delivery.21`).
   const chartOptionsPath = join(DIST_DIR, CHART_OPTIONS_FILE);
   writeFileSync(chartOptionsPath, `${JSON.stringify(chartOptionsFile(), null, 2)}\n`);
+  // `delivery.45`: the same for `panel-specs.json`. With no indents, because mcp-grafana has the file in its binary.
+  const panelSpecsPath = join(DIST_DIR, PANEL_SPECS_FILE);
+  writeFileSync(panelSpecsPath, `${JSON.stringify(panelSpecsFile())}\n`);
   const manifest = {
     version,
     sha256: sha256(join(DIST_DIR, BUNDLE_FILE)),
     chartOptionsSha256: sha256(chartOptionsPath),
+    panelSpecsSha256: sha256(panelSpecsPath),
     contractVersion,
     specVersions,
   };

@@ -1,10 +1,11 @@
-import { type DisplayProcessor, type GrafanaTheme2 } from '@grafana/data';
 import { type HeatmapSeriesOption } from 'echarts';
-import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import { type MatrixHeatmapData } from 'lib/echarts/converters/matrixHeatmap';
 import { MATRIX_VALUE_DIM } from 'lib/echarts/options/constants';
-import { getHeatmapVisualMap } from 'lib/echarts/options/heatmapVisualMap';
-import { type HeatmapColorScalePlacement, type HeatmapColorScheme } from 'lib/echarts/options/types';
+import {
+  getHeatmapColorScaleLegend,
+  type HeatmapColorScaleLegend,
+  type HeatmapVisualMapParams,
+} from 'lib/echarts/options/heatmapVisualMap';
 import { buildMatrixHeatmapTooltipModel } from 'lib/echarts/tooltip/matrixHeatmap';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
 import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
@@ -39,37 +40,22 @@ export function getMatrixHeatmapSeries(
   };
 }
 
-interface MatrixHeatmapVisualMapOptions {
-  data: MatrixHeatmapData;
-  theme: GrafanaTheme2;
-  seriesIndex: number;
-  scheme?: HeatmapColorScheme;
-  formatDisplayValue: DisplayProcessor;
-  placement: HeatmapColorScalePlacement;
-}
-
 /**
  * Continuous visualMap that colors the matrix heatmap series by its value dim
  * ({@link MATRIX_VALUE_DIM}). Shares its placement/sizing with the binned layout
- * via {@link getHeatmapVisualMap} so the color scale reads consistently across
+ * via {@link getHeatmapColorScaleLegend} so the color scale reads consistently across
  * layouts.
  */
-export function getMatrixHeatmapVisualMap({
+export function getMatrixHeatmapColorScaleLegend({
   data,
-  theme,
-  formatDisplayValue,
-  placement = 'right',
-  scheme,
-  seriesIndex,
-}: MatrixHeatmapVisualMapOptions): VisualMapComponentOption[] {
-  return getHeatmapVisualMap({
+  ...params
+}: Omit<HeatmapVisualMapParams, 'valueMin' | 'valueMax' | 'dimension' | 'color'> & {
+  data: MatrixHeatmapData;
+}): HeatmapColorScaleLegend {
+  return getHeatmapColorScaleLegend({
+    ...params,
     valueMin: data.valueMin,
     valueMax: data.valueMax,
     dimension: MATRIX_VALUE_DIM,
-    theme,
-    seriesIndex,
-    scheme,
-    placement,
-    formatDisplayValue,
   });
 }

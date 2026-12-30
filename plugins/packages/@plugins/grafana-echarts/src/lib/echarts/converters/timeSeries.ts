@@ -206,12 +206,36 @@ export function timeSeriesHoverPoints(ctx: CartesianContextWithOverlay): SeriesP
 
 export function timeSeriesSyncedSeries(ctx: CartesianContextWithOverlay): SyncedSeries[] {
   const { refs, sources } = getTimeSeriesSources(ctx);
-  return refs.map(({ frame, field }, i) => ({
-    name: ctx.seriesNames?.get(field) ?? getFieldDisplayName(field, frame, ctx.frames),
-    color: sources[i].color,
-    x: sources[i].xs,
-    values: sources[i].values,
-  }));
+  // The times where a series of each stack has a value.
+  const stackTimes = new Map<string, Set<number>>();
+  for (const { stackId, xs, values } of sources) {
+    if (stackId !== undefined) {
+      const times = stackTimes.get(stackId) ?? new Set();
+      values.forEach((value, point) => value != null && times.add(xs[point]));
+      stackTimes.set(stackId, times);
+    }
+  }
+  return refs.map(({ frame, field, timeField }, i) => {
+    const { color, xs, rows, isBar, stackId } = sources[i];
+    // A frame can have its newest row first. Core sorts it by time (`maybeSortFrame`).
+    const dataIndexes = Array.from(xs.keys()).sort((a, b) => xs[a] - xs[b]);
+    const x = dataIndexes.map((index) => xs[index]);
+    // The drawn values have `null` for an `undefined` cell, and `seriesAtTime` needs the difference.
+    const values = dataIndexes.map(
+      (index): number | null | undefined => sources[i].values[index] ?? field.values[rows[index]]
+    );
+    const times = stackId === undefined ? undefined : stackTimes.get(stackId);
+    return {
+      name: ctx.seriesNames?.get(field) ?? getFieldDisplayName(field, frame, ctx.frames),
+      color,
+      x,
+      dataIndexes,
+      frameTimes: timeField.values,
+      values,
+      stackedValues: times && values.map((value, point) => value ?? (times.has(x[point]) ? 0 : value)),
+      nulls: isBar ? 'retain' : resolveFieldSpanNulls(field) === true ? 'remove' : 'expand',
+    };
+  });
 }
 
 export function timeSeriesSpans({ frames, seriesType }: Pick<ChartContext, 'frames' | 'seriesType'>): TimeSpan[] {

@@ -1,4 +1,12 @@
-import { type DataFrame, type Field, FieldType, getFieldDisplayName, outerJoinDataFrames } from '@grafana/data';
+import {
+  type DataFrame,
+  type Field,
+  FieldType,
+  getFieldDisplayName,
+  type Labels,
+  outerJoinDataFrames,
+} from '@grafana/data';
+import { HeatmapCellLayout } from '@grafana/schema';
 import { heatmapFrameTypes } from 'editor/constants';
 import { type EChartsFieldConfig } from 'editor/types';
 import {
@@ -8,6 +16,7 @@ import {
 } from 'lib/echarts/converters/heatmapColumn';
 import { formatBucketBound } from 'lib/echarts/format';
 import { frameXIsTime } from 'lib/grafana/heatmap/xField';
+import { withSourceRowLinks } from 'lib/grafana/sourceRowLinks';
 import { type FieldTypedDataFrame, type NumericFrame } from 'lib/grafana/types';
 
 /**
@@ -43,8 +52,8 @@ export interface BinnedHeatmapBucket {
   start: number;
   end: number;
   label: string;
-  /** The label of the lower bound of an ordinal `le` bucket. Other buckets show `start`. */
-  lowerLabel?: string;
+  /** The labels of the two bounds of an ordinal bucket, or its one centered label. Others show `start` and `end`. */
+  boundLabels?: string[];
   /** True for a row that has a field name and no bounds. */
   isName?: boolean;
   /**
@@ -83,10 +92,11 @@ export interface BinnedHeatmapData {
   yScale?: BinnedHeatmapYScale;
   /**
    * How to place the Y bucket labels. `bound` labels each bucket at its upper
-   * edge (Prometheus `le` histograms / numeric cell bounds); `center` labels
-   * each bucket at its midpoint (ordinal rows labelled by field name).
+   * edge (Prometheus `le` histograms / numeric cell bounds); `lowerBound` labels
+   * each bucket at its lower edge (`ge` rows); `center` labels each bucket at its
+   * midpoint (ordinal rows labelled by field name).
    */
-  yLabelPlacement: 'bound' | 'center';
+  yLabelPlacement: 'bound' | 'lowerBound' | 'center';
   /**
    * True when the rows sit at row numbers rather than at real numbers: `le` buckets on the
    * `auto` scale, where the converter puts row r at r to r + 1. Only then do `yAxis.min` and
@@ -151,6 +161,7 @@ export type BinnedHeatmapRowsScale = { type: 'auto' } | { type: 'linear' } | { t
 export interface BinnedHeatmapOptions {
   filter?: BinnedHeatmapCellFilter;
   rowsScale?: BinnedHeatmapRowsScale;
+  layout?: HeatmapCellLayout;
   /** Core's `rowsFrame.value`: the value name of a heatmap-rows frame. */
   valueName?: string;
 }
@@ -166,8 +177,7 @@ interface FrameHeatmap {
   buckets: BinnedHeatmapBucket[];
   /** Numeric Y scale of a heatmap-cells frame or of log rows. Unset for source buckets. */
   yScale?: BinnedHeatmapYScale;
-  /** True for numeric/`le` bounds, false for ordinal (field-name) rows. */
-  labelsAtBounds: boolean;
+  labelPlacement: BinnedHeatmapData['yLabelPlacement'];
   /** True when the rows sit at row numbers, so the axis bounds would name rows. */
   ordinalRows: boolean;
   /** The frame's value field, used to derive the cell value display (unit, decimals). */
@@ -175,7 +185,7 @@ interface FrameHeatmap {
   columns?: HeatmapColumnReaders;
 }
 
-const EMPTY_FRAME_HEATMAP: FrameHeatmap = { cells: [], buckets: [], labelsAtBounds: true, ordinalRows: false };
+const EMPTY_FRAME_HEATMAP: FrameHeatmap = { cells: [], buckets: [], labelPlacement: 'bound', ordinalRows: false };
 
 export { formatBucketBound } from 'lib/echarts/format';
 
@@ -191,7 +201,14 @@ export function isBinnedHeatmapFrame(frame: DataFrame): boolean {
 
 /** Smallest positive gap between consecutive sorted values, for cell sizing. */
 function minPositiveStep(values: number[]): number {
-  const sorted = Array.from(new Set(values.filter((value) => Number.isFinite(value)))).sort((a, b) => a - b);
+  const unique = new Set<number>();
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    if (Number.isFinite(value)) {
+      unique.add(value);
+    }
+  }
+  const sorted = Array.from(unique).sort((a, b) => a - b);
   let step = Infinity;
   for (let i = 1; i < sorted.length; i++) {
     const gap = sorted[i] - sorted[i - 1];
@@ -204,6 +221,22 @@ function minPositiveStep(values: number[]): number {
 
 function fieldByName<T>(frame: FieldTypedDataFrame<T, EChartsFieldConfig>, name: string): Field<T> | undefined {
   return frame.fields.find((field) => field.name === name);
+}
+
+function rowLabelPlacement(
+  labels: Labels | undefined,
+  layout: HeatmapCellLayout | undefined
+): BinnedHeatmapData['yLabelPlacement'] {
+  switch (layout) {
+    case HeatmapCellLayout.le:
+      return 'bound';
+    case HeatmapCellLayout.ge:
+      return 'lowerBound';
+    case HeatmapCellLayout.unknown:
+      return 'center';
+    default:
+      return labels?.le != null ? 'bound' : labels?.ge != null ? 'lowerBound' : 'center';
+  }
 }
 
 /**
@@ -224,9 +257,10 @@ function fieldByName<T>(frame: FieldTypedDataFrame<T, EChartsFieldConfig>, name:
 function rowsToCells(
   frame: FieldTypedDataFrame<number, EChartsFieldConfig>,
   series: DataFrame[],
-  keep: (value: number | null) => boolean,
+  keep: ((value: number | null) => boolean) | undefined,
   rowsScale: BinnedHeatmapRowsScale = { type: 'auto' },
-  valueName?: string
+  valueName?: string,
+  layout?: HeatmapCellLayout
 ): FrameHeatmap {
   const xField = frame.fields[0];
   if (!xField || (xField.type !== FieldType.time && xField.type !== FieldType.number)) {
@@ -275,12 +309,18 @@ function rowsToCells(
   const logBase = allLe && rowsScale.type === 'log' && logFits ? rowsScale.log : undefined;
   const ordinal = !allLe || rowsScale.type === 'auto' || (rowsScale.type === 'log' && !logBase);
 
+  const labelName = Object.keys(rows[0].field.labels ?? {})[0];
+  const hasNumberLabel = !Number.isNaN(Number(rows[0].field.labels?.[labelName]));
+  // With `le` labels the bucket label is the upper bound (the original `le`
+  // string preserves "+Inf"); otherwise it is the field display name.
+  const bucketLabels = rows.map(
+    ({ field, le, name }) => le ?? (hasNumberLabel && field.labels?.[labelName] != null ? name : undefined)
+  );
+
   const cells: BinnedHeatmapCell[] = [];
   const buckets: BinnedHeatmapBucket[] = [];
-  let previousLeLabel: string | undefined;
   for (let r = 0; r < rows.length; r++) {
     const { field, upper } = rows[r];
-    const isNamedRow = rows[r].le == null;
     let yStart: number;
     let yEnd: number;
     if (ordinal) {
@@ -302,33 +342,31 @@ function rowsToCells(
       yEnd = Number.isFinite(upper) ? upper : yStart + prevHeight;
     }
 
-    // With `le` labels the bucket label is the upper bound (the original `le`
-    // string preserves "+Inf"); otherwise it is the field display name.
-    const leLabel = (row: (typeof rows)[number]) => row.le ?? formatBucketBound(row.upper);
-    // As in core, the first `le` bucket starts at "0.0". A named row clears the
-    // previous label, so the next `le` row starts at "0.0" again.
-    let lowerLabel: string | undefined;
-    if (ordinal) {
-      if (isNamedRow) {
-        previousLeLabel = undefined;
+    const label = bucketLabels[r];
+    let boundLabels: string[] | undefined;
+    if (ordinal && label != null) {
+      const placement = rowLabelPlacement(field.labels, layout);
+      if (placement === 'bound') {
+        // As in core, the first `le` bucket starts at "0.0". A named row clears the
+        // previous label, so the next `le` row starts at "0.0" again.
+        boundLabels = [bucketLabels[r - 1] ?? (rows[r].le != null ? '0.0' : '-Inf'), label];
       } else {
-        lowerLabel = previousLeLabel ?? '0.0';
-        previousLeLabel = leLabel(rows[r]);
+        boundLabels = placement === 'lowerBound' ? [label, bucketLabels[r + 1] ?? '+Inf'] : [label];
       }
     }
     buckets.push({
       start: yStart,
       end: yEnd,
-      label: isNamedRow ? rows[r].name : leLabel(rows[r]),
-      ...(lowerLabel != null && { lowerLabel }),
-      ...(isNamedRow && { isName: true }),
+      label: label ?? rows[r].name,
+      ...(boundLabels && { boundLabels }),
+      ...(label == null && { isName: true }),
       ...(allLe && !ordinal && !Number.isFinite(upper) && { openEnded: true }),
     });
 
     for (let i = 0; i < xs.length; i++) {
       const raw = field.values[i];
       const value = typeof raw === 'number' ? raw : null;
-      if (!keep(value)) {
+      if (keep && !keep(value)) {
         continue;
       }
       cells.push({ xStart: xs[i], xEnd: xs[i] + xStep, yStart, yEnd, value, field, rowIndex: i });
@@ -337,11 +375,10 @@ function rowsToCells(
 
   // Numeric `le` rows on a log scale get a log axis; other rows keep one label per bound.
   const yScale: BinnedHeatmapYScale | undefined = logBase ? { type: 'log', log: logBase } : undefined;
-  const labelName = Object.keys(rows[0].field.labels ?? {})[0];
   return {
     cells,
     buckets,
-    labelsAtBounds: allLe,
+    labelPlacement: rowLabelPlacement(rows[0].field.labels, layout),
     ordinalRows: ordinal,
     valueField: rows[0]?.field,
     yScale,
@@ -386,7 +423,14 @@ function fieldLogBase(field: Field | undefined): number | undefined {
  * the bucket increment.
  */
 function denseBucketBounds(values: number[], edge: 'min' | 'max', logBase?: number): Map<number, [number, number]> {
-  const sorted = Array.from(new Set(values.filter((value) => Number.isFinite(value)))).sort((a, b) => a - b);
+  const unique = new Set<number>();
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    if (Number.isFinite(value)) {
+      unique.add(value);
+    }
+  }
+  const sorted = Array.from(unique).sort((a, b) => a - b);
   const bounds = new Map<number, [number, number]>();
   if (sorted.length === 0) {
     return bounds;
@@ -441,7 +485,7 @@ function denseLogFits(frames: DataFrame[]): boolean {
  */
 function cellsToCells(
   frame: NumericFrame,
-  keep: (value: number | null) => boolean,
+  keep: ((value: number | null) => boolean) | undefined,
   rowsScale: BinnedHeatmapRowsScale,
   sparseLogOfFrames: SparseLogScale | undefined,
   denseLogFits: boolean
@@ -488,22 +532,41 @@ function cellsToCells(
   const cells: BinnedHeatmapCell[] = [];
   // Distinct Y bucket bounds (cells repeat the same row across X), keyed to
   // dedupe so the bucket axis gets one label per row.
+  const buckets: BinnedHeatmapBucket[] = [];
+  const denseBuckets = new Map<number, BinnedHeatmapBucket>();
+  if (denseY) {
+    for (const [bound, [start, end]] of denseY) {
+      const bucket = { start, end, label: formatBucketBound(end) };
+      denseBuckets.set(bound, bucket);
+      buckets.push(bucket);
+    }
+  }
+  // A sparse frame can revisit a bucket, so it still looks the bucket up by its bounds. A dense
+  // frame has one bucket for each Y bound, and reusing it skips a string key for every cell.
   const bucketByKey = new Map<string, BinnedHeatmapBucket>();
+  const xMinValues = xMin?.values;
+  const xMaxValues = xMax?.values;
+  const xCenterValues = xCenter?.values;
+  const yMinValues = yMin?.values;
+  const yMaxValues = yMax?.values;
+  const yCenterValues = yCenter?.values;
+  const yValues = yEdgeField?.values;
+  const isDenseY = denseY !== undefined;
   for (let i = 0; i < rowCount; i++) {
     let xs: number;
     let xe: number;
-    if (xMin && xMax) {
-      xs = Number(xMin.values[i]);
-      xe = Number(xMax.values[i]);
-    } else if (xMin) {
-      xs = Number(xMin.values[i]);
+    if (xMinValues && xMaxValues) {
+      xs = Number(xMinValues[i]);
+      xe = Number(xMaxValues[i]);
+    } else if (xMinValues) {
+      xs = Number(xMinValues[i]);
       xe = xs + xStep;
-    } else if (xMax) {
-      xe = Number(xMax.values[i]);
+    } else if (xMaxValues) {
+      xe = Number(xMaxValues[i]);
       xs = xe - xStep;
-    } else if (xCenter) {
-      xs = Number(xCenter.values[i]) - xStep / 2;
-      xe = Number(xCenter.values[i]) + xStep / 2;
+    } else if (xCenterValues) {
+      xs = Number(xCenterValues[i]) - xStep / 2;
+      xe = Number(xCenterValues[i]) + xStep / 2;
     } else {
       xs = i;
       xe = i + 1;
@@ -511,11 +574,20 @@ function cellsToCells(
 
     let ys: number;
     let ye: number;
-    if (denseY && yEdgeField) {
-      [ys, ye] = denseY.get(Number(yEdgeField.values[i])) ?? [NaN, NaN];
+    let bucket: BinnedHeatmapBucket | undefined;
+    if (isDenseY && yValues) {
+      const denseBucket = denseBuckets.get(Number(yValues[i]));
+      if (denseBucket) {
+        bucket = denseBucket;
+        ys = bucket.start;
+        ye = bucket.end;
+      } else {
+        ys = NaN;
+        ye = NaN;
+      }
     } else {
-      ys = yMin ? Number(yMin.values[i]) : yCenter ? Number(yCenter.values[i]) - yStep / 2 : i;
-      ye = yMax ? Number(yMax.values[i]) : yCenter ? Number(yCenter.values[i]) + yStep / 2 : i + 1;
+      ys = yMinValues ? Number(yMinValues[i]) : yCenterValues ? Number(yCenterValues[i]) - yStep / 2 : i;
+      ye = yMaxValues ? Number(yMaxValues[i]) : yCenterValues ? Number(yCenterValues[i]) + yStep / 2 : i + 1;
     }
     if (sparseLog && !(ys > 0)) {
       // A log scale has no 0. As in core, a bucket with a lower bound of 0 or
@@ -524,22 +596,27 @@ function cellsToCells(
         continue;
       }
       ys = sparseLog.floor;
+      bucket = undefined;
     }
     const raw = valueField.values[i];
     const value = typeof raw === 'number' ? raw : null;
 
-    const key = `${ys}:${ye}`;
-    if (!bucketByKey.has(key)) {
-      bucketByKey.set(key, { start: ys, end: ye, label: formatBucketBound(ye) });
+    if (!bucket) {
+      const key = `${ys}:${ye}`;
+      bucket = bucketByKey.get(key);
+      if (!bucket) {
+        bucket = { start: ys, end: ye, label: formatBucketBound(ye) };
+        bucketByKey.set(key, bucket);
+        buckets.push(bucket);
+      }
     }
 
-    if (!keep(value)) {
+    if (keep && !keep(value)) {
       continue;
     }
     cells.push({ xStart: xs, xEnd: xe, yStart: ys, yEnd: ye, value, field: valueField, rowIndex: i });
   }
 
-  const buckets = Array.from(bucketByKey.values());
   const columnXs = (xMin ?? xMax ?? xCenter)?.values;
   const columnYs = (yEdgeField ?? (yMin ? undefined : yCenter))?.values;
   let yScale: BinnedHeatmapYScale | undefined;
@@ -554,7 +631,7 @@ function cellsToCells(
   return {
     cells,
     buckets,
-    labelsAtBounds: true,
+    labelPlacement: 'bound',
     ordinalRows: false,
     valueField,
     yScale,
@@ -628,9 +705,9 @@ export function logCeilExponent(value: number, base: number): number {
 }
 
 /** Build the keep-predicate for a cell filter. No filter keeps every cell. */
-function cellFilterPredicate(filter?: BinnedHeatmapCellFilter): (value: number | null) => boolean {
+function cellFilterPredicate(filter?: BinnedHeatmapCellFilter): ((value: number | null) => boolean) | undefined {
   if (filter?.le == null && filter?.ge == null) {
-    return () => true;
+    return undefined;
   }
   const { le = -Infinity, ge = Infinity } = filter;
   return (value) => value != null && value > le && value < ge;
@@ -651,7 +728,7 @@ function cellFilterPredicate(filter?: BinnedHeatmapCellFilter): (value: number |
 export function frameToBinnedHeatmap(
   frames: DataFrame[],
   series: DataFrame[] = frames,
-  { filter, rowsScale = { type: 'auto' }, valueName: rowsValueName }: BinnedHeatmapOptions = {}
+  { filter, rowsScale = { type: 'auto' }, valueName: rowsValueName, layout }: BinnedHeatmapOptions = {}
 ): BinnedHeatmapData | null {
   let valueName: string | undefined;
   let xInterval: number | null | undefined;
@@ -659,16 +736,17 @@ export function frameToBinnedHeatmap(
   let rowLabels: HeatmapRowLabels | undefined;
   const keep = cellFilterPredicate(filter);
   const sparseLog = sparseLogScale(frames, rowsScale);
-  const denseFits = denseLogFits(frames);
-  const cells: BinnedHeatmapCell[] = [];
+  // Only a log rows scale reads this, and it scans every value of every dense frame.
+  const denseFits = rowsScale.type === 'log' && denseLogFits(frames);
+  let cells: BinnedHeatmapCell[] = [];
   const columns: HeatmapColumnReaders = new Map();
   const bucketByKey = new Map<string, BinnedHeatmapBucket>();
   // X axis is time only when every frame that actually contributes cells uses a
   // time X field; a single numeric-X frame drops the whole layer to a value axis.
   let xIsTime = true;
-  // Bucket labels sit at their bounds unless every contributing frame is ordinal
-  // (plain rows labelled by field name), in which case they sit at the center.
-  let labelsAtBounds = true;
+  // Bucket labels sit where every contributing frame puts them, and at the center
+  // when the frames put them at different places.
+  const labelPlacements = new Set<BinnedHeatmapData['yLabelPlacement']>();
   // Rows sit at row numbers only when every contributing frame places them there.
   let ordinalRows = true;
   // The value field of the first frame that contributes cells
@@ -708,7 +786,10 @@ export function frameToBinnedHeatmap(
             keepDisplayNames: true,
             joinBy: (field, frame) => field === frame.fields[0],
           });
-    rowUnits.push({ frame: joined ?? joinable[0], index: firstJoinable });
+    rowUnits.push({
+      frame: withSourceRowLinks(joined ?? joinable[0], joinable, (frame) => frame.fields[0]),
+      index: firstJoinable,
+    });
     rowUnits.sort((a, b) => a.index - b.index);
   }
 
@@ -717,7 +798,7 @@ export function frameToBinnedHeatmap(
       frame.meta?.type === 'heatmap-cells'
         ? cellsToCells(frame, keep, rowsScale, sparseLog, denseFits)
         : // heatmap-rows (and timeseries-wide reused as rows).
-          rowsToCells(frame, series, keep, rowsScale, rowsValueName);
+          rowsToCells(frame, series, keep, rowsScale, rowsValueName, layout);
 
     // A frame whose cells the filter removed still owns its rows: core keeps an
     // empty row for a series that is all 0, so skipping the frame would drop that
@@ -728,9 +809,14 @@ export function frameToBinnedHeatmap(
     }
 
     yScale ??= frameHeatmap.yScale;
-    // A loop, not `cells.push(...frameHeatmap.cells)`: a spread of many cells can exceed the call stack.
-    for (const cell of frameHeatmap.cells) {
-      cells.push(cell);
+    // Keep the first frame's array, and copy the cells of the frames that follow it. A loop,
+    // not `cells.push(...frameHeatmap.cells)`: a spread of many cells can exceed the call stack.
+    if (cells.length === 0) {
+      cells = frameHeatmap.cells;
+    } else {
+      for (const cell of frameHeatmap.cells) {
+        cells.push(cell);
+      }
     }
     // The first contributing frame sets the value field, the value name, the interval and the row labels.
     if (!valueField) {
@@ -739,7 +825,7 @@ export function frameToBinnedHeatmap(
     valueField ??= frameHeatmap.valueField;
     frameHeatmap.columns?.forEach((reader, field) => columns.set(field, reader));
     xIsTime = xIsTime && frameXIsTime(frame);
-    labelsAtBounds = labelsAtBounds && frameHeatmap.labelsAtBounds;
+    labelPlacements.add(frameHeatmap.labelPlacement);
     ordinalRows = ordinalRows && frameHeatmap.ordinalRows;
     for (const bucket of frameHeatmap.buckets) {
       const key = `${bucket.start}:${bucket.end}`;
@@ -754,6 +840,7 @@ export function frameToBinnedHeatmap(
   }
 
   const yBuckets = Array.from(bucketByKey.values()).sort((a, b) => a.start - b.start);
+  const [labelPlacement] = labelPlacements;
 
   let valueMin = Infinity;
   let valueMax = -Infinity;
@@ -799,7 +886,7 @@ export function frameToBinnedHeatmap(
     yMax,
     xIsTime,
     yBuckets,
-    yLabelPlacement: labelsAtBounds ? 'bound' : 'center',
+    yLabelPlacement: labelPlacements.size === 1 ? labelPlacement : 'center',
     ordinalRows,
     yScale,
     valueField,

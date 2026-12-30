@@ -1,11 +1,12 @@
 import { expect, test } from '@grafana/plugin-e2e';
-import { huePixels, topmostExemplarMarker } from './canvasPixels';
+import { colorScaleBar, huePixels, topmostExemplarMarker } from './canvasPixels';
 import { tooltipDataLink } from './relationsFixtures';
 
 // The Heatmap panel in a Grafana instance: only the claims that need the host. The built plugin loads, the frames
 // of real data sources draw cells, a real pointer opens the Grafana tooltip, a drag changes the dashboard time
-// range, and the options pane redraws the chart. The Jest suites own the geometry of the cells, the axes and the
-// color scale (`heatmap.canvas.test.tsx`), and the content of the tooltip (`lib/echarts/tooltip`).
+// range, the options pane redraws the chart, and a refresh keeps the range of the color scale. The Jest suites own
+// the geometry of the cells, the axes and the color scale (`heatmap.canvas.test.tsx`), and the content of the
+// tooltip (`lib/echarts/tooltip`).
 
 const DENSE_CELLS = 'heatmap-core-parity-dense-cells.json';
 // The first ECharts panel of the dashboard. Its frame is in the dashboard JSON and its time range is absolute.
@@ -176,6 +177,37 @@ test.describe('exemplars', () => {
     await page.mouse.move(0, 0);
     await expect(tooltipDataLink(tooltip, 'Open trace')).toHaveAttribute('href', /traceId=a4b5c6$/);
   });
+});
+
+test('a refresh of the dashboard with new data keeps the value range of the color scale', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  selectors,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'heatmap-matrix.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const panel = dashboardPage.getPanelById('1').locator;
+  await expect.poll(() => huePixels(panel)).toBeGreaterThan(MIN_CELL_PIXELS);
+  const allCells = await huePixels(panel);
+
+  // The low handle goes from 2 to approximately 13, so 4 of the 20 cells stay.
+  const { x, top, bottom } = await colorScaleBar(panel);
+  await page.mouse.move(x, bottom);
+  await page.mouse.down();
+  await page.mouse.move(x, bottom - (bottom - top) * 0.6, { steps: 5 });
+  await page.mouse.up();
+  await page.mouse.move(0, 0);
+  await expect.poll(() => huePixels(panel)).toBeLessThan(allCells * 0.3);
+  const cellsInRange = await huePixels(panel);
+
+  // One more cell goes into the range. A cell has approximately 5% of the pixels.
+  await page.route(`**${selectors.apis.DataSource.query}*`, (route) =>
+    route.continue({ postData: route.request().postData()!.replace('API,12,19,3,5,2', 'API,12,19,3,5,18') })
+  );
+  await dashboardPage.refreshDashboard();
+  await expect.poll(() => huePixels(panel)).toBeGreaterThan(cellsInRange + allCells * 0.03);
+  expect(await huePixels(panel)).toBeLessThan(allCells * 0.3);
 });
 
 test('a drag over a Y range keeps the time range of the dashboard, and a drag over a rectangle sets it', async ({

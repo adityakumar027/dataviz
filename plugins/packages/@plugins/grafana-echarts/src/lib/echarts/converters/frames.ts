@@ -8,6 +8,7 @@ import {
 import { type EChartsFieldConfig } from 'editor/types';
 import { getSeriesColor } from 'lib/echarts/style';
 import { isNumberField, isStringField, isTimeField } from 'lib/grafana/narrowing';
+import { withSourceRowLinks } from 'lib/grafana/sourceRowLinks';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 
 /**
@@ -175,5 +176,9 @@ export function joinStackedFieldsOnTime<V, C>(
     return frames;
   }
   const joined = outerJoinDataFrames({ frames: stackedParts, keepDisplayNames: true });
-  return joined ? ordered.map((frame) => frame ?? joined) : frames;
+  if (!joined) {
+    return frames;
+  }
+  const linked = withSourceRowLinks(joined, stackedParts, ({ fields }) => fields.find(isTimeField));
+  return ordered.map((frame) => frame ?? linked);
 }

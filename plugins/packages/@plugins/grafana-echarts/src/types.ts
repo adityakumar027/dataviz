@@ -7,6 +7,7 @@ import {
   type BigValueTextMode,
   type PercentChangeColorMode,
   type HeatmapCalculationOptions,
+  type HeatmapCellLayout,
   type OptionsWithLegend,
   type OptionsWithTooltip,
   type SortOrder,
@@ -77,6 +78,7 @@ import {
 } from 'editor/types';
 import {
   type HeatmapColorScalePlacement,
+  type HeatmapColorScaleWidth,
   type HeatmapColorScheme,
   type HeatmapLayout,
 } from 'lib/echarts/options/types';
@@ -140,7 +142,7 @@ export interface CoreHeatmapOptions {
   };
   /** Heatmap-rows input. `yBucketScale` unset is core's "Auto" (ordinal rows). */
   /** `value` is the name of the cell value in the tooltip. */
-  rowsFrame?: { layout?: string; yBucketScale?: HeatmapYBucketScale; value?: string };
+  rowsFrame?: { layout?: HeatmapCellLayout; yBucketScale?: HeatmapYBucketScale; value?: string };
   /** The unit and the decimals of the cell values. Unset keeps the field config. */
   cellValues?: { unit?: string; decimals?: number };
   /** Gap between cells, in pixels. */
@@ -195,6 +197,9 @@ export interface PanelOptions
   /** True only on Grafana's throwaway suggestion-card clone. */
   isPreview?: boolean;
 
+  /** True only in the Renderer: its user can show a field that an override hides, with the legend (`renderer.69`). */
+  legendListsHiddenFields?: boolean;
+
   /**
    * The options of a clicked cartesian suggestion card. Only `cartesianPanelChangeHandler` reads it, and removes it:
    * without it, the options of a card look the same as the options that Grafana cached for the panel.
@@ -241,8 +246,8 @@ export interface PanelOptions
    */
   heatmapLayout?: HeatmapLayout;
 
-  /** Placement of the heatmap color scale (ECharts `visualMap`). */
-  heatmapColorScale?: { placement: HeatmapColorScalePlacement };
+  /** Placement and width of the heatmap color scale (ECharts `visualMap`). */
+  heatmapColorScale?: { placement: HeatmapColorScalePlacement; width?: HeatmapColorScaleWidth };
 
   /** Heatmap: bin raw time series into buckets (core's "Calculate from data"). */
   calculate?: CoreHeatmapOptions['calculate'];

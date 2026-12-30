@@ -148,7 +148,7 @@ export function nearestIndex(x: ArrayLike<number>, target: number): number {
 }
 
 /** First index at or beyond `from` (walking by `step`) whose value is real. */
-function scanForValue(y: SeriesPoints['y'], from: number, step: -1 | 1): number | null {
+export function scanForValue(y: SeriesPoints['y'], from: number, step: -1 | 1): number | null {
   for (let i = from; i >= 0 && i < y.length; i += step) {
     if (y[i] != null) {
       return i;

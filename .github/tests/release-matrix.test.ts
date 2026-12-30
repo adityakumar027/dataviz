@@ -304,7 +304,7 @@ describe('one release-please config for each plugin', () => {
 	test('the configs of this repo have the same changelog sections and their own labels', () => {
 		const workflow = readFileSync(join(REPO, '.github/workflows/release-please.yml'), 'utf8');
 		const files = [...new Set(workflow.match(/release-please-config[\w.-]*\.json/g))];
-		assert.equal(files.length, 4, files.join(' '));
+		assert.equal(files.length, 5, files.join(' '));
 		const configs = files.map((file) => JSON.parse(readFileSync(join(REPO, file), 'utf8')));
 		type Section = { section: string; type: string; scope?: string };
 		const unscoped = (config: Record<string, Section[]>) =>

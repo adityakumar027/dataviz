@@ -21,6 +21,7 @@ import {
   type TimeRange,
 } from '@grafana/data';
 import { MappingType } from '@grafana/schema';
+import { withSourceRowLinks } from 'lib/grafana/sourceRowLinks';
 import { getThresholdItems, getTimelineLegendItems } from './legend';
 import {
   type TimelineIssue,
@@ -405,7 +406,11 @@ export function prepareTimeline(series: DataFrame[], options: PrepareTimelineOpt
   // Outer join on the first time field. Rows one frame does not have are `undefined`,
   // which continues that frame's state (core's GraphNG join with `NULL_RETAIN`).
   // https://grafana.com/developers/plugin-tools/key-concepts/data-frames
-  const joined = outerJoinDataFrames({ frames, keepDisplayNames: true, nullMode: () => NULL_RETAIN }) ?? frames[0];
+  const joined = withSourceRowLinks(
+    outerJoinDataFrames({ frames, keepDisplayNames: true, nullMode: () => NULL_RETAIN }) ?? frames[0],
+    series,
+    (frame) => frame.fields.find(isNumericTimeField)
+  );
   const timeField = joined.fields.find((field) => field.type === FieldType.time);
   const timeValues: unknown[] = timeField?.values ?? [];
   const times = timeValues.map(Number);

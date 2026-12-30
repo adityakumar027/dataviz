@@ -4,6 +4,7 @@
   "references": [
     { "path": "./packages/@shared/core" },
     { "path": "./packages/@grafana/table" },
+    { "path": "./packages/@grafana/viz-ui" },
     { "path": "./packages/@plugins/grafana-workspace-panel" }
   ]
 }

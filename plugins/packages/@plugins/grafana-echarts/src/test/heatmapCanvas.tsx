@@ -49,6 +49,16 @@ export const leRowsFrame = toDataFrame({
   ],
 });
 
+export const geRowsFrame = toDataFrame({
+  meta: { type: DataFrameType.HeatmapRows },
+  fields: [
+    { name: 'time', type: FieldType.time, values: times },
+    { name: 'Value', type: FieldType.number, values: [3, 4, 6], labels: { ge: '0' } },
+    { name: 'Value', type: FieldType.number, values: [5, 1, 7], labels: { ge: '1' } },
+    { name: 'Value', type: FieldType.number, values: [8, 9, 2], labels: { ge: '4' } },
+  ],
+});
+
 const MINUTE = 60_000;
 
 /**
@@ -251,11 +261,21 @@ export const colorScaleHandles = (chart: EChartsType) =>
     .filter((el) => el.draggable && el.type !== 'polygon' && /^(ns|ew)-resize$/.test(el.cursor))
     .map((el) => el.transformCoordToGlobal(0, 0));
 
-export const dragLowHandle = async (chart: EChartsType, share: number) => {
+export const dragLowHandle = (chart: EChartsType, share: number) => dragHandle(chart, 'low', share);
+
+/** Drag a handle by `share` of the distance to the other handle. `onPress` runs before the pointer moves. */
+export const dragHandle = async (
+  chart: EChartsType,
+  handle: 'low' | 'high',
+  share: number,
+  onPress?: () => Promise<void>
+) => {
   const [low, high] = colorScaleHandles(chart);
-  const at = (position: number) => low.map((from, axis) => from + (high[axis] - from) * position);
-  await dispatch(chart, 'mousemove', low[0], low[1]);
-  await dispatch(chart, 'mousedown', low[0], low[1]);
+  const [start, end] = handle === 'low' ? [low, high] : [high, low];
+  const at = (position: number) => start.map((from, axis) => from + (end[axis] - from) * position);
+  await dispatch(chart, 'mousemove', start[0], start[1]);
+  await dispatch(chart, 'mousedown', start[0], start[1]);
+  await onPress?.();
   for (const position of [share / 2, share]) {
     const [x, y] = at(position);
     await dispatch(chart, 'mousemove', x, y);

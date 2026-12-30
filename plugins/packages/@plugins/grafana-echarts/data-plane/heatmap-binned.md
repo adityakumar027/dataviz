@@ -39,6 +39,11 @@ a custom series, which preserves a continuous `time` (or `value`) x-axis.
   so stacked bounds stay contiguous.
 - With **no `le` labels** (e.g. a wide time series reused as rows), rows fall
   back to unit-height buckets in field order, labelled by field display name.
+- On unit-height rows, core's `rowsFrame.layout` sets where the label of a row
+  is: at the top edge (`le`), at the bottom edge (`ge`) or in the middle
+  (`unknown`). `auto` reads the label of the first row: `le` is the top edge,
+  `ge` is the bottom edge, and all other rows have the label in the middle.
+  The option moves no cell.
 - X cells span `[x, x + step)`, where `step` is the smallest positive gap
   between X values (the last column reuses the prior step).
 
@@ -64,8 +69,8 @@ dimension, cells need not be uniformly distributed.
 `frameToBinnedHeatmap` merges every heatmap frame into one cell set. The x-axis
 is treated as time **only when every contributing frame** uses a time X field; a
 single numeric-X frame drops the whole layer to a value axis. Bucket labels sit
-at their bounds unless every frame is ordinal (field-name rows), in which case
-they are centered (`yLabelPlacement`).
+where every frame puts them. When two frames put them at different places, they
+are centered (`yLabelPlacement`).
 
 One-field frames and named frames join into one rows frame before `rowsToCells`,
 as core joins frames. A frame with one number field is one series and gets one

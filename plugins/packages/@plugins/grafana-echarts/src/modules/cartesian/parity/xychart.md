@@ -53,6 +53,11 @@ axis of that panel.
 The tooltip shows the point below the pointer, as core. Annotations have a time,
 so the number x axis draws none.
 
+On the number x axis, the legend does not list a field that a Hide in area: Viz
+override hides, as core. A series that a legend click hides stays grey in the
+legend. The Renderer lists both, because its user can show each of them with the
+legend.
+
 ## Tooltip of a point on the number x axis
 
 As core `XYChartTooltip`

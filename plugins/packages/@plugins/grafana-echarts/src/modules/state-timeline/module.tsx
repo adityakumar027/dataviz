@@ -3,7 +3,7 @@ import { initPluginTranslations } from '@grafana/i18n';
 import { type EChartsTimelineFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
 import { loadTimeline } from 'lib/echarts/families/loadTimeline';
-import { STANDARD_FILTERABLE_OPTION } from 'lib/grafana/editor/common/fieldConfig';
+import { ONE_CLICK_LINKS_OPTION, STANDARD_FILTERABLE_OPTION } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import {
   addAlignValueOption,
@@ -37,6 +37,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsTimelineFieldConfig>(
         defaultValue: { mode: FieldColorModeId.ContinuousGrYlRd },
       },
       [FieldConfigProperty.Filterable]: STANDARD_FILTERABLE_OPTION,
+      [FieldConfigProperty.Links]: ONE_CLICK_LINKS_OPTION,
     },
     useCustomConfig: (builder) => {
       addLineWidthFieldOption(builder, category);

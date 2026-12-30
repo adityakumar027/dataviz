@@ -13,8 +13,11 @@ import { type PanelOptions } from 'types';
 export type Layout = 'binned' | 'matrix';
 
 export type Entry =
-  /** A new baseline: the frame and the options that change the chart. `layer` is the canvas layer that the baseline commits. */
-  | { baseline: { frame: DataFrame; options: Partial<PanelOptions>; layer?: 'default' } }
+  /**
+   * A new baseline: the frame and the options that change the chart. `layer` is the canvas layer that the baseline
+   * commits: the cells (no `layer`), the default layer with the color scale, or both.
+   */
+  | { baseline: { frame: DataFrame; options: Partial<PanelOptions>; layer?: 'default' | 'both' } }
   /** A baseline that exists in another canvas suite: the file in `src/lib/components` and the full test name. */
   | { existing: [file: string, name: string] }
   /** No baseline, and the reason. */
@@ -35,6 +38,7 @@ const parity = (name: string): Entry => ({ existing: [CORE, `${PARITY} ${name}`]
 const legendHidden: Partial<PanelOptions> = {
   legend: { showLegend: false, displayMode: LegendDisplayMode.List, placement: 'bottom', calcs: [] },
 };
+const wideColorScale: Partial<PanelOptions> = { heatmapColorScale: { placement: 'right', width: '35%' } };
 
 export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
   heatmapLayout: {
@@ -50,6 +54,9 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
   'calculation.yBuckets.scale': binnedOnly(hostCalculation),
   'calculation.yBuckets.value': binnedOnly(hostCalculation),
   'rowsFrame.yBucketScale': binnedOnly(parity('le rows Y bucket scale linear')),
+  'rowsFrame.layout': binnedOnly(
+    parity('bucket axis labels at the lower bounds, with no label at the top edge (le rows, Bottom)')
+  ),
   'yAxis.axisPlacement': binnedOnly(parity('bucket axis tick labels on the right, with an axis label')),
   'yAxis.unit': binnedOnly(parity('long unit labels on the Y axis')),
   'yAxis.decimals': binnedOnly(parity('long unit labels on the Y axis')),
@@ -92,6 +99,11 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
     matrix: {
       baseline: { frame: matrixFrame, options: { heatmapColorScale: { placement: 'bottom' } }, layer: 'default' },
     },
+  },
+  // The width moves the color scale and its labels, and the plot ends at the column, so the baseline has both layers.
+  'heatmapColorScale.width': {
+    binned: { baseline: { frame: leRowsFrame, options: wideColorScale, layer: 'both' } },
+    matrix: { baseline: { frame: matrixFrame, options: wideColorScale, layer: 'both' } },
   },
   'legend.showLegend': {
     binned: { baseline: { frame: leRowsFrame, options: legendHidden } },

@@ -52,6 +52,10 @@ export const STANDARD_FILTERABLE_OPTION: StandardOptionConfig = {
   hideFromDefaults: false,
 };
 
+export const ONE_CLICK_LINKS_OPTION: StandardOptionConfig = {
+  settings: { showOneClick: true },
+};
+
 /**
  * The `standardOptions` object every family passes to `useFieldConfig`: the
  * shared Color option keyed by `FieldConfigProperty.Color`, plus the Filterable

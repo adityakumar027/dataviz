@@ -187,6 +187,50 @@ describe('useChartResize', () => {
     expect(resized).toEqual([]);
   });
 
+  it('merges the resize option of the new size into the update of the resize', () => {
+    const { chart, resized, setOption, operations } = createFakeChart(400, 300);
+    const resizeOption = { visualMap: [{ itemHeight: 300 }] };
+    const getResizeOption = jest.fn(() => resizeOption);
+
+    renderHook(() => useChartResize(chart, 500, 320, { getResizeOption }));
+
+    expect(getResizeOption).toHaveBeenCalledWith(500, 320);
+    expect(setOption).toHaveBeenCalledWith(resizeOption, { lazyUpdate: true, replaceMerge: [] });
+    expect(operations).toEqual(['setOption', 'resize']);
+    expect(resized).toEqual([{ width: 500, height: 320 }]);
+  });
+
+  it('replaces the graphic elements with the graphic elements of the resize option', () => {
+    const { chart, setOption } = createFakeChart(400, 300);
+    const resizeOption = { graphic: { type: 'group' as const, children: [] } };
+
+    renderHook(() => useChartResize(chart, 500, 320, { getResizeOption: () => resizeOption }));
+
+    expect(setOption).toHaveBeenCalledWith(resizeOption, { lazyUpdate: true, replaceMerge: ['graphic'] });
+  });
+
+  it('resizes with no option when the resize option has nothing to change', () => {
+    const { chart, resized, setOption } = createFakeChart(400, 300);
+
+    renderHook(() => useChartResize(chart, 500, 320, { getResizeOption: () => undefined }));
+
+    expect(setOption).not.toHaveBeenCalled();
+    expect(resized).toEqual([{ width: 500, height: 320 }]);
+  });
+
+  it.each([
+    ['the chart has the allocated size', 400, 300, 'immediate'],
+    ['the chart is fixed', 500, 320, 'fixed'],
+  ] as const)('reads no resize option when %s', (_name, width, height, strategy) => {
+    const { chart, setOption } = createFakeChart(400, 300);
+    const getResizeOption = jest.fn(() => ({ visualMap: [{ itemHeight: 300 }] }));
+
+    renderHook(() => useChartResize(chart, width, height, { strategy, getResizeOption }));
+
+    expect(getResizeOption).not.toHaveBeenCalled();
+    expect(setOption).not.toHaveBeenCalled();
+  });
+
   it('does nothing before the instance exists', () => {
     // The instance is created in a layout effect, so the first render sees null.
     expect(() => renderHook(() => useChartResize(null, 400, 300))).not.toThrow();

@@ -279,6 +279,45 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  packages/@grafana/viz-ui:
+    devDependencies:
+      '@grafana/data':
+        specifier: 13.4.1
+        version: 13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@swc/core':
+        specifier: 1.16.32
+        version: 1.16.32(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 0.2.39
+        version: 0.2.39(@swc/core@1.16.32(@swc/helpers@0.5.24))
+      '@testing-library/react':
+        specifier: 16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/jest':
+        specifier: 30.0.0
+        version: 30.0.0
+      '@types/react':
+        specifier: 19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      jest:
+        specifier: 30.5.2
+        version: 30.5.2(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(supports-color@8.1.1)(ts-node@10.9.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@24.19.4)(typescript@5.9.3))
+      jest-environment-jsdom:
+        specifier: 30.5.2
+        version: 30.5.2(supports-color@8.1.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   packages/@plugins/grafana-clock-panel:
     dependencies:
       '@emotion/css':
@@ -545,8 +584,8 @@ importers:
         specifier: 2.0.1
         version: 2.0.1
       '@grafana/viz-contract':
-        specifier: 1.40.0
-        version: 1.40.0
+        specifier: 1.41.0
+        version: 1.41.0
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -1932,8 +1971,8 @@ packages:
       react: '>=19'
       react-dom: '>=19'
 
-  '@grafana/viz-contract@1.40.0':
-    resolution: {integrity: sha512-JS8SdXmP2R0BvDqoV7j4q38O4T1lUD2NG163/Ga8rm7AGf3ObES8knS+MuqUycdwH1z0ypnwdKRYY4EweSEjPQ==}
+  '@grafana/viz-contract@1.41.0':
+    resolution: {integrity: sha512-68q488wKLcbwXYeeeoYg6AavAHUMFDifPn5GxQSBWl5ZrBVmNcKV7q+cwKw8WQw4qi+Kx/XWtiSBSbwmO7pZHQ==}
 
   '@hello-pangea/dnd@17.0.0':
     resolution: {integrity: sha512-LDDPOix/5N0j5QZxubiW9T0M0+1PR0rTDWeZF5pu1Tz91UQnuVK4qQ/EjY83Qm2QeX0eM8qDXANfDh3VVqtR4Q==}
@@ -9813,7 +9852,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@grafana/viz-contract@1.40.0': {}
+  '@grafana/viz-contract@1.41.0': {}
 
   '@hello-pangea/dnd@17.0.0(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:

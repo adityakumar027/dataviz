@@ -4,6 +4,7 @@ import { seriesTypePath } from 'editor/constants';
 import { resolveSeriesType } from 'lib/echarts/charts/autoSeriesType';
 import { resolveChartModule } from 'lib/echarts/charts/registry';
 import { type ChartContext } from 'lib/echarts/charts/types';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import { isLegendVisible, resolveLegendOptions } from 'lib/echarts/options/legend';
 import { resolveTimeZone } from 'lib/grafana/editor/cartesian/TimeZoneEditor';
 import { isSeriesTypesOptionShown } from 'lib/grafana/editor/cartesian/series-types';
@@ -21,6 +22,7 @@ import { type PanelComponentProps } from './types';
 
 interface Props extends PanelComponentProps {
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
 }
 
 export const PanelContent: React.FC<Props> = ({
@@ -41,6 +43,7 @@ export const PanelContent: React.FC<Props> = ({
   title,
   isRenderer,
   relationsViewRef,
+  heatmapRangeRef,
 }) => {
   const theme = useTheme2();
   // The "Time zone" option of the cartesian panel replaces the dashboard time zone for the axis and the tooltip.
@@ -194,6 +197,7 @@ export const PanelContent: React.FC<Props> = ({
         onFieldConfigChange={onFieldConfigChange}
         onOptionsChange={onOptionsChange}
         relationsViewRef={relationsViewRef}
+        heatmapRangeRef={heatmapRangeRef}
       />
       {pagination.element}
     </>

@@ -145,8 +145,8 @@
               "required": ["type"],
               "additionalProperties": false
             },
-            "value": { "type": "string" },
-            "layout": { "enum": ["auto", "ge", "le", "unknown"] }
+            "layout": { "enum": ["auto", "le", "unknown", "ge"], "default": "auto" },
+            "value": { "type": "string" }
           },
           "additionalProperties": false
         },
@@ -176,7 +176,10 @@
         },
         "heatmapColorScale": {
           "type": "object",
-          "properties": { "placement": { "enum": ["right", "bottom", "none"], "default": "right" } },
+          "properties": {
+            "placement": { "enum": ["right", "bottom", "none"], "default": "right" },
+            "width": { "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "string" }] }
+          },
           "additionalProperties": false
         },
         "tooltip": {

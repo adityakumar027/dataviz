@@ -88,6 +88,32 @@ describe('getBinnedHeatmapBucketAxis', () => {
     expect(formatter(1.5)).toBe('b');
   });
 
+  it('places labels at bucket lower bounds for "lowerBound" placement, and a tick at the top edge too', () => {
+    const axis = getBinnedHeatmapBucketAxis(
+      baseData({
+        yLabelPlacement: 'lowerBound',
+        yBuckets: [
+          { start: 0, end: 1, label: '10' },
+          { start: 1, end: 2, label: '20' },
+        ],
+      })
+    );
+
+    expect(axis).toMatchObject({ axisLabel: { customValues: [0, 1] }, axisTick: { customValues: [0, 1, 2] } });
+    const formatter = (axis.axisLabel as { formatter: (v: number) => string }).formatter;
+    expect(formatter(0)).toBe('10');
+    expect(formatter(1)).toBe('20');
+  });
+
+  it.each([
+    ['a named row', { start: 0, end: 1, label: 'pod-a', isName: true }],
+    ['a row with no lower bound', { start: 0, end: 1, label: '10', boundLabels: ['-Inf', '10'] }],
+  ])('draws a tick with no label at the bottom edge of %s', (_name, bucket) => {
+    const axis = getBinnedHeatmapBucketAxis(baseData({ yLabelPlacement: 'bound', yBuckets: [bucket] }));
+
+    expect(axis).toMatchObject({ axisLabel: { customValues: [1] }, axisTick: { customValues: [0, 1] } });
+  });
+
   it('hides labels that overlap, but keeps the first and the last label', () => {
     const axis = getBinnedHeatmapBucketAxis(baseData({ yBuckets: [{ start: 0, end: 1, label: '1' }] }));
     expect(axis.axisLabel).toMatchObject({ hideOverlap: true, showMinLabel: true, showMaxLabel: true });

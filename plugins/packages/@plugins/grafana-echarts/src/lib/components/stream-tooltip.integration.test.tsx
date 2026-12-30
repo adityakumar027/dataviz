@@ -61,3 +61,34 @@ describe('theme river tooltip', () => {
     expect(text).toContain(dateTimeFormat(1783144294497, { timeZone: 'utc' }));
   });
 });
+
+/** The texts that the chart draws now, without the axis labels of the time axis. */
+function layerLabels(chart: EChartsType): string[] {
+  const { storage } = chart.getZr();
+  return storage
+    .getDisplayList(true)
+    .map((element) => ('text' in element.style ? String(element.style.text) : ''))
+    .filter((text) => ['error', 'warn'].includes(text));
+}
+
+// Regression #1273: ECharts shows the label of a hovered ribbon by default.
+describe('theme river layer labels on hover', () => {
+  it.each([
+    { streamShowLabels: false, labels: [] },
+    { streamShowLabels: true, labels: ['error', 'warn'] },
+  ])('draws $labels with streamShowLabels: $streamShowLabels', async ({ streamShowLabels, labels }) => {
+    const chart = await renderTooltipPanel({
+      frames: [errorFrame, warnFrame],
+      seriesType: 'themeRiver',
+      family: 'stream',
+      options: { streamShowLabels },
+    });
+    expect(layerLabels(chart)).toEqual(labels);
+
+    await dispatch(chart, 'mousemove', ...ribbonPoint(chart, 1, 2));
+
+    // The tooltip shows that the pointer is on the ribbon.
+    expect(tooltipText()).toContain('warn');
+    expect(layerLabels(chart)).toEqual(labels);
+  });
+});

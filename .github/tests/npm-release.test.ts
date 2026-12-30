@@ -10,6 +10,7 @@ function setup(t: TestContext) {
 	git(cwd, 'init', '-q', '-b', 'main');
 	const commit = (version: string) => {
 		writeJson(join(cwd, 'plugins/packages/@grafana/table/package.json'), { name: '@grafana/table', version });
+		writeJson(join(cwd, 'plugins/packages/@grafana/viz-ui/package.json'), { name: '@grafana/viz-ui', version });
 		git(cwd, 'add', '.');
 		git(cwd, 'commit', '-qm', version);
 		return git(cwd, 'rev-parse', 'HEAD');
@@ -21,6 +22,21 @@ function setup(t: TestContext) {
 		});
 	return { cwd, commit, checkout };
 }
+
+test('Viz UI publishes only from a matching release tag and allows previews on main', (t) => {
+	const { cwd, commit, checkout } = setup(t);
+	const name = '@grafana/viz-ui';
+	commit('0.0.0');
+	assert.notEqual(checkout('', name).status, 0);
+	assert.equal(checkout('', name, true).status, 0);
+	const sha = commit('0.1.0');
+	git(cwd, 'tag', 'grafana-viz-ui/v0.1.0');
+	commit('0.1.1');
+	const result = checkout('grafana-viz-ui/v0.1.0', name);
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(git(cwd, 'rev-parse', 'HEAD'), sha);
+	assert.match(readFileSync(join(cwd, 'output'), 'utf8'), /workspace=@grafana\/viz-ui\nversion=0\.1\.0\n$/);
+});
 
 test('Table publication checks out the release even after main advances', (t) => {
 	const { cwd, commit, checkout } = setup(t);
@@ -130,7 +146,7 @@ test('renderer publication packs the complete staged directory and checks export
 		name: '@grafana/viz-renderer',
 		version: '0.30.0',
 		repository: { url: 'https://github.com/grafana/dataviz.git' },
-		exports: { '.': { import: './renderer.js', types: './renderer.d.ts' }, './icons.json': './icons.json' },
+		exports: { '.': { import: './renderer.js', types: './renderer.d.ts' }, './artifacts/icons.json': './icons.json' },
 	};
 	const pack = packFixture(t, cwd, manifest);
 	writeJson(join(staged, 'package.json'), manifest);

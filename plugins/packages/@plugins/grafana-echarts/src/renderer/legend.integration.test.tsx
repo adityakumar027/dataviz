@@ -2,7 +2,7 @@ import { type RenderHandle, type RenderOptions, type RenderState } from '@grafan
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getInstanceByDom } from 'lib/echarts/echarts';
-import { fixtureSpec } from 'test/rendererFixtures';
+import { fixturePickedSpec, fixtureSpec } from 'test/rendererFixtures';
 import { render } from './index';
 import { themeOf } from './toPanelProps';
 
@@ -255,6 +255,40 @@ describe('the legend overrides and the overrides of the viz spec', () => {
     expect(seriesNames(el)).not.toContain(KEPT);
     await userEvent.click(within(el).getByText(KEPT));
     await waitFor(() => expect(seriesNames(el)).toEqual([KEPT]));
+  });
+
+  // contract-rule: renderer.69
+  it('lists a scatter field that an override of the viz spec hides, before and after each legend click', async () => {
+    const scatter: any = fixturePickedSpec('pick-numeric-only');
+    const [frame] = scatter.data.results.A.frames;
+    frame.schema.fields = ['duration', 'size', 'cost'].map((name) => ({ name, type: 'number' }));
+    frame.data.values = [
+      [1, 2],
+      [3, 4],
+      [5, 6],
+    ];
+    const hideCost = {
+      matcher: { id: 'byName', options: 'cost' },
+      properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+    };
+    scatter.panel.options = { seriesType: 'scatter' };
+    scatter.panel.fieldConfig = { defaults: {}, overrides: [hideCost] };
+    const { el } = draw(scatter);
+    await waitForState(el, 'ready');
+    const expectChart = (drawn: string[]) =>
+      waitFor(() => {
+        expect(seriesNames(el)).toEqual(drawn);
+        expect(within(el).getByText('size')).toBeInTheDocument();
+        expect(within(el).getByText('cost')).toBeInTheDocument();
+      });
+    await expectChart(['size']);
+    await userEvent.click(within(el).getByText('cost'));
+    await expectChart(['cost']);
+    await userEvent.click(within(el).getByText('size'));
+    await expectChart(['size']);
+    // The second click on the only shown series shows each series, as in Grafana.
+    await userEvent.click(within(el).getByText('size'));
+    await expectChart(['size', 'cost']);
   });
 
   // contract-rule: renderer.69

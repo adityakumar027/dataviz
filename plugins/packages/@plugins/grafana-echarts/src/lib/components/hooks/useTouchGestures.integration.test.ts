@@ -61,6 +61,7 @@ function mount(time: TouchTime, nav = true) {
   });
   const pinAt = jest.fn();
   const dismiss = jest.fn();
+  const openOneClickLink = jest.fn(() => false);
   const theme = createTheme();
   const getPoints = () => undefined;
   const container = { current: dom };
@@ -69,9 +70,9 @@ function mount(time: TouchTime, nav = true) {
     (props) => {
       const pinned = props.pinned === true;
       const state = { pinned, pinnedItem: pinned ? { seriesIndex: 0, dataIndex: 0 } : undefined };
-      const tooltip = { state, pinAt, dismiss } as unknown as Pick<
+      const tooltip = { state, pinAt, dismiss, openOneClickLink } as unknown as Pick<
         EChartsTooltipController,
-        'state' | 'pinAt' | 'dismiss'
+        'state' | 'pinAt' | 'dismiss' | 'openOneClickLink'
       >;
       return useTouchGestures(chart, container, tooltip, props.time, theme, getPoints, nav);
     },
@@ -97,6 +98,7 @@ function mount(time: TouchTime, nav = true) {
     hook,
     pinAt,
     dismiss,
+    openOneClickLink,
     shownFrom,
     shownY,
     tap,
@@ -271,6 +273,31 @@ describe('useTouchGestures, crosshair of a pin', () => {
     hook.rerender({ time: t, pinned: true });
     hook.rerender({ time: t, pinned: false });
     expect(dispatchAction).not.toHaveBeenCalledWith(LEAVE);
+    chart.dispose();
+  });
+});
+
+describe('useTouchGestures, one-click links', () => {
+  it('opens the link of a tapped item and hides its tooltip, and does not pin', () => {
+    const { chart, openOneClickLink, pinAt, tap } = mount(time());
+    const onOut = jest.fn();
+    chart.getZr().on('globalout', onOut);
+    openOneClickLink.mockReturnValue(true);
+    tap(200, 150);
+    expect(openOneClickLink).toHaveBeenCalledTimes(1);
+    expect(onOut).toHaveBeenCalledTimes(1);
+    expect(pinAt).not.toHaveBeenCalled();
+    chart.dispose();
+  });
+
+  it('opens no link at the end of a drag, which pins the item', () => {
+    const { chart, dom, openOneClickLink, pinAt } = mount(time());
+    openOneClickLink.mockReturnValue(true);
+    touch(dom, 'touchstart', [[100, 150]]);
+    touch(dom, 'touchmove', [[160, 150]]);
+    touch(dom, 'touchend', []);
+    expect(openOneClickLink).not.toHaveBeenCalled();
+    expect(pinAt).toHaveBeenCalledWith(null, [160, 150]);
     chart.dispose();
   });
 });

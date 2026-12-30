@@ -46,8 +46,8 @@ describe('timelineChartModule prepare cache', () => {
     const tooltip = timelineChartModule.getSyncedTooltip?.(panelContext());
     expect(prepareTimeline).not.toHaveBeenCalled();
 
-    tooltip?.(1);
-    tooltip?.(2);
+    tooltip?.(1, Number);
+    tooltip?.(2, Number);
     expect(prepareTimeline).toHaveBeenCalledTimes(1);
   });
 

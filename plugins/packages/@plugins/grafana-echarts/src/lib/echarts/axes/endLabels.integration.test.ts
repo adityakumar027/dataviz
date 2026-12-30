@@ -7,7 +7,7 @@ import { getHeatmapGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 registerTestFamily('cartesian');
 
 const WIDTH = 400;
-const GRID = getHeatmapGrid('none', undefined);
+const GRID = getHeatmapGrid({ right: 0, bottom: 0 }, undefined);
 const TOP = Number(GRID.top);
 const TOUCH = 0.1;
 

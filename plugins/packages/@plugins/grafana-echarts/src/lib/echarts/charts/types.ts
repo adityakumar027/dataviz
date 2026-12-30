@@ -21,6 +21,7 @@ import {
   type FunnelSeriesOption,
   type GaugeSeriesOption,
   type GeoComponentOption,
+  type GraphicComponentOption,
   type GraphSeriesOption,
   type GridComponentOption,
   type HeatmapSeriesOption,
@@ -68,6 +69,7 @@ import { type NavPoints } from 'lib/echarts/touchNav';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 import { type MarkerLegend } from 'lib/grafana/geo/legend';
+import { type RouteTrack } from 'lib/grafana/geo/routeTrack';
 import { type RepeaterCell } from 'lib/grafana/repeater/layout';
 import { type EChartsValueType, type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
@@ -215,6 +217,7 @@ export type EChartBinnedHeatmapOption = ComposeOption<
   | EffectScatterSeriesOption
   | GridComponentOption
   | VisualMapComponentOption
+  | GraphicComponentOption
 >;
 /**
  * The option the matrix heatmap panel builds: the native ECharts `heatmap`
@@ -223,7 +226,7 @@ export type EChartBinnedHeatmapOption = ComposeOption<
  * continuous axes), matrix uses the native heatmap series on two category axes.
  */
 export type EChartMatrixHeatmapOption = ComposeOption<
-  HeatmapSeriesOption | GridComponentOption | VisualMapComponentOption
+  HeatmapSeriesOption | GridComponentOption | VisualMapComponentOption | GraphicComponentOption
 >;
 /**
  * The option the timeline family builds: one `custom` series of state bars on a time
@@ -435,6 +438,10 @@ export interface SettledResizeDimensions {
   plotHeight: number;
 }
 
+export type ResizeOption = (
+  plot: SettledResizeDimensions & Pick<BaseOptionParts, 'isGrafanaLegend'>
+) => EChartBuildOption | undefined;
+
 /** One cell of the chart as a DOM element: its box in pixels of the chart, and what core gives a DOM cell. */
 export interface ChartCell extends RepeaterCell {
   /** The text of the cell for a screen reader. */
@@ -546,6 +553,9 @@ export interface ChartModule {
   /** The legends of the map layers, in the lower left corner of the chart. Only geo implements it. */
   getMarkerLegends?(ctx: ChartContext): MarkerLegend[];
 
+  /** The rows of the map route layers, for the crosshair of the dashboard hover time. Only geo implements it. */
+  getRouteTracks?(ctx: ChartContext): RouteTrack[];
+
   /**
    * The timestamps this render can be stepped through, or `null` to draw no time slider —
    * see `ChartTimeSlider`.
@@ -620,7 +630,7 @@ export interface ChartModule {
   /**
    * The panel `tooltip` of the family, in place of the one of `buildPanelTooltip`. With `undefined`, the panel
    * uses the one of `buildPanelTooltip`. The geo family sets it: its tooltip modes are the core Geomap modes.
-   * The timeline family sets it for the "All" mode, which needs one row per lane at the hovered time.
+   * The families with `getPointerTooltip` set it for the "All" mode (see `getPointerTooltipOption`).
    * https://echarts.apache.org/en/option.html#tooltip
    */
   getTooltipOption?(ctx: ChartContext): TooltipOption | undefined;
@@ -633,6 +643,8 @@ export interface ChartModule {
   getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
 
   getPointerTooltip?(ctx: ChartContext): PointerTooltip | undefined;
+
+  getResizeOption?(ctx: ChartContext): ResizeOption | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted

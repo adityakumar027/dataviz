@@ -4,6 +4,11 @@ set -euo pipefail
 
 # Only enable a package once its build and trusted publisher are ready.
 case "$PACKAGE" in
+  @grafana/viz-ui)
+    component=grafana-viz-ui
+    workspace=$PACKAGE
+    directory=packages/@grafana/viz-ui
+    ;;
   @grafana/table)
     component=grafana-table
     workspace=$PACKAGE
@@ -35,8 +40,8 @@ case "$1" in
         exit 1
       fi
       git switch --detach "$sha"
-    elif [[ $PACKAGE == @grafana/viz-renderer && ${DRY_RUN:-false} != true ]]; then
-      echo "::error::Publish the renderer from its release tag"
+    elif [[ $PACKAGE != @grafana/table && ${DRY_RUN:-false} != true ]]; then
+      echo "::error::Publish $PACKAGE from its release tag"
       exit 1
     fi
 
@@ -85,7 +90,7 @@ case "$1" in
       # A missing export target could be absent from both the directory and the archive.
       required=$(jq -er '.exports | .. | strings | ltrimstr("./")' "$directory/package.json")
     else
-      # Table packs its workspace. pnpm pack succeeds even if dist/ is missing.
+      # pnpm pack succeeds even if dist/ is missing.
       required=$(printf '%s\n' dist/index.js dist/index.d.ts)
     fi
     while IFS= read -r file; do

@@ -34,7 +34,7 @@ const fullOptions = () => ({
     axisWidth: 40,
     axisLabel: 'Latency',
   },
-  rowsFrame: { layout: 'auto', yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
+  rowsFrame: { layout: 'ge', yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
   color: {
     mode: 'opacity',
     fill: 'dark-red',
@@ -50,7 +50,7 @@ const fullOptions = () => ({
   cellValues: { unit: 'short', decimals: 1 },
   filterValues: { le: 0.5, ge: 100 },
   showValue: 'auto',
-  legend: { show: true, placement: 'right' },
+  legend: { show: true, placement: 'right', width: '35%' },
   tooltip: { mode: 'multi', yHistogram: true, showColorScale: true, maxWidth: 300, maxHeight: 200 },
   exemplars: { color: 'red' },
   annotations: { multiLane: true, clustering: 5, lines: { width: 0 }, regions: { opacity: 0 } },
@@ -80,7 +80,7 @@ describe('heatmapAdapter.translate', () => {
         axisLabel: 'Latency',
         reverse: true,
       },
-      rowsFrame: { yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
+      rowsFrame: { layout: 'ge', yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
       color: {
         mode: 'opacity',
         fill: 'dark-red',
@@ -99,7 +99,7 @@ describe('heatmapAdapter.translate', () => {
       exemplars: { color: 'red' },
       selectionMode: 'xy',
       heatmapColorScheme: 'Turbo',
-      heatmapColorScale: { placement: 'right' },
+      heatmapColorScale: { placement: 'right', width: '35%' },
     });
   });
 
@@ -123,6 +123,18 @@ describe('heatmapAdapter.translate', () => {
     expect(translate({ legend }).options).toEqual({ heatmapColorScale: { placement } });
   });
 
+  it.each([220, '220px', '35%'])('keeps the width %j of the core legend', (width) => {
+    expect(translate({ legend: { show: true, placement: 'right', width } }).options).toEqual({
+      heatmapColorScale: { placement: 'right', width },
+    });
+  });
+
+  it.each([0, -10, Number.NaN, '', '  ', null, true])('drops the width %j, which core draws as no width', (width) => {
+    expect(translate({ legend: { show: true, placement: 'right', width } }).options).toEqual({
+      heatmapColorScale: { placement: 'right' },
+    });
+  });
+
   it('gives the scheme that core draws for a scheme that core does not know', () => {
     expect(translate({ color: { mode: 'scheme', scheme: 'NoScheme' } }).options).toEqual({
       color: { mode: 'scheme' },
@@ -142,7 +154,7 @@ describe('heatmapAdapter.translate', () => {
   });
 
   it('leaves out an option with no key that the heatmap panel reads', () => {
-    expect(translate({ rowsFrame: { layout: 'auto' } }).options).toEqual({});
+    expect(translate({ yAxis: { axisGridShow: false } }).options).toEqual({});
   });
 
   // The heatmap panel ignores an option that it does not register.
@@ -170,6 +182,7 @@ describe('heatmapCapability', () => {
       'filterValues',
       'yAxis',
       'rowsFrame',
+      'rowsFrame.layout',
       'rowsFrame.value',
       'color',
       'tooltip',

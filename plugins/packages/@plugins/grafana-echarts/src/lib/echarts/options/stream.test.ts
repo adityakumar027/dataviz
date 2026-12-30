@@ -131,6 +131,15 @@ describe('getThemeRiverSeries', () => {
     expect(getThemeRiverSeries(data, makeContext()).label).toEqual({ show: false });
   });
 
+  it('hides the layer labels on hover too, and keeps the focus', () => {
+    // ECharts shows them in the `emphasis` state by default.
+    const emphasisOf = (options: Partial<PanelOptions>) => getThemeRiverSeries(data, makeContext(options)).emphasis;
+
+    expect(emphasisOf({ streamShowLabels: false })).toEqual({ label: { show: false } });
+    expect(emphasisOf({ streamEmphasisFocus: 'self' })).toEqual({ focus: 'self', label: { show: false } });
+    expect(emphasisOf({ streamShowLabels: true })).toBeUndefined();
+  });
+
   it('places the series on the panel series canvas layer', () => {
     expect(getThemeRiverSeries(data, makeContext({ zLevel: { series: 3 } })).zlevel).toBe(3);
   });
@@ -155,7 +164,7 @@ describe('getThemeRiverSeries', () => {
     // An untouched panel must render on ECharts' own geometry and hover behavior,
     // so every builder omits its key. `label` is the deliberate exception: ECharts
     // shows layer labels by default and the plugin does not, so an explicit
-    // `show: false` is the default state (asserted above).
+    // `show: false` is the default state, at rest and in `emphasis` (asserted above).
     //
     // `not.toHaveProperty`, not `toBeUndefined`: an explicit `undefined` blocks
     // `defaultOption` from merging (zrender's `merge` skips any key already in the
@@ -165,7 +174,7 @@ describe('getThemeRiverSeries', () => {
 
     expect(series).not.toHaveProperty('boundaryGap');
     expect(series).not.toHaveProperty('itemStyle');
-    expect(series).not.toHaveProperty('emphasis');
+    expect(series.emphasis).toEqual({ label: { show: false } });
   });
 
   it('threads every configured option onto the series', () => {
@@ -310,7 +319,7 @@ describe('applyStreamEditorModeDefaults', () => {
 
     expect(series).not.toHaveProperty('boundaryGap');
     expect(series).not.toHaveProperty('itemStyle');
-    expect(series).not.toHaveProperty('emphasis');
+    expect(series.emphasis).toEqual({ label: { show: false } });
   });
 
   it('keeps the Default-tier options, which are never hidden', () => {

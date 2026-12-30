@@ -25,9 +25,9 @@ import {
  * core Heatmap tooltip (`HeatmapTooltip.tsx`). The header has the X (time/value):
  * see `BinnedHeatmapData.xHeaderAtEnd`.
  *
- * - Single mode: the value with its name, the bucket (`Bucket min-max`, or
- *   `Name` for a row that a field name labels), and `Duration` when the X field
- *   has an interval.
+ * - Single mode: the value with its name, the bucket (`Bucket min-max`, `Name`
+ *   for a row that a field name labels, or only the label of a bucket with its
+ *   label at the center), and `Duration` when the X field has an interval.
  * - All mode (`ctx.allBuckets`): one row for each bucket of the hovered column
  *   that has a value. The row of the hovered cell is active.
  *
@@ -73,11 +73,8 @@ function binnedHeatmapTooltip(data: BinnedHeatmapData, ctx: BinnedHeatmapTooltip
       return { label: 'Name', value: formatY(bucket.label) };
     }
     // The `+Inf` bucket of a numeric scale has no end: `yEnd` is only the top of the drawn cell.
-    const [min, max] =
-      bucket?.lowerLabel != null
-        ? [bucket.lowerLabel, bucket.label]
-        : [yStart, bucket?.openEnded ? bucket.label : yEnd];
-    return { label: 'Bucket', value: `${formatY(min)}-${formatY(max)}` };
+    const bounds: Array<number | string> = bucket?.boundLabels ?? [yStart, bucket?.openEnded ? bucket.label : yEnd];
+    return { label: bounds.length > 1 ? 'Bucket' : '', value: bounds.map(formatY).join('-') };
   };
 
   // The cells of each column, from the lowest bucket up. Made at the first All tooltip.
@@ -107,7 +104,7 @@ function binnedHeatmapTooltip(data: BinnedHeatmapData, ctx: BinnedHeatmapTooltip
         const bucket = bucketRow(other.yStart, other.yEnd);
         return {
           color: other === cell ? color : ctx.colorOf?.(other.value ?? NaN),
-          label: `${bucket.label} ${bucket.value}`,
+          label: `${bucket.label} ${bucket.value}`.trim(),
           value: formatEChartsValue(other.value, ctx.formatValue),
           rawValue: other.value,
           emphasis: other === cell,

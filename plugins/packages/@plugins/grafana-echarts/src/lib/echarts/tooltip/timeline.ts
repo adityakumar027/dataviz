@@ -110,12 +110,14 @@ export function buildTimelineMultiTooltipModel(
 ): (time: number, hoveredLane: number) => TooltipModel | null {
   return (time, hoveredLane) => {
     const segments = model.lanes.map((lane) => findTimelineSegment(lane, time, cellWidth));
-    const header = segments[hoveredLane] ?? segments.find((segment) => segment != null);
+    const hovered = segments[hoveredLane];
+    const header = hovered ?? segments.find((segment) => segment != null);
     if (!header) {
       return null;
     }
     const rows = buildLaneRows(model, (_, index) => segments[index]);
-    return { header: timeHeader(header.start, ctx.timeZone), rows };
+    const source = hovered && { field: model.lanes[hoveredLane].field, rowIndex: hovered.rowIndex };
+    return { header: timeHeader(header.start, ctx.timeZone), rows, source };
   };
 }
 

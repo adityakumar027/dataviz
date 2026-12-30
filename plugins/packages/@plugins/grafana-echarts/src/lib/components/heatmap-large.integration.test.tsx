@@ -2,8 +2,8 @@ import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/
 import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
 import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { act, screen } from '@testing-library/react';
-import { DEFAULT_LAYER_SELECTOR, readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
-import { axisLabelYs, type CellRect, cellRects, heatmapCanvasOptions, renderHeatmap } from 'test/heatmapCanvas';
+import { readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
+import { type CellRect, cellRects, colorScaleHandles, heatmapCanvasOptions, renderHeatmap } from 'test/heatmapCanvas';
 import { defaultTimeRange } from 'test/panel';
 import { dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
@@ -236,15 +236,18 @@ describe('binned heatmap in large mode', () => {
       family: 'heatmap',
       options: heatmapCanvasOptions({ heatmapColorScheme: 'Turbo', color: { steps: 4 } }),
     });
-    const texts = () => axisLabelYs(readCanvasLayer(chart.getDom(), DEFAULT_LAYER_SELECTOR)).map(({ text }) => text);
-    const scaleLabels = texts();
+    const markedValue = () => {
+      const [low, high] = colorScaleHandles(chart).map(([, handleY]) => handleY);
+      const shapes = chart.getZr().storage.getDisplayList(true);
+      const marker = shapes.find((el) => el.silent && el.cursor === 'move' && !el.invisible);
+      return marker && ((low - marker.transformCoordToGlobal(0, 0)[1]) / (low - high)) * 1000;
+    };
+    expect(markedValue()).toBeUndefined();
     for (const value of [240, 620, 990]) {
       const center = [START + (Math.floor(value / ROWS) + 0.5) * STEP, (value % ROWS) + 0.5];
       const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, center);
       await dispatch(chart, 'mousemove', x, y);
-      const [marker, ...rest] = texts().filter((text) => !scaleLabels.includes(text));
-      expect(rest).toEqual([]);
-      expect(Math.abs(Number(marker) - value)).toBeLessThanOrEqual(1000 / 256);
+      expect(Math.abs(Number(markedValue()) - value)).toBeLessThanOrEqual(1000 / 256);
     }
   });
 });

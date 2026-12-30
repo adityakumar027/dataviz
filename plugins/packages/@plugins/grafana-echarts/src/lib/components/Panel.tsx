@@ -1,6 +1,7 @@
 import { LoadingState } from '@grafana/data';
 import { debug, LOG_LEVELS } from 'development';
 import { drawsWhileStreaming } from 'lib/echarts/charts/streaming';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
 import { takeChangedFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
 import React, { useContext, useEffect, useRef } from 'react';
@@ -11,6 +12,7 @@ import { type PanelComponentProps } from './types';
 const PanelComponent: React.FC<PanelComponentProps> = (props) => {
   const { data, fieldConfig, id, family, onFieldConfigChange } = props;
   const relationsViewRef = useRef<InteractedRelationsView>(undefined);
+  const heatmapRangeRef = useRef<PickedHeatmapRange>(undefined);
   const renderErrorView = useContext(PanelDataErrorViewContext);
 
   // A panel change handler changed the field config in place. Grafana applies it to the data only after this call.
@@ -35,7 +37,7 @@ const PanelComponent: React.FC<PanelComponentProps> = (props) => {
     return renderErrorView({ fieldConfig, panelId: id, data, needsStringField: true });
   }
 
-  return <PanelContent {...props} relationsViewRef={relationsViewRef} />;
+  return <PanelContent {...props} relationsViewRef={relationsViewRef} heatmapRangeRef={heatmapRangeRef} />;
 };
 
 function panelPropsEqual(previous: PanelComponentProps, next: PanelComponentProps): boolean {

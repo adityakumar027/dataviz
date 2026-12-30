@@ -1,5 +1,6 @@
 import {
   colorManipulator,
+  type ConfigOverrideRule,
   createTheme,
   type DataFrame,
   dateTime,
@@ -10,6 +11,7 @@ import {
   type FieldConfigSource,
   getDefaultTimeRange,
   MappingType,
+  type SystemConfigOverrideRule,
   ThresholdsMode,
   toDataFrame,
 } from '@grafana/data';
@@ -30,6 +32,7 @@ import { type ChartContext } from 'lib/echarts/charts/types';
 import { getBarBandCount, getNumberSpan, getTimeBandCount } from 'lib/echarts/converters/timeSeries';
 import { toggleSeriesVisibilityConfig } from 'lib/grafana/fields/seriesConfig';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
+import { listedLegendItems } from 'lib/echarts/options/legendItems';
 import { OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { applyGrafanaFieldDefaults } from 'test/panel';
 import { type PanelOptions } from 'types';
@@ -717,6 +720,29 @@ describe('cartesian scatter: number x axis (#1065)', () => {
   it('keeps the X field out of the legend', () => {
     const items = cartesianChartModule.buildLegendItems(context([xyFrame()], {}, 'scatter'), []);
     expect(items.map((item) => item.label)).toEqual(['size', 'count']);
+  });
+
+  it('does not list a field that "Hide in area" hides from the chart, as core XY chart (#1136)', () => {
+    const hideFrom = { id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } };
+    const listed = (...overrides: ConfigOverrideRule[]) => {
+      const ctx = { ...context([xyFrame()], {}, 'scatter'), fieldConfig: { defaults: {}, overrides } };
+      return listedLegendItems(cartesianChartModule.buildLegendItems(ctx, [])).map((item) => [
+        item.label,
+        item.disabled,
+      ]);
+    };
+    const byName: ConfigOverrideRule = { matcher: { id: 'byName', options: 'count' }, properties: [hideFrom] };
+    expect(listed(byName)).toEqual([['size', false]]);
+    // A series that a legend click hides stays in the legend, so that the user can show it again.
+    const legendClick: SystemConfigOverrideRule = {
+      __systemRef: 'hideSeriesFrom',
+      matcher: { id: 'byNames', options: { mode: 'exclude', names: ['size'] } },
+      properties: [hideFrom],
+    };
+    expect(listed(legendClick)).toEqual([
+      ['size', false],
+      ['count', true],
+    ]);
   });
 
   it('shows the name of the X field below the axis, as core XY chart', () => {
