@@ -26,7 +26,12 @@ export const EChartsPanel = ({ onReady, session, width, height, ...props }: Prop
     <ChartInitContext.Provider value={onChartInit}>
       <ChartReportContext.Provider value={onReportSource}>
         <div style={{ padding }}>
-          <Panel {...props} width={Math.max(0, width - 2 * padding)} height={Math.max(0, height - 2 * padding)} />
+          <Panel
+            {...props}
+            isRenderer
+            width={Math.max(0, width - 2 * padding)}
+            height={Math.max(0, height - 2 * padding)}
+          />
         </div>
       </ChartReportContext.Provider>
     </ChartInitContext.Provider>
