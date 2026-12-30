@@ -798,10 +798,7 @@ export const cartesianChartModule: ChartModule = {
       return getHistogramDataIssue(ctx);
     }
     return (
-<<<<<<< fix/scatter-all-fields-hidden
       getAllValuesHiddenIssue(ctx) ??
-=======
->>>>>>> main
       getSavedMappingIssue(ctx) ??
       getCandlestickDataIssue(ctx) ??
       getBoxplotDataIssue(ctx) ??
