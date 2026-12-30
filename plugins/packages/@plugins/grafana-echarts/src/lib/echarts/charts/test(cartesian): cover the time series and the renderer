@@ -1091,9 +1091,9 @@ describe('cartesian: every value field hidden (issue #1259)', () => {
       seriesNames
     );
 
-  it('gives No data when a Hide in area override hides every value field', () => {
+  it('keeps a time series when a Hide in area override hides every value field, as core Time series', () => {
     const ctx = { ...context([valuesFrame()]), fieldConfig: hiddenInArea('A', 'B') };
-    expect(cartesianChartModule.getDataIssue?.(ctx)).toEqual({ reason: 'all-values-hidden', message: 'No data' });
+    expect(cartesianChartModule.getDataIssue?.(ctx)).toBeUndefined();
   });
 
   it('keeps the chart when only some value fields are hidden', () => {
@@ -1109,6 +1109,15 @@ describe('cartesian: every value field hidden (issue #1259)', () => {
   it('gives No data for a scatter whose Y fields a Hide in area override hides, as core XY chart', () => {
     const ctx = { ...context([scatterFrame()], {}, 'scatter'), fieldConfig: hiddenInArea('y', 'z') };
     expect(cartesianChartModule.getDataIssue?.(ctx)).toEqual({ reason: 'all-values-hidden', message: 'No data' });
+  });
+
+  it('keeps the chart in the Renderer, whose legend shows a field the viz spec hides', () => {
+    const ctx = {
+      ...context([scatterFrame()], {}, 'scatter'),
+      fieldConfig: hiddenInArea('y', 'z'),
+      isRenderer: true,
+    };
+    expect(cartesianChartModule.getDataIssue?.(ctx)).toBeUndefined();
   });
 
   it('gives no issue for a scatter whose Y fields the legend hides, so the legend stays', () => {
