@@ -108,6 +108,11 @@ export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChart
   selectedTime?: number | null;
   seriesType: T;
   /**
+   * True when the Renderer draws the panel. Its legend lists every series, so a click there shows a field that an
+   * override of the viz spec hides (`renderer.69`); a chart module that would hide the chart for such a panel keeps it.
+   */
+  isRenderer?: boolean;
+  /**
    * The nested plugin's family. Fixed by the plugin's identity, never a saved option.
    * The timeline chart module reads it to pick status history's Samples mode.
    */
