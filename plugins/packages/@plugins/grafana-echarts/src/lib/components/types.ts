@@ -10,6 +10,8 @@ import { type PanelOptions } from 'types';
 export interface PanelComponentProps extends PanelProps<PanelOptions> {
   /** The nested plugin's chart family resolves an automatic series type. */
   family: ChartFamily;
+  /** True when the Renderer draws the panel, which reads `ChartContext.isRenderer`. */
+  isRenderer?: boolean;
 }
 
 export interface ChartContentProps {
