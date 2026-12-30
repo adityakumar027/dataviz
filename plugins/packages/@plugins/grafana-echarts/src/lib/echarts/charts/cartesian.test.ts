@@ -1056,7 +1056,6 @@ describe('cartesian scatter: tooltip of a point on the number x axis (#1067)', (
     const single = cartesianChartModule.singleTooltipOnly as (ctx: ChartContext) => boolean;
     expect(single(context([xyFrame()], {}, 'scatter'))).toBe(true);
     expect(single(context([xyFrame()], {}, 'line'))).toBe(false);
-<<<<<<< fix/scatter-all-fields-hidden
   });
 });
 
@@ -1115,7 +1114,5 @@ describe('cartesian: every value field hidden (issue #1259)', () => {
   it('gives no issue for a scatter whose Y fields the legend hides, so the legend stays', () => {
     const ctx = { ...context([scatterFrame()], {}, 'scatter'), fieldConfig: hiddenByLegend(['x', 'y', 'z']) };
     expect(cartesianChartModule.getDataIssue?.(ctx)).toBeUndefined();
-=======
->>>>>>> main
   });
 });
