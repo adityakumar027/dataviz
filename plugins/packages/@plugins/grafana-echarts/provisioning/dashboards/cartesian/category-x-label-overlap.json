@@ -168,7 +168,7 @@
         "type": "grafana-testdata-datasource",
         "uid": "trlxrdZVk"
       },
-      "description": "Same data and options. X tick rotation still sets the label angle.",
+      "description": "Same data and options. X tick rotation still sets the label angle: 45 is the same direction as -45 in core Bar chart.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -197,7 +197,7 @@
           "sort": "none"
         },
         "orientation": "vertical",
-        "xTickRotate": -45,
+        "xTickRotate": 45,
         "seriesType": "bar"
       },
       "targets": [
@@ -211,7 +211,7 @@
           "refId": "A"
         }
       ],
-      "title": "ECharts: bars, rotation -45",
+      "title": "ECharts: bars, rotation 45",
       "type": "grafana-echartscartesian-panel",
       "transformations": []
     },

@@ -121,6 +121,18 @@ describe('heatmap core parity canvas', () => {
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
   });
 
+  it.each(['right', 'bottom'] as const)('color scale of a core scheme with few steps: %s', async (placement) => {
+    const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap([leRowsFrame], {
+      heatmapColorScheme: 'Oranges',
+      color: { steps: 3, reverse: true },
+      heatmapColorScale: { placement },
+    });
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([...seriesEvents, ...axisEvents], {
+      width,
+      height,
+    });
+  });
+
   // The axis layer: the Y labels, ticks and split lines. The cell baselines above do not cover it.
   describe('log Y axis ticks', () => {
     const renderAxis = async (frames: Parameters<typeof renderHeatmap>[0], options: Partial<PanelOptions>) => {
@@ -185,6 +197,25 @@ describe('heatmap core parity canvas', () => {
           { name: 'isRegion', type: FieldType.boolean, values: [true] },
           { name: 'color', type: FieldType.string, values: ['blue'] },
         ]),
+      ]
+    );
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
+  });
+
+  // The first two points are 5 min (about 10 px) from each other: one bar joins them, with a line at each edge
+  // and no band. The third point keeps its triangle.
+  it('annotations: clustering joins the two points that are near each other', async () => {
+    const { defaultEvents } = await renderHeatmap(
+      [leRowsFrame],
+      { zLevel: undefined, annotations: { clustering: 24, lines: { width: 2 }, regions: { opacity: 0.1 } } },
+      [
+        toDataFrame({
+          meta: { dataTopic: DataTopic.Annotations },
+          fields: [
+            { name: 'time', type: FieldType.time, values: [1783139000000, 1783139300000, 1783145500000] },
+            { name: 'color', type: FieldType.string, values: ['red', 'blue', 'green'] },
+          ],
+        }),
       ]
     );
     expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });

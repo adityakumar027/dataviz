@@ -3,6 +3,7 @@ import { render, waitFor } from '@testing-library/react';
 import { type CanvasRenderingContext2DEvent } from 'jest-canvas-mock';
 import { relationsChartModule } from 'lib/echarts/relations/chartModule';
 import { init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
 import { Children, cloneElement, type ReactElement } from 'react';
 import { clearMockedCanvasEvents, getChart, normalizeCanvasEvents, SERIES_LAYER_SELECTOR } from 'test/canvas';
@@ -10,6 +11,8 @@ import { getComponent, getSeriesCanvasEvents } from 'test/panel';
 import { seedMathRandom } from 'test/random';
 import { crowdedEdgesFrame, crowdedNodesFrame, edgesFrame, nodesFrame, slackEdgesFrame } from 'test/relations';
 import { asPipelineWould, canvasOptions, labelTexts, renderRelations } from 'test/relationsCanvas';
+
+registerTestFamily('relations');
 
 interface RenderedNodeBounds {
   centerX: number;
@@ -102,6 +105,7 @@ describe('relations layout', () => {
     afterEach(() => jest.restoreAllMocks());
 
     it('releases brush state when a full replacement switches to a roaming graph', () => {
+      registerTestFamily('cartesian');
       const element = document.createElement('div');
       Object.assign(element.style, { width: '400px', height: '300px' });
       document.body.appendChild(element);

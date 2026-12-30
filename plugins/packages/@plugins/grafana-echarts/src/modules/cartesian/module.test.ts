@@ -1,4 +1,4 @@
-import { type StandardEditorContext } from '@grafana/data';
+import { FieldConfigProperty, type StandardEditorContext } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { fillStandardRegistries } from 'lib/grafana/registries/standardRegistries';
 
@@ -24,6 +24,14 @@ describe('Cartesian plugin module', () => {
     expect(plugin.dataSupport.annotations).toBe(true);
   });
 
+  it('shows the One click switch of the data links, as core Time series and XY chart', async () => {
+    (globalThis as typeof globalThis & { __PLUGIN_ID__?: string }).__PLUGIN_ID__ = 'grafana-echarts-app';
+    fillStandardRegistries();
+    const { plugin } = await import('./module');
+
+    expect(plugin.fieldConfigRegistry.get(FieldConfigProperty.Links).settings).toMatchObject({ showOneClick: true });
+  });
+
   // The "Add override property" picker (#429). Grafana 13.3 gives the panel options to `showIfOverride`.
   describe('override picker', () => {
     const hiddenIn = async (seriesType: string) => {
@@ -47,6 +55,7 @@ describe('Cartesian plugin module', () => {
           'barAlignment',
           'barWidthFactor',
           'fillBelowTo',
+          'insertNulls',
           'lineInterpolation',
           'lineStyle',
           'pointShape',

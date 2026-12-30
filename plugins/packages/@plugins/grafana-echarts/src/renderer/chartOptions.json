@@ -779,6 +779,247 @@
         "default": "off",
         "schema": { "enum": ["off", "line", "dashed", "area", "line+area", "dashed+area"] }
       }
+    ],
+    "presets": [
+      {
+        "name": "single-fill",
+        "description": "Line with a fill that fades out, points of 4 px",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 1,
+          "fillOpacity": 27,
+          "pointSize": 4,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "auto"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "opacity",
+          "color": { "mode": "palette-classic", "seriesBy": "last" }
+        }
+      },
+      {
+        "name": "smooth-scheme",
+        "description": "Smooth line and fill with a blue, yellow and red gradient by value",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 2,
+          "fillOpacity": 19,
+          "pointSize": 5,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "never"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "smooth",
+          "custom.gradientMode": "scheme",
+          "color": { "mode": "continuous-BlYlRd", "seriesBy": "last" }
+        }
+      },
+      {
+        "name": "dashed-threshold",
+        "description": "Dashed line and fill with the colors of the thresholds",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 1,
+          "fillOpacity": 39,
+          "pointSize": 5,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "never"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "dash", "dash": [10, 10] },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "scheme",
+          "color": { "mode": "thresholds", "seriesBy": "last" }
+        }
+      },
+      {
+        "name": "step-fill",
+        "description": "Step line with a fill that fades out",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 2,
+          "fillOpacity": 25,
+          "pointSize": 5,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "never"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "stepBefore",
+          "custom.gradientMode": "opacity",
+          "color": { "mode": "palette-classic", "seriesBy": "last" }
+        }
+      },
+      {
+        "name": "line-fill",
+        "description": "Line with a fill that fades out, points of 5 px",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 1,
+          "fillOpacity": 27,
+          "pointSize": 5,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "auto"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "opacity",
+          "color": { "mode": "palette-classic", "seriesBy": "last" }
+        }
+      },
+      {
+        "name": "line-hue",
+        "description": "Line and strong fill with a gradient of hues",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 1,
+          "fillOpacity": 57,
+          "pointSize": 5,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "auto"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "hue",
+          "color": { "mode": "palette-classic", "seriesBy": "last" }
+        }
+      },
+      {
+        "name": "line-scheme",
+        "description": "Line and light fill with a green, yellow and red gradient by value",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 2,
+          "fillOpacity": 17,
+          "pointSize": 3,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "auto"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "scheme",
+          "color": { "mode": "continuous-GrYlRd", "seriesBy": "last" }
+        }
+      },
+      {
+        "name": "threshold-scheme",
+        "description": "Line and fill in green, yellow from 40% and red from 60%. It replaces the thresholds",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 1,
+          "fillOpacity": 27,
+          "pointSize": 3,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "auto"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "scheme",
+          "color": { "mode": "thresholds", "seriesBy": "last" },
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 40, "color": "#EAB839" },
+              { "value": 60, "color": "red" }
+            ]
+          }
+        }
+      },
+      {
+        "name": "lines-with-points",
+        "description": "Thin lines with a small point at each value",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 1,
+          "fillOpacity": 0,
+          "pointSize": 1,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "always"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "none",
+          "color": { "mode": "palette-classic", "seriesBy": "max" }
+        }
+      },
+      {
+        "name": "stacked-lines",
+        "description": "Filled lines, stacked",
+        "options": {
+          "stacking": "normal",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 2,
+          "fillOpacity": 50,
+          "pointSize": 1,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "always"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "none",
+          "color": { "mode": "palette-classic", "seriesBy": "max" }
+        }
+      },
+      {
+        "name": "stacked-100",
+        "description": "Filled lines, stacked as a share of the total",
+        "options": {
+          "stacking": "percent",
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 80,
+          "lineWidth": 2,
+          "fillOpacity": 50,
+          "pointSize": 1,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "always"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "none",
+          "color": { "mode": "palette-classic", "seriesBy": "max" }
+        }
+      }
     ]
   },
   "barchart": {
@@ -1558,6 +1799,69 @@
         "default": "off",
         "schema": { "enum": ["off", "line", "dashed", "area", "line+area", "dashed+area"] }
       }
+    ],
+    "presets": [
+      {
+        "name": "stacked-bars",
+        "description": "Wide bars, stacked",
+        "options": {
+          "stacking": "normal",
+          "barWidth": 90,
+          "groupWidth": 0.7,
+          "barRadius": 0,
+          "barFillOpacity": 68,
+          "lineWidth": 1,
+          "fillOpacity": 0,
+          "xTickLabelSpacing": 0,
+          "performance.showPoints": "auto"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "none",
+          "color": { "mode": "palette-classic", "seriesBy": "max" }
+        }
+      },
+      {
+        "name": "palette-classic",
+        "description": "Solid bars with no border, in the colors of the classic palette",
+        "options": {
+          "stacking": "none",
+          "groupWidth": 0.8,
+          "barRadius": 2,
+          "barFillOpacity": 100,
+          "lineWidth": 0,
+          "fillOpacity": 0,
+          "xTickLabelSpacing": 100,
+          "performance.showPoints": "auto"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "none",
+          "color": { "mode": "palette-classic" }
+        }
+      },
+      {
+        "name": "palette-classic-stacked",
+        "description": "Solid stacked bars with no border, in the colors of the classic palette",
+        "options": {
+          "stacking": "normal",
+          "groupWidth": 0.8,
+          "barRadius": 2,
+          "barFillOpacity": 100,
+          "lineWidth": 0,
+          "fillOpacity": 0,
+          "xTickLabelSpacing": 100,
+          "performance.showPoints": "auto"
+        },
+        "fieldConfig": {
+          "custom.lineStyle": { "fill": "solid" },
+          "custom.lineInterpolation": "linear",
+          "custom.gradientMode": "none",
+          "color": { "mode": "palette-classic" }
+        }
+      }
     ]
   },
   "histogram": {
@@ -1810,25 +2114,6 @@
     ],
     "fieldConfig": [
       {
-        "path": "custom.seriesType",
-        "description": "Sets series renderer (bar, line, scatter)",
-        "tier": "default",
-        "default": "Auto",
-        "schema": { "enum": ["Auto", "line", "bar", "scatter", "effectScatter"] }
-      },
-      {
-        "path": "custom.stackSeries",
-        "description": "Stack this field with the other stacked series of its type: bar, or line on a time axis.",
-        "tier": "default",
-        "schema": { "type": "boolean" }
-      },
-      {
-        "path": "custom.stackGroup",
-        "description": "Stack this field only with the stacked fields of the same group. Empty is the group A.",
-        "tier": "default",
-        "schema": { "type": "string" }
-      },
-      {
         "path": "custom.axisPlacement",
         "description": "Axis: Placement",
         "tier": "default",
@@ -1875,92 +2160,11 @@
         "core": { "root": "fieldConfig", "path": "custom.axisBorderShow" }
       },
       {
-        "path": "custom.scaleDistribution",
-        "description": "Axis: Scale",
-        "tier": "default",
-        "default": { "type": "linear" },
-        "schema": {
-          "type": "object",
-          "properties": { "type": { "enum": ["linear", "log"] }, "log": { "enum": [2, 10] } },
-          "required": ["type"],
-          "additionalProperties": false
-        },
-        "core": { "root": "fieldConfig", "path": "custom.scaleDistribution" }
-      },
-      {
-        "path": "custom.axisCenteredZero",
-        "description": "Axis: Centered zero",
-        "tier": "default",
-        "default": false,
-        "schema": { "type": "boolean" },
-        "core": { "root": "fieldConfig", "path": "custom.axisCenteredZero" }
-      },
-      {
-        "path": "custom.axisSoftMin",
-        "description": "Axis: Soft min",
-        "tier": "default",
-        "schema": { "type": "number" },
-        "core": { "root": "fieldConfig", "path": "custom.axisSoftMin" }
-      },
-      {
         "path": "custom.axisSoftMax",
         "description": "Axis: Soft max",
         "tier": "default",
         "schema": { "type": "number" },
         "core": { "root": "fieldConfig", "path": "custom.axisSoftMax" }
-      },
-      {
-        "path": "custom.transform",
-        "description": "Graph styles: Transform",
-        "tier": "default",
-        "schema": { "enum": ["constant", "negative-Y"] }
-      },
-      {
-        "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
-        "tier": "default",
-        "schema": {
-          "type": "object",
-          "properties": {
-            "fill": { "enum": ["solid", "dash", "dot"] },
-            "dash": { "type": "array", "items": { "type": "number" } }
-          },
-          "additionalProperties": false
-        }
-      },
-      {
-        "path": "custom.spanNulls",
-        "description": "Draw the line across null values. Applies to line series.",
-        "tier": "default",
-        "default": false,
-        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
-      },
-      {
-        "path": "custom.insertNulls",
-        "description": "Show a gap where the time between values is more than the threshold. Applies to line series.",
-        "tier": "default",
-        "default": false,
-        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
-      },
-      {
-        "path": "custom.fillBelowTo",
-        "description": "Fill the area between this series and another series. Applies to line series on a time axis.",
-        "tier": "default",
-        "schema": { "type": "string" }
-      },
-      {
-        "path": "custom.lineInterpolation",
-        "description": "The shape of the line between two points: linear, smooth, step before or step after.",
-        "tier": "default",
-        "default": "linear",
-        "schema": { "enum": ["linear", "smooth", "stepBefore", "stepAfter"] }
-      },
-      {
-        "path": "custom.barAlignment",
-        "description": "The position of a bar on a time axis: before, at the center of, or after its time.",
-        "tier": "default",
-        "default": 0,
-        "schema": { "enum": [-1, 0, 1] }
       },
       {
         "path": "custom.stacking",
@@ -1993,30 +2197,6 @@
         "tier": "default",
         "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
         "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
-      },
-      {
-        "path": "custom.pointSize",
-        "description": "Empty uses the panel option.",
-        "tier": "default",
-        "schema": { "type": "integer", "minimum": 0, "maximum": 40 }
-      },
-      {
-        "path": "custom.showPoints",
-        "description": "Empty uses the panel option.",
-        "tier": "default",
-        "schema": { "enum": ["auto", "always", "never"] }
-      },
-      {
-        "path": "custom.barWidthFactor",
-        "description": "The bar width of a bar series, as a part of the band (1 is the full band). Empty uses the panel option.",
-        "tier": "default",
-        "schema": { "type": "number", "minimum": 0.05, "maximum": 1 }
-      },
-      {
-        "path": "custom.showValues",
-        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
-        "tier": "default",
-        "schema": { "type": "boolean" }
       },
       {
         "path": "custom.hideFrom",
@@ -2232,13 +2412,6 @@
           "required": ["mode", "steps"],
           "additionalProperties": false
         }
-      },
-      {
-        "path": "custom.thresholdsStyle.mode",
-        "description": "Thresholds: Show thresholds",
-        "tier": "default",
-        "default": "off",
-        "schema": { "enum": ["off", "line", "dashed", "area", "line+area", "dashed+area"] }
       }
     ]
   },
@@ -2276,6 +2449,34 @@
         "description": "Use the color value for a sibling field to color each bar value.",
         "tier": "default",
         "schema": { "type": "string" }
+      },
+      {
+        "path": "fields.open",
+        "description": "Value at the start of the period",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "fields.open" }
+      },
+      {
+        "path": "fields.high",
+        "description": "Maximum value within the period",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "fields.high" }
+      },
+      {
+        "path": "fields.low",
+        "description": "Minimum value within the period",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "fields.low" }
+      },
+      {
+        "path": "fields.close",
+        "description": "Value at the end of the period",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "fields.close" }
       },
       {
         "path": "showValues",

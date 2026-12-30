@@ -107,6 +107,18 @@ describe('toPercentOfTotal', () => {
       [0.75, -0.25, 0],
     ]);
   });
+
+  it('leaves a NaN value out of the stack total', () => {
+    expect(
+      toPercentOfTotal([
+        [NaN, NaN, 0],
+        [98, 0, NaN],
+      ])
+    ).toEqual([
+      [NaN, NaN, 0],
+      [1, 0, NaN],
+    ]);
+  });
 });
 
 describe('estimateBarThickness', () => {

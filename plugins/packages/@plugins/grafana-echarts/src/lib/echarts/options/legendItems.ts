@@ -50,7 +50,9 @@ export function buildTimeSeriesLegendItems(
   fieldConfig: FieldConfigSource,
   timeZone?: string,
   /** Stacked fields of `series` in percent stacking: they share one axis. */
-  percentFields?: Set<Field>
+  percentFields?: Set<Field>,
+  /** `ChartContext.seriesNames`: the label of an item when it is not the display name of its field. */
+  seriesNames?: Map<Field, string>
 ): VizLegendItem[] {
   const refs: Array<{ frame: DataFrame; frameIndex: number; field: Field; fieldIndex: number; label: string }> = [];
   forEachTimeSeriesField(series, ({ frame, frameIndex, field, fieldIndex }) => {
@@ -71,7 +73,7 @@ export function buildTimeSeriesLegendItems(
   const rightAxis = new Set(refs.filter((_, i) => sides[i] === 'right').map((ref) => ref.field));
 
   return refs.map(({ field, frameIndex, fieldIndex, label }) => ({
-    label,
+    label: seriesNames?.get(field) ?? label,
     fieldName: label,
     color: getCartesianSeriesColor(field, series, theme, !framesHaveTimeField(series)),
     yAxis: rightAxis.has(field) ? 2 : 1,

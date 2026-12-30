@@ -5,11 +5,14 @@ import {
   FieldColorModeId,
   type FieldConfigSource,
   FieldMatcherID,
+  FieldType,
+  toDataFrame,
 } from '@grafana/data';
 import { SeriesVisibilityChangeMode } from '@grafana/ui';
 import {
   applyLegendOverrides,
   changeSeriesColorConfig,
+  getConfiguredHideFrom,
   getFilterableOverrideLookup,
   getHiddenSeriesNames,
   getMarkPositionOverride,
@@ -519,5 +522,73 @@ describe('the legend state', () => {
     expect(applied.overrides.at(-1)?.properties).toEqual([
       { id: 'color', value: { mode: FieldColorModeId.Fixed, fixedColor: '#222222' } },
     ]);
+  });
+});
+
+describe('getConfiguredHideFrom', () => {
+  const frame = toDataFrame({
+    fields: [
+      { name: 'x', type: FieldType.number, values: [1] },
+      { name: 'cpu', type: FieldType.number, values: [2] },
+      { name: 'host', type: FieldType.string, values: ['a'] },
+    ],
+  });
+  const [x, cpu, host] = frame.fields;
+  const hideFrom = (value: object) => [{ id: 'custom.hideFrom', value }];
+  const read = (fieldConfig: FieldConfigSource) => {
+    const resolve = getConfiguredHideFrom(fieldConfig);
+    return [x, cpu, host].map((field) => resolve(field, frame, [frame]));
+  };
+  const off = { viz: false, legend: false, tooltip: false };
+
+  it('reads the defaults and the overrides in order, with any matcher', () => {
+    expect(
+      read({
+        defaults: { custom: { hideFrom: { viz: false, legend: false, tooltip: true } } },
+        overrides: [
+          {
+            matcher: { id: FieldMatcherID.byType, options: FieldType.number },
+            properties: hideFrom({ tooltip: false }),
+          },
+          { matcher: { id: FieldMatcherID.byRegexp, options: 'c.*' }, properties: hideFrom({ viz: true }) },
+        ],
+      })
+    ).toEqual([
+      { viz: false, legend: false, tooltip: false },
+      { viz: true, legend: false, tooltip: false },
+      { viz: false, legend: false, tooltip: true },
+    ]);
+  });
+
+  it.each([
+    ['byRegexp with the g flag', { id: FieldMatcherID.byRegexp, options: '/x|cpu|host/g' }],
+    ['byRegexp with the y flag', { id: FieldMatcherID.byRegexp, options: '/x|cpu|host/y' }],
+    ['byRegexpOrNames', { id: FieldMatcherID.byRegexpOrNames, options: { pattern: '/cpu|host/g', names: ['x'] } }],
+  ])('hides each field that the pattern matches, with %s', (_, matcher) => {
+    const hidden = read({ defaults: {}, overrides: [{ matcher, properties: hideFrom({ tooltip: true }) }] });
+    expect(hidden.map(({ tooltip }) => tooltip)).toEqual([true, true, true]);
+  });
+
+  it('matches a regex with the display name of the field, as Grafana', () => {
+    const renamed = toDataFrame({
+      fields: [{ name: 'Value', type: FieldType.number, values: [1], config: { displayName: 'cpu load' } }],
+    });
+    const tooltipHidden = (options: string) =>
+      getConfiguredHideFrom({
+        defaults: {},
+        overrides: [{ matcher: { id: FieldMatcherID.byRegexp, options }, properties: hideFrom({ tooltip: true }) }],
+      })(renamed.fields[0], renamed, [renamed]).tooltip;
+    expect([tooltipHidden('/^cpu/'), tooltipHidden('/^Value/')]).toEqual([true, false]);
+  });
+
+  it('leaves out the override of a legend click, as core decoupleHideFromState', () => {
+    const legend = toggleSeriesVisibilityConfig(
+      emptyConfig(),
+      'cpu',
+      SeriesVisibilityChangeMode.ToggleSelection,
+      names
+    );
+    expect(legend.overrides).toHaveLength(1);
+    expect(read(legend)).toEqual([off, off, off]);
   });
 });

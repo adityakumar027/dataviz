@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Part to whole (pie)",
+  "x-panel": { "id": "grafana-echartsparttowhole-panel", "grafanaDependency": ">=13.1.0-0" },
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": { "const": "grafana-echartsparttowhole-panel" },
+    "options": {
+      "type": "object",
+      "properties": {
+        "editorMode": { "enum": ["default", "advanced", "api"], "default": "default" },
+        "seriesType": { "enum": ["pie", "funnel"], "default": "pie" },
+        "pieType": { "enum": ["pie", "donut"], "default": "pie" },
+        "sort": { "enum": ["desc", "asc", "none"], "default": "desc" },
+        "displayLabels": {
+          "anyOf": [
+            { "enum": ["percent", "name", "value"] },
+            { "type": "array", "items": { "enum": ["percent", "name", "value"] } }
+          ],
+          "default": "name"
+        },
+        "roseType": { "enum": ["none", "radius", "area"], "default": "none" },
+        "minAngle": { "type": "number", "minimum": 0, "maximum": 45, "default": 0 },
+        "startAngle": { "type": "number", "minimum": 0, "maximum": 360, "default": 90 },
+        "endAngle": { "type": "number", "minimum": 0, "maximum": 360 },
+        "labelPosition": { "enum": ["outside", "inside", "center"], "default": "outside" },
+        "centerValueReducer": { "$ref": "grafana-common.json#/$defs/reducer" },
+        "labelFontSize": { "type": "integer", "minimum": 6, "maximum": 48 },
+        "labelOverflow": { "enum": ["none", "truncate", "break", "breakAll"], "default": "none" },
+        "labelWidth": { "type": "integer", "minimum": 10, "maximum": 400 },
+        "minShowLabelAngle": { "type": "number", "minimum": 0, "maximum": 45, "default": 0 },
+        "sliceBorderWidth": { "type": "integer", "minimum": 0, "maximum": 10, "default": 0 },
+        "sliceBorderColor": { "type": "string" },
+        "outerRadius": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "innerRadius": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "centerX": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "centerY": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "selectedMode": { "enum": ["off", "single", "multiple"], "default": "off" },
+        "selectedOffset": { "type": "number", "minimum": 0, "maximum": 50 },
+        "sliceBorderRadius": { "type": "number", "minimum": 0, "maximum": 50, "default": 0 },
+        "emphasisFocus": { "enum": ["none", "self", "series"], "default": "none" },
+        "emphasisScale": { "type": "boolean", "default": true },
+        "stillShowZeroSum": { "type": "boolean", "default": true },
+        "showEmptyCircle": { "type": "boolean", "default": true },
+        "clockwise": { "type": "boolean", "default": true },
+        "avoidLabelOverlap": { "type": "boolean", "default": true },
+        "labelColor": { "type": "string" },
+        "labelTextShadow": { "type": "boolean", "default": false },
+        "labelTextStroke": { "type": "boolean", "default": false },
+        "funnelOrient": { "enum": ["vertical", "horizontal"], "default": "vertical" },
+        "funnelAlign": { "enum": ["center", "left", "right"], "default": "center" },
+        "funnelGap": { "type": "integer", "minimum": 0, "maximum": 20, "default": 0 },
+        "funnelMinSize": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "funnelMaxSize": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "funnelLabelPosition": { "enum": ["top", "bottom", "center", "left", "right", "inside"], "default": "inside" },
+        "legend": {
+          "type": "object",
+          "properties": {
+            "calcs": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/reducer" } },
+            "sortBy": { "type": "string" },
+            "sortDesc": { "type": "boolean" },
+            "showLegend": { "type": "boolean", "default": true },
+            "displayMode": { "enum": ["list", "table"], "default": "list" },
+            "placement": { "enum": ["bottom", "right"], "default": "bottom" },
+            "width": { "type": ["number", "string"] },
+            "overflow": { "enum": ["ellipsis", "wrap"] },
+            "limit": { "type": "number" },
+            "values": { "type": "array", "items": { "enum": ["percent", "value"] } }
+          },
+          "additionalProperties": false
+        },
+        "reduceOptions": {
+          "type": "object",
+          "properties": {
+            "values": { "enum": [false, true], "default": false },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 5000 },
+            "calcs": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/reducer" }, "default": ["sum"] },
+            "fields": { "type": "string", "default": "" }
+          },
+          "additionalProperties": false
+        },
+        "animation": {
+          "type": "object",
+          "properties": { "enabled": { "type": "boolean", "default": false } },
+          "additionalProperties": false
+        },
+        "tooltip": {
+          "type": "object",
+          "properties": {
+            "mode": { "enum": ["single", "multi", "none"], "default": "single" },
+            "hideZeros": { "type": "boolean", "default": false },
+            "maxWidth": { "type": "integer" },
+            "maxHeight": { "type": "integer" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "fieldConfig": {
+      "type": "object",
+      "properties": {
+        "defaults": { "$ref": "#/$defs/fieldOptions" },
+        "overrides": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/override" } }
+      }
+    }
+  },
+  "$defs": {
+    "fieldOptions": {
+      "type": "object",
+      "properties": {
+        "custom": {
+          "type": "object",
+          "properties": {
+            "hideFrom": {
+              "type": "object",
+              "properties": {
+                "tooltip": { "type": "boolean" },
+                "viz": { "type": "boolean" },
+                "legend": { "type": "boolean" }
+              },
+              "required": ["tooltip", "viz", "legend"],
+              "additionalProperties": false,
+              "default": { "tooltip": false, "viz": false, "legend": false }
+            }
+          },
+          "additionalProperties": false
+        },
+        "varMappings": { "type": "object", "additionalProperties": { "type": "string" } },
+        "unit": { "type": "string" },
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] },
+        "fieldMinMax": { "type": "boolean" },
+        "decimals": { "type": ["integer", "null"], "minimum": 0, "maximum": 15 },
+        "displayName": { "type": "string" },
+        "color": { "$ref": "grafana-common.json#/$defs/color", "default": { "mode": "palette-classic" } },
+        "noValue": { "type": "string" },
+        "links": { "type": "array", "items": { "type": "object" } },
+        "mappings": { "$ref": "grafana-common.json#/$defs/mappings", "default": [] },
+        "thresholds": {
+          "$ref": "grafana-common.json#/$defs/thresholds",
+          "default": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 80, "color": "red" }
+            ]
+          }
+        },
+        "filterable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -187,7 +187,14 @@ function steps(jobLines: string[]): string[][] {
 // uploaded stays empty for good. release-please.yml publishes each release
 // itself, as the last step of the job that uploads the files.
 describe('release-please.yml publishes a release only after its files', () => {
-	const attach = jobs('.github/workflows/release-please.yml').find((job) => job.name === 'attach');
+	const releaseJobs = jobs('.github/workflows/release-please.yml');
+
+	test('renderer publication runs after successful attachment even when the plugin build was skipped', () => {
+		const renderer = releaseJobs.find((job) => job.name === 'publish-viz-renderer');
+		assert.ok(renderer?.lines.includes("    if: ${{ !cancelled() && needs.attach.result == 'success' && needs.release-please.outputs.renderer-tag != '' }}"));
+	});
+
+	const attach = releaseJobs.find((job) => job.name === 'attach');
 	const attachSteps = steps(attach?.lines ?? []).map((step) => step.join('\n'));
 	const upload = attachSteps.findIndex((text) => /uses: softprops\/action-gh-release@/.test(text));
 	const publish = attachSteps.findIndex((text) => /gh release edit "\$TAG" --draft=false/.test(text));

@@ -479,6 +479,41 @@ describe('heatmapChartModule.buildOption series composition', () => {
     expect(series.map((entry) => entry.id)).toEqual([ANNOTATION_SERIES_ID, ANNOTATION_MARKER_SERIES_ID]);
   });
 
+  // The first two points are 20 px of a 300 px grid from each other: 26.7 px of the 400 px chart.
+  it('joins the markers by the grid width when the chart gives it, else by the chart width', () => {
+    const start = timeRange.from.valueOf();
+    const gap = (20 / 300) * (timeRange.to.valueOf() - start);
+    const time = { name: 'time', type: FieldType.time, values: [start, start + gap] };
+    const hidden = toDataFrame({ meta: { type: DataFrameType.HeatmapRows }, fields: [time] });
+    const markers = (frame: DataFrame, clustering: number, gridWidth?: number) => {
+      const base = makeContext([frame]);
+      const ctx = {
+        ...base,
+        options: { ...base.options, annotations: { clustering } },
+        annotations: [toDataFrame({ fields: [time] })],
+      };
+      const series = seriesOf(buildHeatmapOption(ctx, { isGrafanaLegend: true, plotWidth: 400, gridWidth }));
+      return series.find((entry) => entry.id === ANNOTATION_MARKER_SERIES_ID);
+    };
+    // The plot with cells, then the empty plot.
+    for (const frame of [heatmapFrame(), hidden]) {
+      expect(markers(frame, 24)).toMatchObject({ data: { length: 2 } });
+      expect(markers(frame, 24, 300)).toMatchObject({ data: { length: 1 } });
+      expect(markers(frame, -1, 300)).toMatchObject({ data: { length: 2 } });
+    }
+  });
+
+  it('builds the option again on a resize only with annotation clustering on', () => {
+    const rebuild = heatmapChartModule.rebuildOnResize as (ctx: ChartContext) => boolean;
+    const ctx = (clustering: number) => ({
+      ...makeContext([heatmapFrame()]),
+      options: { annotations: { clustering } } as PanelOptions,
+      annotations,
+    });
+    expect(rebuild(ctx(24))).toBe(true);
+    expect(rebuild(ctx(-1))).toBe(false);
+  });
+
   it('draws no annotations on a value x axis', () => {
     const numericX = { ...makeContext([numericXHeatmapFrame()]), annotations };
     expect(seriesOf(buildHeatmapOption(numericX, { isGrafanaLegend: true }))).toHaveLength(1);

@@ -65,7 +65,7 @@ option paths and defaults are core's.
   the space between two cells. This panel keeps the tooltip of the nearest sample there, so the tooltip
   does not flicker when the pointer moves. A time more than half of a column from each sample shows no
   tooltip, as core.
-- The state timeline differences also apply: hover, data outside the time range and density. See
+- The state timeline differences also apply: hover and density. See
   [its parity doc](../state-timeline/parity.md#differences-from-core).
 
 [canvas]: ../../lib/components/status-history.canvas.test.tsx

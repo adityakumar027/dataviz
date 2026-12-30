@@ -182,7 +182,7 @@ export function buildCategoryAnnotationSeries(
 }
 
 /** The index of the category nearest to `time`: -1 before the first category, `length` after the last. */
-function nearestCategoryIndex(time: number, categoryTimes: number[]): number {
+export function nearestCategoryIndex(time: number, categoryTimes: number[]): number {
   const last = categoryTimes.length - 1;
   if (time < categoryTimes[0]) {
     return -1;

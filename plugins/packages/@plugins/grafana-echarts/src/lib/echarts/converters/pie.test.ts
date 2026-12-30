@@ -10,6 +10,7 @@ import {
 } from '@grafana/data';
 import { SortOrder } from '@grafana/schema';
 import { formatPieShare, resolvePieSlices } from 'lib/echarts/converters/pie';
+import { applyGrafanaFieldDefaults } from 'test/panel';
 
 const theme = createTheme();
 const emptyConfig: FieldConfigSource = { defaults: {}, overrides: [] };
@@ -494,5 +495,42 @@ describe('formatPieShare', () => {
     expect(formatPieShare(undefined, 100)).toBe('0%');
     expect(formatPieShare(10, 0)).toBe('0%');
     expect(formatPieShare(10, -5)).toBe('0%');
+  });
+});
+
+describe('resolvePieSlices colors of equal values', () => {
+  // Field overrides give the field its caching display processor, as in a panel.
+  const slices = (config: object, fieldConfig: FieldConfigSource = emptyConfig) =>
+    resolvePieSlices(
+      applyGrafanaFieldDefaults([
+        toDataFrame({
+          fields: [
+            { name: 'name', type: FieldType.string, values: ['one', 'two', 'three', 'four'] },
+            { name: 'value', type: FieldType.number, values: [20, 20, 20, 40], config },
+          ],
+        }),
+      ]),
+      theme,
+      fieldConfig,
+      allValues(),
+      noopReplace
+    ).map((slice) => slice.color);
+
+  const classic = { color: { mode: 'palette-classic' } };
+  const paletteColor = (index: number) => theme.visualization.getColorByName(theme.visualization.palette[index]);
+
+  it('gives each row its own classic palette color', () => {
+    expect(slices(classic)).toEqual([0, 1, 2, 3].map(paletteColor));
+  });
+
+  it('keeps a color override by slice name', () => {
+    const red = theme.visualization.getColorByName('red');
+    expect(slices(classic, colorConfig('two', 'red'))[1]).toBe(red);
+  });
+
+  it('keeps the color of a value mapping', () => {
+    const mappings = [{ type: 'value', options: { '20': { color: 'purple' } } }];
+    const purple = theme.visualization.getColorByName('purple');
+    expect(slices({ ...classic, mappings }).slice(0, 3)).toEqual([purple, purple, purple]);
   });
 });

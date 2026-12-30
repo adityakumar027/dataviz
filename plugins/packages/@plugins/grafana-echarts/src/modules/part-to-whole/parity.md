@@ -147,7 +147,7 @@ are unchanged.
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this module. See [echarts.ts](../../lib/echarts/echarts.ts) for the
+used by this module. See [part-to-whole.ts](../../lib/echarts/families/part-to-whole.ts) for the
 registered runtime surface.
 
 | ECharts API                                                                                              | Status          | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |

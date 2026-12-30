@@ -47,6 +47,34 @@ describe('the point in Ask in chat', () => {
     ]);
   });
 
+  it('sends the X value of a scatter point, which the tooltip shows in a row and not in the header', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'duration', type: FieldType.number, values: [10] },
+        { name: 'size', type: FieldType.number, values: [30] },
+      ],
+    });
+    const source = { field: frame.fields[1], rowIndex: 0 };
+    const onMessage = jest.fn();
+    askInChat([frame], onMessage).resolve(
+      {
+        header: {
+          label: 'size',
+          value: '',
+          color: '#73BF69',
+          coordinate: { type: 'number', value: 10, text: '10.0 ms' },
+        },
+        rows: [
+          { label: 'duration', value: '10.0 ms' },
+          { label: 'size', value: '30', source },
+        ],
+        source,
+      },
+      source
+    )?.();
+    expect(onMessage.mock.calls[0][0].point).toEqual({ x: '10.0 ms', y: '30', xType: 'number', xRaw: 10, yRaw: 30 });
+  });
+
   it('sends the start and the end of a timeline segment on one line', () => {
     const frame = toDataFrame({ fields: [{ name: 'State', type: FieldType.string, values: ['OK'] }] });
     const source = { field: frame.fields[0], rowIndex: 0 };

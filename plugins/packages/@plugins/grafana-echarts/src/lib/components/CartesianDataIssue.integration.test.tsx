@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import React, { type ReactElement } from 'react';
 import { getComponent } from 'test/panel';
 import { type PanelOptions } from 'types';
+import { loadCartesian } from 'lib/echarts/families/loadCartesian';
 import { makeLazyPanel } from './LazyPanel';
 
 // The real cartesian chart module gives the data issue. The Grafana error view shows the message (#923).
@@ -47,7 +48,7 @@ const cases: Array<[string, DataFrame, string]> = [
 
 describe('cartesian data issues', () => {
   it.each(cases)('shows the fix step for %s', async (_name, frame, message) => {
-    const LazyPanel = makeLazyPanel('cartesian');
+    const LazyPanel = makeLazyPanel('cartesian', loadCartesian);
     const { container } = render(<LazyPanel {...panelProps([frame])} />);
 
     expect(await screen.findByText(message)).toBeInTheDocument();

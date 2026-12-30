@@ -1,5 +1,47 @@
-import { type LinesSeriesOption } from 'echarts';
+import { type LinesSeriesOption, type ScatterSeriesOption } from 'echarts';
 import { type GeoRoute, type RoutePoint } from 'lib/grafana/geo/route';
+import { buildTextLabel } from './label';
+import { projectLonLat, unprojectLonLat } from './projection';
+
+/**
+ * The point at half of the length of the line on the projected map, as OpenLayers `LineString.getFlatMidpoint`.
+ * OpenLayers draws the text of a line style at this point.
+ * https://openlayers.org/en/latest/apidoc/module-ol_geom_LineString-LineString.html#getFlatMidpoint
+ */
+function getMidpoint(points: RoutePoint[]): number[] {
+  const xy = points.map((p) => projectLonLat(p.lonLat));
+  const lengths = xy.slice(1).map((b, i) => Math.hypot(b[0] - xy[i][0], b[1] - xy[i][1]));
+  let rest = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  let i = 0;
+  while (i < lengths.length - 1 && rest > lengths[i]) {
+    rest -= lengths[i++];
+  }
+  const t = lengths[i] ? rest / lengths[i] : 0;
+  return unprojectLonLat([xy[i][0] + (xy[i + 1][0] - xy[i][0]) * t, xy[i][1] + (xy[i + 1][1] - xy[i][1]) * t]);
+}
+
+/**
+ * The fixed text of a route, as the OpenLayers `Text` of core `routeStyle`: at the midpoint of the line, in the
+ * fixed color. A route with no text or no line gives no series.
+ * https://echarts.apache.org/en/option.html#series-scatter.label
+ */
+export function buildRouteTextSeries(route: GeoRoute, z: number): ScatterSeriesOption[] {
+  const { text, points } = route;
+  if (!text || points.length < 2) {
+    return [];
+  }
+  return [
+    {
+      type: 'scatter',
+      coordinateSystem: 'geo',
+      silent: true,
+      z,
+      symbolSize: 0,
+      label: { ...buildTextLabel(text.style), color: text.color },
+      data: [{ name: text.label, value: getMidpoint(points) }],
+    },
+  ];
+}
 
 // A color or a gradient: a line data item takes no color callback.
 type LineColor = Exclude<NonNullable<NonNullable<LinesSeriesOption['lineStyle']>['color']>, Function>;

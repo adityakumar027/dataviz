@@ -221,6 +221,8 @@ describe('webpack configuration', () => {
 
     expect(test(echartsModule, usedBy(GEO_BASEMAP_CHUNK))).toBe(false);
     expect(test(echartsModule, usedBy(GEO_BASEMAP_CHUNK, undefined))).toBe(true);
+    expect(test(echartsModule, usedBy('family-heatmap', 'family-geo'))).toBe(false);
+    expect(test(echartsModule, usedBy('family-cartesian', undefined))).toBe(true);
     expect(test(echartsModule, usedBy(undefined))).toBe(true);
     expect(test(ownModule, usedBy(undefined))).toBe(false);
     // The chunk name of the basemap import must be the name that the test skips.

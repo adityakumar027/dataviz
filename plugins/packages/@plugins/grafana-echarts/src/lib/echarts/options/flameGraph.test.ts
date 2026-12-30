@@ -24,6 +24,8 @@ const profile: HierarchyData = {
   roots: [node('total', 100, [node('render', 60, [node('draw', 40)]), node('io', 30), node('idle', 0)])],
 };
 
+const rootAtBottom = { options: { flameGraphDirection: 'rootAtBottom' } as PanelOptions };
+
 interface DrawnRect {
   shape: { x: number; y: number; width: number };
   style: { fill: string; opacity: number };
@@ -45,11 +47,12 @@ function draw(
   const series = getFlameGraphSeries({ roots }, ctx, { width: 1000, viewRoot, ...plot });
   return (series.data as HierarchyTreeItem[]).map(({ id, name }, dataIndex) => {
     const element = series.renderItem?.({ dataIndex } as never, {} as never) as unknown as DrawnRect & {
-      children?: [DrawnRect, { style: { text: string; fill: string } }];
+      children?: [DrawnRect, { style: { text: string; fill: string; x: number; align?: string } }];
     };
     const [{ shape, style }, label] = element.children ?? [element];
     const box = [shape.x, shape.y, shape.width].map((px) => Number(px.toFixed(3)));
-    return { id, name, box, ...style, text: label?.style.text, textFill: label?.style.fill };
+    const { text, fill: textFill, x: textX, align } = label?.style ?? {};
+    return { id, name, box, ...style, text, textFill, textX, align };
   });
 }
 
@@ -107,6 +110,19 @@ describe('flame graph layout', () => {
   it('draws only the rows of the window of the chart that the plot shows, at their place in the window', () => {
     const tops = boxes({ roots: [chain(100)] }, {}, undefined, { top: 50 * 22 + 11, height: 220 }).map(([, , y]) => y);
     expect(tops).toEqual(Array.from({ length: 11 }, (_, row) => row * 22 - 11));
+  });
+
+  it.each([
+    ['a plot of 260 px', 260, [239, 217, 195, 217]],
+    ['a plot with no height, as high as its levels', undefined, [45, 23, 1, 23]],
+  ])('stacks the levels up from the lower edge of %s, with the root at the bottom', (_, height, tops) => {
+    expect(boxes(profile, rootAtBottom, undefined, { height }).map(([, , y]) => y)).toEqual(tops);
+  });
+
+  it('draws the same rows of a window from its lower edge up, with the root at the bottom', () => {
+    const plot = { top: 50 * 22 + 11, height: 220 };
+    const tops = boxes({ roots: [chain(100)] }, rootAtBottom, undefined, plot).map(([, , y]) => y);
+    expect(tops).toEqual(Array.from({ length: 11 }, (_, row) => 210 - row * 22));
   });
 });
 
@@ -189,6 +205,47 @@ describe('flame graph labels and colors', () => {
     expect(texts(profile, ['percent', 'name', 'value'])[1]).toBe('render 60 60%');
     expect(texts(profile, [])).toEqual([undefined, undefined, undefined, undefined]);
     expect(texts({ roots: [node('a', 959), node('b', 21), node('c', 20)] })).toEqual(['a', 'b', undefined]);
+  });
+
+  it.each([
+    ['github.com/grafana/mimir/pkg/storegateway.(*BucketStore).Series', 'storegateway.(*BucketStore).Series'],
+    ['encoding/json.(*structEncoder).(encoding/json.encode)-fm', 'json.(*structEncoder).(encoding/json.encode)-fm'],
+    ['java/util/concurrent/ThreadPoolExecutor$Worker.run', 'ThreadPoolExecutor$Worker.run'],
+    ['(*conn).serve', '(*conn).serve'],
+    ['var/log/', 'log/'],
+  ])('writes %s as %s with the Symbol label Name, and keeps the name of the frame', (symbol, label) => {
+    const [frame] = draw({ roots: [node(symbol, 1)] }, { options: { flameGraphSymbolLabel: 'name' } as PanelOptions });
+    expect([frame.name, frame.text]).toEqual([symbol, label]);
+  });
+
+  const labelAlignedRight = (width: number, name: string, displayLabels?: PanelOptions['displayLabels']) => {
+    const options = { flameGraphTextAlign: 'right', displayLabels } as PanelOptions;
+    const roots = [node(name, width), node('rest', 1000 - width)];
+    const [{ text, textX, align = 'left' }] = draw({ roots }, { options, formatValue: () => ({ text: '1.23 GiB' }) });
+    return [text, align, textX];
+  };
+
+  it.each([
+    [21, 'runtime.mcall', 'll'],
+    [60, 'runtime.mcall', 'me.mcall'],
+    [81, 'runtime.mcall', 'untime.mcall'],
+    [70, 'net/http.serve\nconn', 'serve conn'],
+  ])('writes in a frame of %i px the longest end of %j that fits, with the Text align Right', (width, name, end) => {
+    expect(labelAlignedRight(width, name)).toEqual([end, 'right', width - 4.5]);
+  });
+
+  it('does not cut an emoji in two with the Text align Right', () => {
+    const monospace = createTheme({ typography: { fontFamily: 'monospace' } });
+    const options = { flameGraphTextAlign: 'right' } as PanelOptions;
+    const [{ text }] = draw({ roots: [node('🔥🔥🔥🔥', 50), node('rest', 950)] }, { options, theme: monospace });
+    expect(text).toBe('🔥');
+  });
+
+  it('writes a name that fits from the left with the Text align Right, and only then its value', () => {
+    expect(labelAlignedRight(82, 'runtime.mcall')).toEqual(['runtime.mcall', 'left', 4.5]);
+    expect(labelAlignedRight(82, 'runtime.mcall', ['name', 'value'])).toEqual(['runtime.mcall 1.23 GiB', 'left', 4.5]);
+    expect(labelAlignedRight(81, 'runtime.mcall', ['name', 'value'])).toEqual(['untime.mcall', 'right', 76.5]);
+    expect(labelAlignedRight(21, 'runtime.mcall', ['value'])).toEqual(['1.23 GiB', 'left', 4.5]);
   });
 
   it('gives the functions of one package one color, and one color to the frames up to 10 px', () => {

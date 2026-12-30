@@ -1,13 +1,6 @@
-import { cartesianTimeSeriesTypes, multiValueSeriesTypes } from 'editor/cartesian';
-import { heatmapSeriesTypes, hierarchySeriesTypes } from 'editor/constants';
-import { gaugeSeriesTypes } from 'editor/gauge';
-import { partToWholeSeriesTypes } from 'editor/pie';
-import { multivariateSeriesTypes } from 'editor/radar';
-import { geoSeriesTypes } from 'editor/geo';
-import { statSeriesTypes } from 'editor/stat';
-import { streamSeriesTypes } from 'editor/stream';
-import { timelineSeriesTypes } from 'editor/timeline';
 import { type SeriesType } from 'editor/types';
+import { partToWholeSeriesTypes } from 'editor/pie';
+import { geoSeriesTypes } from 'editor/geo';
 import {
   isCartesianSingleValueSeriesType,
   isGaugeSeriesType,
@@ -32,25 +25,8 @@ import { streamChartModule } from './stream';
 import { timelineChartModule } from './timeline';
 import { type ChartModule } from './types';
 
-import { relationsSeriesTypes } from 'editor/relations/constants';
+export { supportedChartSeriesTypes } from './seriesByFamily';
 const partToWholeModule = partToWholeChartModule;
-
-/** All series types with a registered chart module. */
-export const supportedChartSeriesTypes: SeriesType[] = [
-  ...cartesianTimeSeriesTypes,
-  ...multiValueSeriesTypes,
-  'histogram',
-  ...heatmapSeriesTypes,
-  ...multivariateSeriesTypes,
-  ...partToWholeSeriesTypes,
-  ...gaugeSeriesTypes,
-  ...hierarchySeriesTypes,
-  ...relationsSeriesTypes,
-  ...streamSeriesTypes,
-  ...timelineSeriesTypes,
-  ...geoSeriesTypes,
-  ...statSeriesTypes,
-];
 
 /**
  * Resolve the chart module for a concrete series type.

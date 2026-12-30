@@ -192,6 +192,8 @@ here rather than papered over by removing the control:
   rows. A hover of the bubble variant draws no line on the panel itself. Shared tooltip
   also shows only the line, because the All tooltip is withdrawn. A touch publishes no
   time. Dashboard: `provisioning/dashboards/cursor-sync.json`.
+- **Data outside the time range.** The panel shows the message and the "Zoom to data" button of Time series. See
+  "Notes / gaps" in [timeseries.md](../cartesian/parity/timeseries.md). A `null` is `0` here, so it counts as data.
 - **No drag-to-zoom.** `BrushComponent` covers cartesian `grid` axes, and this
   family renders on a `singleAxis` with no grid for the brush to attach to, so the
   cursor is suppressed (`disableTimeBrush`) rather than shipped dead.
@@ -233,7 +235,7 @@ STREAM_MAX_LAYERS]` (2â€“20, in `src/lib/echarts/charts/suggestionLimits.ts`) â€
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this module. See [echarts.ts](../../lib/echarts/echarts.ts) for the
+used by this module. See [stream.ts](../../lib/echarts/families/stream.ts) for the
 registered runtime surface.
 
 | ECharts API                                                                    | Status          | Notes                                                                                                                                                                                                                             |

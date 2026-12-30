@@ -1,8 +1,8 @@
-import { type LabelText } from 'lib/echarts/relations/edgeLabels/geometry';
+import type { LabelText } from './geometry';
 
 /** Show the hidden edge values that belong to `focus`, the hovered or pinned mark of the chart. */
-export function revealEdgeLabelsFor(zr: object, focus: FocusedMark | null): void {
-  const state = charts.get(zr);
+export function revealEdgeLabelsFor(zr: object & Chart, focus: FocusedMark | null): void {
+  const state = zr[chartState];
   if (state == null) {
     return;
   }
@@ -14,8 +14,8 @@ export function revealEdgeLabelsFor(zr: object, focus: FocusedMark | null): void
  * Show the hidden edge values of the mark of a hovered legend row. These replace the values of the chart focus until
  * the legend hover ends with `null`. Then the values of a pinned mark come back without a new cursor event.
  */
-export function revealEdgeLabelsForLegend(zr: object, focus: FocusedMark | null): void {
-  const state = charts.get(zr);
+export function revealEdgeLabelsForLegend(zr: object & Chart, focus: FocusedMark | null): void {
+  const state = zr[chartState];
   if (state == null) {
     return;
   }
@@ -57,8 +57,9 @@ interface ChartState {
   legendFor: string | null;
 }
 
-/** Per chart, keyed by its ZRender instance. */
-const charts = new WeakMap<object, ChartState>();
+/** Store the state on the ZRender instance under a shared key so another bundle can read it. */
+const chartState = /*#__PURE__*/ Symbol.for('@grafana/echarts-initializer/edge-labels/v1');
+type Chart = { [chartState]?: ChartState };
 
 export const markKey = (seriesIndex: number, dataType: 'node' | 'edge', dataIndex: number) =>
   `${seriesIndex}:${dataType}:${dataIndex}`;
@@ -68,15 +69,15 @@ export const markKey = (seriesIndex: number, dataType: 'node' | 'edge', dataInde
  * Each render resets `ignore` through `setLabelStyle`.
  * Without this step, a data refresh hides a pinned value because the pinned node sends no new cursor event.
  */
-export function setRevealIndex(zr: object, revealed: RevealIndex): void {
-  const previous = charts.get(zr);
+export function setRevealIndex(zr: object & Chart, revealed: RevealIndex): void {
+  const previous = zr[chartState];
   const state: ChartState = {
     revealed,
     shown: [],
     shownFor: previous?.shownFor ?? null,
     legendFor: previous?.legendFor ?? null,
   };
-  charts.set(zr, state);
+  zr[chartState] = state;
   applyReveal(state);
 }
 

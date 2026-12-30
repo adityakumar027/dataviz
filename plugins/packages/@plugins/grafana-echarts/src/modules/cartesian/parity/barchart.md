@@ -37,7 +37,7 @@ The rendered tests of each option are in
 | Color by field                         | `colorByField`: each bar takes the display color of that field in the same row                                                  | Supported    |
 | Tooltip: mode                          | `tooltip.mode`; All uses the `axis` trigger on the category axis too                                                            | Supported    |
 | Legend                                 | Grafana legend via `addLegendOptions`                                                                                           | Supported    |
-| —                                      | Annotations on the time x-axis (core Bar chart has none)                                                                        | ECharts-only |
+| —                                      | Annotations and exemplars on the time x-axis (core Bar chart has none), see [timeseries.md](./timeseries.md)                    | ECharts-only |
 | Animation                              | `animation.enabled` (Advanced, **off by default** for every family)                                                             | Supported    |
 | Text size: value                       | `text.valueSize`; unset fits the label in 65% of the bar thickness, 8 px to 14 px                                               | Supported    |
 | —                                      | `editorMode` radio (Default / Advanced editor tiers)                                                                            | ECharts-only |
@@ -57,6 +57,17 @@ The rendered tests of each option are in
 | Axis: label, width, grid, color, border | `addAxisConfig`: axis `name`, label `width`, `splitLine`, series color, `axisLine`    | Supported     |
 | Axis: scale, centered zero, soft limits | log axis, symlog positions on a value axis, symmetric range, `min`/`max` functions    | Supported     |
 | Hide in area                            | `custom.hideFrom`: `viz`, `legend` and `tooltip` each hide the series from that area  | Supported     |
+
+## Presets
+
+Data with a string field and no time field gets the core Bar chart preset Palette classic, and with two or more number
+fields also Palette classic stacked ([presets.ts](../presets.ts)). Data with a time field gets the
+[Time series presets](./timeseries.md#presets). The differences from core are:
+
+- Fixed purple hue and Viridis hue are left out: they set a gradient, and a bar series draws none.
+- `barRadius` is 2 px. Core sets 0.05 of the bar width.
+- The presets do not set the bar width, because `barWidth` is a percent of the category and not of the slot in the group.
+- The presets do not set the X axis field. Core sets a field named `time`.
 
 ## Standard (field-config) options
 
@@ -86,6 +97,24 @@ Right fields of its unit, because a stack is on one axis.
 
 The status stays Partial because of the three accepted differences. The Auto rule is deliberate: this panel is
 also the Time series panel, and a second unit on the right keeps the tick labels of the two units apart.
+
+## Change of the panel type
+
+From core Bar chart, the panel change handler ([panelChange.ts](../panelChange.ts)) keeps the options, the field
+settings and the overrides. Test: [panelChange.test.ts](../panelChange.test.ts). These options are different:
+
+- `showValue` goes to `showValues`.
+- `xTickLabelRotation` goes to `xTickRotate` with the opposite sign: core turns a positive angle clockwise, and
+  ECharts turns it counterclockwise. With the orientation Horizontal, `xTickRotate` is 0: core rotates the labels of the
+  value axis, and this panel rotates the category names. The names then have no max length, because this panel cuts
+  only rotated labels. With the orientation Auto, the handler does not know the direction of the bars, so it keeps the
+  angle. In a panel taller than wide, the category names are then rotated.
+- With a time field on the x-axis, core draws the bars of the series side by side. This panel draws them on top of each
+  other, as core Time series.
+- `barWidth` and `barRadius` are not copied, because the units are different (see "Panel options").
+
+To core Bar chart, no panel option and no custom field setting goes to core: Grafana clears them, and the handler of
+core Bar chart reads only the old Graph panel. The standard field options stay.
 
 ## Notes / gaps
 
@@ -139,7 +168,7 @@ also the Time series panel, and a second unit on the right keeps the tick labels
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this render path. See [echarts.ts](../../../lib/echarts/echarts.ts) for
+used by this render path. See [cartesian.ts](../../../lib/echarts/families/cartesian.ts) for
 the registered runtime surface.
 
 | ECharts API                                                                                    | Status          | Notes                                                                                                                                                                                                |

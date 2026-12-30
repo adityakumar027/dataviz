@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "rootDir": "./src/lib/echarts/extensions",
+    "outDir": "./dist-renderer-npm/echarts",
+    "declaration": true,
+    "noEmit": false,
+    "sourceMap": false
+  },
+  // Node ESM needs explicit paths in the published JavaScript and declarations.
+  "tsc-alias": {
+    "resolveFullPaths": true,
+    "resolveFullExtension": ".js"
+  },
+  "include": ["src/lib/echarts/extensions/*.ts"],
+  "exclude": ["**/*.test.ts"]
+}

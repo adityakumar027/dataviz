@@ -31,7 +31,11 @@ export const cartesianSuggestionsSupplier: VisualizationSuggestionsSupplier<Pane
   const cardOptions = previewCardOptions({ maxRows: PREVIEW_MAX_ROWS });
   const card = (
     suggestion: VisualizationSuggestion<PanelOptions, EChartsGraphFieldConfig>
-  ): VisualizationSuggestion<PanelOptions, EChartsGraphFieldConfig> => ({ cardOptions, ...suggestion });
+  ): VisualizationSuggestion<PanelOptions, EChartsGraphFieldConfig> => ({
+    cardOptions,
+    ...suggestion,
+    options: { ...suggestion.options, suggestedOptions: suggestion.options },
+  });
 
   // Multi-value first: the field names are a strong, unambiguous signal, and the
   // frame draws as one series rather than as a line per column.

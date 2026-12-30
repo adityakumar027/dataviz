@@ -31,12 +31,10 @@ export function addCartesianTimeZoneOption(builder: PanelOptionsEditorBuilder<Pa
 /**
  * Register the core annotation options. Rendered by `readAnnotationDisplay`. `showIfChart` is false for a
  * chart that draws no annotations: by default boxplot and histogram, which have no time axis.
- * `clustering` is false for a chart that does not join its markers (heatmap).
  */
 export function addCartesianAnnotationOptions(
   builder: PanelOptionsEditorBuilder<PanelOptions>,
-  showIfChart: typeof showIfAnnotationOption = showIfAnnotationOption,
-  clustering = true
+  showIfChart: typeof showIfAnnotationOption = showIfAnnotationOption
 ) {
   const showIfFrames: typeof showIfAnnotationOption = (options, data, annotations, context) =>
     showIfChart(options, data, annotations, context) && annotationFrames(annotations).length > 0;
@@ -51,17 +49,15 @@ export function addCartesianAnnotationOptions(
       annotationFrames(annotations).filter((frame) => frame.length > 0).length > 1,
   });
 
-  if (clustering) {
-    builder.addCustomEditor({
-      id: 'clusteringSwitchEditor',
-      path: 'annotations.clustering',
-      category,
-      name: 'Enable annotation clustering',
-      description: 'Combines high density point annotations into region annotations',
-      editor: AnnotationClusteringSwitchEditor,
-      showIf: showIfFrames,
-    });
-  }
+  builder.addCustomEditor({
+    id: 'clusteringSwitchEditor',
+    path: 'annotations.clustering',
+    category,
+    name: 'Enable annotation clustering',
+    description: 'Combines high density point annotations into region annotations',
+    editor: AnnotationClusteringSwitchEditor,
+    showIf: showIfFrames,
+  });
 
   builder.addCustomEditor({
     id: 'canvasSwitchEditor',

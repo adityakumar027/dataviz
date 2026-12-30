@@ -14,15 +14,41 @@ fed by
 
 The panel-level Series type option selects it. When the frames have the OHLC shape,
 the option offers only candlestick and boxplot (`framesLookMultiValue`). The per-field
-`seriesType` override does not offer it. The candlestick-specific editor options of
-core (mode, candle style, colors, field pickers) have no equivalent.
+`seriesType` override does not offer it. The mode, candle style and color options of
+core have no equivalent.
 
-## Design difference
+## Field mapping
 
-Core Candlestick is built on the Time series visualization and applies OHLC
-semantics by field-name convention (open/high/low/close/volume) with a manual
-field-mapping fallback. This module infers the OHLC mapping in the converter and
-exposes no per-field mapping or candlestick-specific styling in the editor.
+The Candlestick options have a field picker for open, high, low, close and volume, with the
+paths of core (`fields.open` and so on). The pickers show when the Series type option is
+candlestick, and not for Auto. `findCandlestickFields` and `fillCandlestickFields` in the
+converter find the fields as core
+[`prepareCandlestickFields`](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/fields.ts):
+
+1. The selected field, by display name or field name.
+2. A default name, in upper or lower case: `open`/`o`, `high`/`h`/`max`, `low`/`l`/`min`,
+   `close`/`c`.
+3. With no open and no close, the first number field is open. With only open, close is the
+   next open. With only close, open is the previous close. With no high or no low, the open
+   field is used.
+
+The rows are sorted by time first, as in core, so the next open and the previous close are
+correct for data with the newest row first.
+
+If a selected field is not in the data and no default name matches, step 3 does not fill that
+value, as in core. The panel then shows a data issue that names the value. Open has one
+exception, also as in core: if there is no close, the first number field is open, and the panel
+draws. For example, with `fields.open: "gone"` and only a `volume` field, the candles use
+`volume`.
+
+Differences from core:
+
+- `high` is used before `h` and `max`, also when `max` is an earlier field. Core uses the
+  first field that has one of the names. The same applies to the other values.
+- Auto selects candlestick only for the full names `open`, `high`, `low` and `close`. For
+  other names, set the Series type option to candlestick.
+- The panel saves the volume field and does not draw it
+  ([#491](https://github.com/grafana/dataviz/issues/491)).
 
 ## Several queries
 
@@ -33,6 +59,8 @@ name, the field of the first frame is used. The panel draws one candle series.
 
 - A joined row without an OHLC value is not drawn, because the category axis has one slot
   for each row.
+- The message "Data outside time range" and its button use only the times of the candles. The values of another
+  query do not count, as in core.
 - Automatic selection of the series type reads only the first query. If the OHLC fields
   are in different queries, set the Series type option to candlestick.
 
@@ -44,7 +72,8 @@ name, the field of the first frame is used. The panel draws one candle series.
 | Candle style (Candles / OHLC bars)        | none                                                               | Not supported |
 | Color strategy (since open / prior close) | none                                                               | Not supported |
 | Up color / down color                     | none                                                               | Not supported |
-| Open/High/Low/Close/Volume field pickers  | none (mapping inferred in converter)                               | Not supported |
+| Open/High/Low/Close field pickers         | `fields.open`, `fields.high`, `fields.low`, `fields.close`         | Supported     |
+| Volume field picker                       | `fields.volume` (saved, not drawn)                                 | Partial       |
 | Additional fields (ignore / include)      | none                                                               | Not supported |
 | Tooltip: mode                             | `tooltip.mode`                                                     | Supported     |
 | Legend                                    | Grafana legend via `addLegendOptions`                              | Supported     |
@@ -52,6 +81,7 @@ name, the field of the first frame is used. The panel draws one candle series.
 | Annotations: Hide lines and areas         | `options.annotations` lines and bands                              | Supported     |
 | Annotations: Enable multi-row annotations | `options.annotations.multiLane` hides the lines and bands, as core | Partial       |
 | Annotations: Enable annotation clustering | `options.annotations.clustering`, by the distance between candles  | Partial       |
+| Exemplars                                 | `data.annotations` frames named `exemplar`, at the nearest candle  | Partial       |
 | —                                         | `editorMode` radio (Default / Advanced tiers)                      | ECharts-only  |
 | —                                         | Advanced: `animation.enabled` (off by default)                     | Advanced      |
 
@@ -62,8 +92,7 @@ Color), matching core Candlestick which uses the timeseries graph field config.
 
 ## Notes / gaps
 
-- The defining Candlestick features (OHLC field mapping, candle mode/style,
-  up/down colors) are not exposed. The panel has no OHLC mapping options.
+- The candle mode and style, and the up and down colors, are not exposed.
 - Show points and Advanced **Downsampling** do not show for candlestick (they are
   line-only). `converters/multiValueCartesian.ts` never calls `getSeriesPerfOptions`.
   ECharts supports `large`/`largeThreshold` on candlestick, so wiring that converter
@@ -85,11 +114,16 @@ Color), matching core Candlestick which uses the timeseries graph field config.
   [integration](../../../lib/components/annotations.integration.test.tsx),
   [options integration](../../../lib/components/annotation-options.integration.test.tsx). Dashboard:
   `provisioning/dashboards/cartesian/cartesian-annotations.json`.
+- **Exemplars** use the markers and the tooltip of the time axis ([timeseries.md](./timeseries.md)), all in the
+  color of the first number field, as core. As an annotation, each marker is at the candle nearest to its time, and
+  an exemplar before the first candle or after the last candle does not draw. The tooltip shows the time of the
+  exemplar. Boxplot draws none. Tests:
+  [integration](../../../lib/components/cartesian-exemplars.integration.test.tsx).
 
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this render path. See [echarts.ts](../../../lib/echarts/echarts.ts) for
+used by this render path. See [cartesian.ts](../../../lib/echarts/families/cartesian.ts) for
 the registered runtime surface.
 
 | ECharts API                                                                                    | Status                                                         | Notes                                                                                                                                                                                                                                                                                                                                            |

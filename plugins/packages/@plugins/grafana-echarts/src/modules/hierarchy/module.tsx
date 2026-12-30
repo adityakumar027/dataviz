@@ -1,7 +1,17 @@
 import { PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
-import { HIERARCHY_LEAF_DEPTH_DEFAULT, hierarchySeriesTypeOptions, seriesTypePath } from 'editor/constants';
+import {
+  FLAME_GRAPH_DIRECTION_DEFAULT,
+  FLAME_GRAPH_SYMBOL_LABEL_DEFAULT,
+  FLAME_GRAPH_TEXT_ALIGN_DEFAULT,
+  flameGraphDirectionOptions,
+  flameGraphSymbolLabelOptions,
+  flameGraphTextAlignOptions,
+  HIERARCHY_LEAF_DEPTH_DEFAULT,
+  hierarchySeriesTypeOptions,
+  seriesTypePath,
+} from 'editor/constants';
 import {
   PIE_LABELS_DEFAULT,
   PIE_SORT_DEFAULT,
@@ -12,6 +22,7 @@ import {
 } from 'editor/pie';
 import { type EChartsFieldConfig, type PieLabel } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadHierarchy } from 'lib/echarts/families/loadHierarchy';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addStandardDataReduceOptions } from 'lib/grafana/editor/common/standardReducer';
@@ -30,7 +41,7 @@ initPluginTranslations(__PLUGIN_ID__);
 // model, reconstructed from a flame-graph nested-set frame or a flat categorical
 // frame (see echarts/converters/hierarchy.ts). The panel-level `seriesType`
 // picks the render variant.
-export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('hierarchy'))
+export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('hierarchy', loadHierarchy))
   .useFieldConfig({
     standardOptions: STANDARD_FIELD_OPTIONS,
     // Register `custom.hideFrom` so Grafana keeps the legend visibility override
@@ -79,6 +90,16 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       showIf: (options) => options.seriesType !== 'sunburst' && options.seriesType !== 'flamegraph',
     });
 
+    builder.addRadio({
+      path: 'flameGraphDirection',
+      name: 'Direction',
+      description: 'Root at top: as core Flame graph. Root at bottom: the classic flame graph.',
+      category: ['Hierarchy'],
+      defaultValue: FLAME_GRAPH_DIRECTION_DEFAULT,
+      settings: { options: flameGraphDirectionOptions },
+      showIf: (options) => options.seriesType === 'flamegraph',
+    });
+
     // The same paths, values and defaults as the pie options: one option shape for Sort and Labels in the plugin.
     builder.addSelect({
       path: pieSortPath,
@@ -97,6 +118,28 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       category: ['Hierarchy'],
       defaultValue: PIE_LABELS_DEFAULT,
       settings: { options: pieLabelOptions },
+    });
+
+    builder.addRadio({
+      path: 'flameGraphSymbolLabel',
+      name: 'Symbol label',
+      description:
+        'Full: the symbol with its import path. Name: the symbol without it. The tooltip always shows the full symbol.',
+      category: ['Hierarchy'],
+      defaultValue: FLAME_GRAPH_SYMBOL_LABEL_DEFAULT,
+      settings: { options: flameGraphSymbolLabelOptions },
+      showIf: (options) => options.seriesType === 'flamegraph',
+    });
+
+    builder.addRadio({
+      path: 'flameGraphTextAlign',
+      name: 'Text align',
+      description:
+        'The part of a long name that a narrow frame shows. Left: the start. Right: the end, without the value and percent.',
+      category: ['Hierarchy'],
+      defaultValue: FLAME_GRAPH_TEXT_ALIGN_DEFAULT,
+      settings: { options: flameGraphTextAlignOptions },
+      showIf: (options) => options.seriesType === 'flamegraph',
     });
 
     // The standard Value options (Show, Limit, Calculation, Fields), with the default calculation of core

@@ -1,5 +1,5 @@
 import { type DataFrame, DataTopic, FieldType, type InterpolateFunction, toDataFrame } from '@grafana/data';
-import { hasExemplars, readExemplarFrame } from 'lib/grafana/exemplars';
+import { hasExemplars, readExemplarFrame, readExemplarFrames } from 'lib/grafana/exemplars';
 
 const exemplarFrame = (name = 'exemplar', time = FieldType.time) =>
   toDataFrame({
@@ -65,6 +65,16 @@ describe('readExemplarFrame', () => {
     const source = exemplarFrame();
     readExemplarFrame([source], noVariables);
     expect(source.fields.map((field) => field.getLinks)).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe('readExemplarFrames', () => {
+  it('reads each exemplar frame that has exemplars, as core Time series', () => {
+    const empty = toDataFrame({ name: 'exemplar', fields: [] });
+    const frames = readExemplarFrames([exemplarFrame(), empty, exemplarFrame('Deploys'), exemplarFrame()], noVariables);
+    expect(frames).toHaveLength(2);
+    expect(frames[1].fields[2].getLinks?.({ valueRowIndex: 0 })).toHaveLength(1);
+    expect(readExemplarFrames(undefined, noVariables)).toEqual([]);
   });
 });
 

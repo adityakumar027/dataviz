@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ECharts State timeline",
+  "x-panel": { "id": "grafana-echartsstatetimeline-panel", "grafanaDependency": ">=13.1.0" },
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": { "const": "grafana-echartsstatetimeline-panel" },
+    "options": {
+      "type": "object",
+      "properties": {
+        "mergeValues": { "type": "boolean", "default": true },
+        "showValue": { "enum": ["auto", "always", "never"], "default": "auto" },
+        "alignValue": { "enum": ["left", "center", "right"], "default": "left" },
+        "rowHeight": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.9 },
+        "perPage": { "type": "integer", "minimum": 1 },
+        "seriesType": { "const": "custom" },
+        "legend": {
+          "type": "object",
+          "properties": {
+            "calcs": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/reducer" } },
+            "sortBy": { "type": "string" },
+            "sortDesc": { "type": "boolean" },
+            "showLegend": { "type": "boolean", "default": true },
+            "displayMode": { "enum": ["list", "table"], "default": "list" },
+            "placement": { "enum": ["bottom", "right"], "default": "bottom" },
+            "width": { "type": ["number", "string"] },
+            "overflow": { "enum": ["ellipsis", "wrap"] },
+            "limit": { "type": "number" }
+          },
+          "additionalProperties": false
+        },
+        "tooltip": {
+          "type": "object",
+          "properties": {
+            "mode": { "enum": ["single", "multi", "none"], "default": "single" },
+            "sort": { "enum": ["none", "asc", "desc"], "default": "none" },
+            "hideZeros": { "type": "boolean", "default": false },
+            "maxWidth": { "type": "integer" },
+            "maxHeight": { "type": "integer" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "fieldConfig": {
+      "type": "object",
+      "properties": {
+        "defaults": { "$ref": "#/$defs/fieldOptions" },
+        "overrides": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/override" } }
+      }
+    }
+  },
+  "$defs": {
+    "fieldOptions": {
+      "type": "object",
+      "properties": {
+        "custom": {
+          "type": "object",
+          "properties": {
+            "lineWidth": { "type": "integer", "minimum": 0, "maximum": 10, "default": 0 },
+            "fillOpacity": { "type": "integer", "minimum": 0, "maximum": 100, "default": 70 },
+            "spanNulls": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }], "default": false },
+            "insertNulls": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }], "default": false }
+          },
+          "additionalProperties": false
+        },
+        "varMappings": { "type": "object", "additionalProperties": { "type": "string" } },
+        "unit": { "type": "string" },
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] },
+        "fieldMinMax": { "type": "boolean" },
+        "decimals": { "type": ["integer", "null"], "minimum": 0, "maximum": 15 },
+        "displayName": { "type": "string" },
+        "color": { "$ref": "grafana-common.json#/$defs/color", "default": { "mode": "continuous-GrYlRd" } },
+        "noValue": { "type": "string" },
+        "links": { "type": "array", "items": { "type": "object" } },
+        "mappings": { "$ref": "grafana-common.json#/$defs/mappings", "default": [] },
+        "thresholds": {
+          "$ref": "grafana-common.json#/$defs/thresholds",
+          "default": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 80, "color": "red" }
+            ]
+          }
+        },
+        "filterable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

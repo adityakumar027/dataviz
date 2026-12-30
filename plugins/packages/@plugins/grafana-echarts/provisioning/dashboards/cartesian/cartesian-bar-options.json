@@ -3227,6 +3227,56 @@
           }
         }
       ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "title": "Stacking: 100% with a NaN value",
+      "description": "Budget is NaN in Q2. Actual still fills the Q2 stack at 100%.",
+      "type": "grafana-echartscartesian-panel",
+      "id": 54,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 140
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "bar",
+        "stacking": "percent",
+        "showValues": "always"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "category,Budget,Actual\nQ1,110,125\nQ2,NaN,98\nQ3,130,121\nQ4,105,112"
+        }
+      ]
     }
   ],
   "refresh": "",

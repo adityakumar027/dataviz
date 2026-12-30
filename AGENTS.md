@@ -25,6 +25,18 @@ The Git root is above `plugins/`. Run pnpm, Turbo, and development Docker comman
 
 ## Git
 
+- Before opening or retitling any PR, validate the exact proposed title with the base branch's
+  [PR title check](.github/scripts/pr-title.sh). Use Conventional Commits. Both `feat` and `fix`
+  require a lowercase scope. Set `title` to the proposed title and run this check
+  from the Git root for a PR targeting `main`. Adjust the remote and branch for other targets.
+  Fix any failure before submitting the title.
+
+  ```bash
+  set -o pipefail
+  git fetch origin main &&
+    git show origin/main:.github/scripts/pr-title.sh | PR_TITLE="$title" BYPASS=false bash
+  ```
+
 - Sign every commit with the contributor's configured identity.
 - Get explicit approval before `git push` and before rewriting published history.
   A request to open a PR does not authorize a push.

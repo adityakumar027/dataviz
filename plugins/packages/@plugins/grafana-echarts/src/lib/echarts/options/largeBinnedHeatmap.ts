@@ -1,3 +1,4 @@
+import type { HeatmapCellRects } from 'lib/echarts/extensions/heatmapCellsShape';
 import { type CustomSeriesOption, type CustomSeriesRenderItemReturn } from 'echarts';
 import { getInstanceByDom } from 'echarts/core';
 import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
@@ -10,16 +11,6 @@ import { buildBinnedHeatmapTooltipModel } from 'lib/echarts/tooltip/binnedHeatma
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
 import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 
-/** The pixel rects of the cells of one color. The `heatmapCells` shape draws them and finds the hovered cell. */
-export interface HeatmapCellRects {
-  /** `x, y, width, height` of each cell. A cell that is out of the grid has no width. */
-  rects: Float32Array;
-  /** The position in `rects` of the cell that the pointer was on last. The shape sets it. */
-  hit: number;
-  /** 1 for each cell that the shape does not draw. The pointer finds such a cell, as it finds a hidden item. */
-  hidden?: Uint8Array;
-}
-
 /** Most groups that have one value each. A frame with more values has one group for each color. */
 const MAX_VALUE_GROUPS = 256;
 
@@ -30,18 +21,20 @@ const MAX_VALUE_GROUPS = 256;
  * https://echarts.apache.org/en/option.html#visualMap-continuous.range
  * https://echarts.apache.org/en/api.html#echartsInstance.getOption
  */
-function getSelectedRange(visualMap: VisualMapComponentOption, dom?: HTMLElement): [number, number] | undefined {
-  if ('pieces' in visualMap || visualMap.min == null || visualMap.max == null || !dom) {
+function getSelectedRange(visualMap: VisualMapComponentOption[], dom?: HTMLElement): [number, number] | undefined {
+  const scaleIndex = visualMap.length - 1;
+  const { min, max } = visualMap[scaleIndex];
+  if (min == null || max == null || !dom) {
     return undefined;
   }
   const maps: unknown = getInstanceByDom(dom)?.getOption().visualMap;
-  const map: unknown = Array.isArray(maps) ? maps[0] : undefined;
+  const map: unknown = Array.isArray(maps) ? maps[scaleIndex] : undefined;
   const range: unknown = typeof map === 'object' && map !== null && 'range' in map ? map.range : undefined;
   if (!Array.isArray(range)) {
     return undefined;
   }
   const [from, to] = [Number(range[0]), Number(range[1])];
-  const [noFrom, noTo] = [from <= visualMap.min, to >= visualMap.max];
+  const [noFrom, noTo] = [from <= min, to >= max];
   return noFrom && noTo ? undefined : [noFrom ? -Infinity : from, noTo ? Infinity : to];
 }
 
@@ -67,7 +60,7 @@ interface CellGroup extends HeatmapCellRects {
  */
 export function getLargeBinnedHeatmapSeries(
   data: BinnedHeatmapData,
-  visualMap: VisualMapComponentOption,
+  visualMap: VisualMapComponentOption[],
   tooltipCtx: BinnedHeatmapTooltipContext,
   zlevel?: number,
   cellGap = 0

@@ -47,6 +47,17 @@ describe('resolveDrawnValues', () => {
     ]);
   });
 
+  it('keeps the other bars of a percent stack when one value is NaN', () => {
+    const drawn = resolveDrawnValues(
+      [source([NaN, 3], {}, { stacked: true }), source([98, 1], {}, { stacked: true })],
+      StackingMode.Percent
+    );
+    expect(drawn).toEqual([
+      [NaN, 0.75],
+      [1, 0.25],
+    ]);
+  });
+
   it('flips a "Negative Y" field below zero', () => {
     const drawn = resolveDrawnValues(
       [source([2], { custom: { transform: GraphTransform.NegativeY } })],
@@ -226,6 +237,20 @@ describe('resolveSeriesValues', () => {
       theme
     );
     expect(line.constantLine).toEqual({ xAxis: 4 });
+  });
+  // A NaN bar draws nothing, so its long "No value" text must not shrink the other labels.
+  it('ignores a NaN bar when it sizes the value labels', () => {
+    const noValueAware: ValueFormatter = (value) => ({
+      text: Number.isNaN(value) ? 'No data available for this category at all' : `${value}`,
+    });
+    const fontSize = (values: Array<number | null>) =>
+      resolveSeriesValues([source(values, {}, { formatValue: noValueAware })], layout, {} as PanelOptions, theme)[0]
+        .labelFontSize;
+
+    const withNull = fontSize([110, null, 130, 105]);
+
+    expect(withNull).toEqual(expect.any(Number));
+    expect(fontSize([110, NaN, 130, 105])).toBe(withNull);
   });
 });
 

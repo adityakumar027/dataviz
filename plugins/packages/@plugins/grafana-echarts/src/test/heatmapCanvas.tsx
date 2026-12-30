@@ -1,7 +1,9 @@
 import { type DataFrame, DataFrameType, DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { render } from '@testing-library/react';
+import { type EChartsType } from 'echarts';
 import { AXIS_ZLEVEL, SERIES_ZLEVEL } from 'test/canvas';
 import { getAxisCanvasEvents, getComponent } from 'test/panel';
+import { dispatch } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
 /**
@@ -241,6 +243,27 @@ export const cellRects = (events: CanvasEvent[]): CellRect[] => {
  */
 export const cellHeights = (rects: CellRect[]) =>
   Array.from(new Set(rects.map((rect) => Math.floor(rect.height)))).sort((a, b) => a - b);
+
+export const colorScaleHandles = (chart: EChartsType) =>
+  chart
+    .getZr()
+    .storage.getDisplayList(true)
+    .filter((el) => el.draggable && el.type !== 'polygon' && /^(ns|ew)-resize$/.test(el.cursor))
+    .map((el) => el.transformCoordToGlobal(0, 0));
+
+export const dragLowHandle = async (chart: EChartsType, share: number) => {
+  const [low, high] = colorScaleHandles(chart);
+  const at = (position: number) => low.map((from, axis) => from + (high[axis] - from) * position);
+  await dispatch(chart, 'mousemove', low[0], low[1]);
+  await dispatch(chart, 'mousedown', low[0], low[1]);
+  for (const position of [share / 2, share]) {
+    const [x, y] = at(position);
+    await dispatch(chart, 'mousemove', x, y);
+  }
+  const [x, y] = at(share);
+  await dispatch(chart, 'mouseup', x, y);
+  await dispatch(chart, 'mousemove', 1, 1);
+};
 
 /** The largest cell, which is never clipped by the grid edge. */
 export const largestCell = (rects: CellRect[]) =>

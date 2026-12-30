@@ -1,5 +1,8 @@
 import { init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { drawDragLine, readGridRect, readNavGrid, type Rect, stepAcross } from './touchNav';
+
+registerTestFamily('cartesian');
 
 const mount = (option: object) => {
   const chart = init(document.createElement('div'), null, { width: 400, height: 300 });

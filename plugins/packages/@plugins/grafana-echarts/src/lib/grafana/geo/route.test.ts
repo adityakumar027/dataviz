@@ -129,4 +129,28 @@ describe('getRouteLayers', () => {
     expect(layers.map((l) => l.layerIndex)).toEqual([1]);
     expect(layers[0].points[0].lonLat).toEqual([1, 1]);
   });
+
+  // Core `routeStyle` has the text. The `FlowLine` segments have none.
+  it('gives the fixed text for one line only, in the fixed color with no opacity', () => {
+    const frames = [
+      createDataFrame({
+        fields: [
+          { name: 'lat', type: FieldType.number, values: [1, 3] },
+          { name: 'lon', type: FieldType.number, values: [2, 4] },
+          { name: 'label', type: FieldType.string, values: ['a', 'b'] },
+        ],
+      }),
+    ];
+    const text = (style: object, arrow = 0) =>
+      getRouteLayers(frames, [route({ style: { opacity: 0.5, ...style }, arrow })], geoTheme)[0].text;
+
+    expect(text({ text: { mode: 'fixed', fixed: 'Route 66' }, textConfig: { fontSize: 20 } })).toMatchObject({
+      label: 'Route 66',
+      color: green,
+      style: { fontSize: 20, textAlign: 'center' },
+    });
+    expect(text({})).toBeUndefined();
+    expect(text({ text: { mode: 'fixed', fixed: 'Route 66' } }, 1)).toBeUndefined();
+    expect(text({ text: { mode: 'field', field: 'label' } })).toBeUndefined();
+  });
 });

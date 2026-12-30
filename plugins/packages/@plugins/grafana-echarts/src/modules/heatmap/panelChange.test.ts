@@ -82,7 +82,7 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   'tooltip.yHistogram': [{ tooltip: { yHistogram: true } }, SAME],
   'tooltip.showColorScale': [{ tooltip: { showColorScale: true } }, SAME],
   annotations: [{ annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } } }, SAME],
-  'annotations.clustering': [{ annotations: { clustering: 5 } }, {}],
+  'annotations.clustering': [{ annotations: { clustering: 5 } }, SAME],
   exemplars: [{ exemplars: { color: 'red' } }, SAME],
   'exemplars.color': [{ exemplars: { color: 'dark-blue' } }, SAME],
   selectionMode: [{ selectionMode: 'xy' }, SAME],

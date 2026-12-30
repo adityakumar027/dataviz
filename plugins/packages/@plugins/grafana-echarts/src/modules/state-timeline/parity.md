@@ -68,8 +68,11 @@ so a panel switched from core keeps its settings.
   As core, the panel draws no horizontal line.
   The other differences are the ones of Time series. See "Notes / gaps" in
   [timeseries.md](../cartesian/parity/timeseries.md).
-- **Data outside the time range.** Core shows "Data outside time range" and a "Zoom to data"
-  button. This panel shows an empty plot.
+- **Data outside the time range.** The panel shows the message and the "Zoom to data" button of core. A state that
+  only touches the start or the end of the time range is outside. Core counts it as inside, and shows an empty plot.
+  The last state of a lane continues to the end of the time range, so it gives no message, as core from
+  [grafana/grafana#138298](https://github.com/grafana/grafana/pull/138298). Before, core shows the message on this
+  state.
 - **Tooltip duration with `mergeValues` off.** Core measures to the next _different_ state. This
   panel measures to the end of the hovered bar.
 - **Density.** With 64 lanes of 1000 unmerged states, the first render takes about 2.9 s of long

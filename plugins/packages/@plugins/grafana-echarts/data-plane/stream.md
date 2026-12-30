@@ -200,7 +200,7 @@ that keeps the ribbons off the top edge and clear of the axis line.
 ### Registration
 
 `ThemeRiverChart` **and** `SingleAxisComponent` are both registered in
-`src/lib/echarts/echarts.ts`: `ThemeRiverChart`'s own `install` does not pull in
+`src/lib/echarts/families/stream.ts`: `ThemeRiverChart`'s own `install` does not pull in
 the coordinate system it declares as a dependency.
 
 ## Divergences from the data plane spec

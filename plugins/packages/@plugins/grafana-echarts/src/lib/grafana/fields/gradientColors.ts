@@ -1,3 +1,4 @@
+import type { SchemeGradient } from 'lib/echarts/extensions/plotGradient';
 import {
   colorManipulator,
   type Field,
@@ -43,15 +44,7 @@ export function getHueGradientStops(color: string, opacity: number, isDark: bool
   ];
 }
 
-/** The colors of the core gradient mode "Scheme" of one field, over the values of its y axis. */
-export interface SchemeGradient {
-  /** The y value and the color of each stop, from the lowest value. With `range`, the value is a fraction of the range. */
-  stops: Array<[number, string]>;
-  /** One color band from each stop to the next stop (thresholds). If not, the colors blend. */
-  discrete: boolean;
-  /** The gradient range: the hard, then the soft limit of the field. An end with no limit is the data range of the y axis. */
-  range?: { min?: number; max?: number };
-}
+export type { SchemeGradient } from 'lib/echarts/extensions/plotGradient';
 
 /**
  * Core `getScaleGradientFn`: the threshold steps of the color scheme "From thresholds", or the colors of a scheme

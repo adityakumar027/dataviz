@@ -214,6 +214,36 @@ describe('Panel canvas renders', () => {
           height,
         });
       });
+
+      it('draws the fields of the field pickers', async () => {
+        // The field order and the names give no candle value, so only the options find the fields.
+        const [time, open, high, low, close] = frame.fields;
+        const renamed = toDataFrame({
+          name: 'BTC',
+          fields: [
+            time,
+            { ...low, name: 'bottom' },
+            { ...close, name: 'ask' },
+            { ...open, name: 'bid' },
+            { ...high, name: 'top' },
+          ],
+        });
+        const { container } = render(
+          getComponent([renamed], 'candlestick', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+            fields: { open: 'bid', high: 'top', low: 'bottom', close: 'ask' },
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
     });
 
     describe('candlestick from two frames', () => {

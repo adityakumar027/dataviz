@@ -43,7 +43,7 @@ describe('getMatrixHeatmapSeries', () => {
 
 describe('getMatrixHeatmapVisualMap', () => {
   it('scales to the value range on the value dimension', () => {
-    const visualMap = getMatrixHeatmapVisualMap({
+    const [visualMap] = getMatrixHeatmapVisualMap({
       data,
       theme,
       seriesIndex: 0,
@@ -58,7 +58,7 @@ describe('getMatrixHeatmapVisualMap', () => {
   });
 
   it('places the scale on the right (vertical) by default', () => {
-    const visualMap = getMatrixHeatmapVisualMap({
+    const [visualMap] = getMatrixHeatmapVisualMap({
       data,
       theme,
       seriesIndex: 0,
@@ -70,7 +70,7 @@ describe('getMatrixHeatmapVisualMap', () => {
   });
 
   it('places the scale on the bottom (horizontal) for bottom placement', () => {
-    const visualMap = getMatrixHeatmapVisualMap({
+    const [visualMap] = getMatrixHeatmapVisualMap({
       data,
       theme,
       seriesIndex: 0,
@@ -84,8 +84,14 @@ describe('getMatrixHeatmapVisualMap', () => {
   it('keeps the bar thin in both orientations so it fits the reserved grid margin', () => {
     // ECharts `itemHeight` is the bar length and `itemWidth` its thickness in
     // both orientations; a thick bar overflows the grid band and overlaps cells.
-    const vertical = getMatrixHeatmapVisualMap({ data, theme, seriesIndex: 0, placement: 'right', formatDisplayValue });
-    const horizontal = getMatrixHeatmapVisualMap({
+    const [vertical] = getMatrixHeatmapVisualMap({
+      data,
+      theme,
+      seriesIndex: 0,
+      placement: 'right',
+      formatDisplayValue,
+    });
+    const [horizontal] = getMatrixHeatmapVisualMap({
       data,
       theme,
       seriesIndex: 0,
@@ -98,7 +104,7 @@ describe('getMatrixHeatmapVisualMap', () => {
   });
 
   it('hides the color scale but keeps color mapping when placement is none', () => {
-    const visualMap = getMatrixHeatmapVisualMap({
+    const [visualMap] = getMatrixHeatmapVisualMap({
       data,
       theme,
       seriesIndex: 0,
@@ -113,7 +119,7 @@ describe('getMatrixHeatmapVisualMap', () => {
   });
 
   it('applies the selected color scheme', () => {
-    const visualMap = getMatrixHeatmapVisualMap({
+    const [visualMap] = getMatrixHeatmapVisualMap({
       data,
       theme,
       seriesIndex: 0,
@@ -126,7 +132,7 @@ describe('getMatrixHeatmapVisualMap', () => {
 
   it('widens a degenerate single-value range so the scale still renders', () => {
     const flat = { ...data, valueMin: 5, valueMax: 5 };
-    const visualMap = getMatrixHeatmapVisualMap({
+    const [visualMap] = getMatrixHeatmapVisualMap({
       data: flat,
       theme,
       seriesIndex: 0,

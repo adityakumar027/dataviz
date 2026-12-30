@@ -6,6 +6,7 @@ import { isPieVariant } from 'editor/funnel';
 import { PIE_CALC_DEFAULT, partToWholeSeriesTypeOptions } from 'editor/pie';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadPartToWhole } from 'lib/echarts/families/loadPartToWhole';
 import { describeOption } from 'lib/grafana/editor/common/describeOption';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
@@ -58,7 +59,7 @@ initPluginTranslations(__PLUGIN_ID__);
 // render variant (mirrors the hierarchy family's Treemap/Sunburst); the shared
 // Panel resolves the part-to-whole chart module, which builds pie or funnel from
 // the same slices.
-export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('part-to-whole'))
+export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('part-to-whole', loadPartToWhole))
   .useFieldConfig({
     standardOptions: STANDARD_FIELD_OPTIONS,
     // Register `custom.hideFrom` so the legend visibility toggle's `byName`

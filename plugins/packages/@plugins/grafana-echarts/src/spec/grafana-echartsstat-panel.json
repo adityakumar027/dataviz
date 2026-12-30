@@ -13,7 +13,7 @@
         "textMode": { "enum": ["auto", "value", "value_and_name", "name", "none"], "default": "auto" },
         "wideLayout": { "enum": [true, false], "default": true },
         "colorMode": { "enum": ["none", "value", "background", "background_solid"], "default": "value" },
-        "graphMode": { "enum": ["none", "area"], "default": "area" },
+        "graphMode": { "enum": ["none", "area", "line"], "default": "area" },
         "justifyMode": { "enum": ["auto", "center"], "default": "auto" },
         "showPercentChange": { "type": "boolean", "default": false },
         "percentChangeColorMode": { "enum": ["standard", "inverted", "same_as_value"], "default": "standard" },

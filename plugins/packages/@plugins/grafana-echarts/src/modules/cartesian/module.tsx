@@ -1,4 +1,4 @@
-import { PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
+import { FieldConfigProperty, PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { GraphThresholdsStyleMode, GraphTransform } from '@grafana/schema';
 import { commonOptionsBuilder, getGraphFieldOptions } from '@grafana/ui';
@@ -15,6 +15,7 @@ import {
 import { seriesTypePath } from 'editor/constants';
 import { type EChartsGraphFieldConfig, type SeriesTypeOption } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadCartesian } from 'lib/echarts/families/loadCartesian';
 import { framesLookMultiValue } from 'lib/echarts/converters/multiValueCartesian';
 import { addCartesianAnnotationOptions, addCartesianTimeZoneOption } from 'lib/grafana/editor/cartesian/annotations';
 import { addCartesianBarChartOptions } from 'lib/grafana/editor/cartesian/bar-chart';
@@ -41,14 +42,16 @@ import { addCartesianSpanNullsFieldConfig } from 'lib/grafana/editor/cartesian/s
 import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/value-labels';
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
 import { addCartesianBoxplotOptions } from 'lib/grafana/editor/cartesian/boxplot';
+import { addCartesianCandlestickOptions } from 'lib/grafana/editor/cartesian/candlestick';
 import { addCartesianXTickRotateOptions } from 'lib/grafana/editor/cartesian/x-tick-rotate';
-import { addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
+import { addCartesianSeriesMappingOption, addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { addPerformanceOptions } from 'lib/grafana/editor/common/performance-options';
 import { type PanelOptions } from 'types';
+import { cartesianPresetsSupplier } from './presets';
 import { cartesianSuggestionsSupplier } from './suggestions';
 import { cartesianPanelChangeHandler } from './panelChange';
 
@@ -68,13 +71,15 @@ initPluginTranslations(__PLUGIN_ID__);
 // per-field override below (e.g. one field as `bar`, others as `line`).
 // Cross-family mixing (e.g. heatmap + line) is reserved for the composite
 // heatmap panel, so heatmap frames never route here.
-export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(makeLazyPanel('cartesian'))
+export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(makeLazyPanel('cartesian', loadCartesian))
   // Standard field config options (Color scheme, Unit, Decimals, Min, Max,
   // Display name, No value, Thresholds, Value mappings, Data links). Grafana
   // includes the full set by default and applies them to every field in
-  // `data.series` before the panel renders; here we only customize Color.
+  // `data.series` before the panel renders; here we customize Color, and data links have the One click switch, as
+  // core Time series and XY chart.
+  // https://grafana.com/docs/grafana/latest/panels-visualizations/configure-data-links/
   .useFieldConfig({
-    standardOptions: STANDARD_FIELD_OPTIONS,
+    standardOptions: { ...STANDARD_FIELD_OPTIONS, [FieldConfigProperty.Links]: { settings: { showOneClick: true } } },
     // Per-field series type override. Combined with Grafana field overrides
     // (by name, regex, type, or query), this lets a single panel mix cartesian
     // types, e.g. drawing one field as `bar` and another as `line`. Unset
@@ -243,6 +248,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       },
     });
 
+    // Core XY chart option: Series mapping of a scatter.
+    addCartesianSeriesMappingOption(builder);
+
     // Core Bar chart options: Stacking, Orientation, full-area hover highlight
     // and "Color by field".
     addCartesianBarChartOptions(builder);
@@ -250,6 +258,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // Core Histogram options: the bucket options of the `histogram` series type.
     addCartesianHistogramOptions(builder);
     addCartesianBoxplotOptions(builder); // mean marker (boxplot)
+    addCartesianCandlestickOptions(builder); // field pickers (candlestick)
 
     // Value labels — Default-tier "Show values" (Bar-chart parity) + Advanced
     // placement. Rendered by `getCartesianValueLabel`.
@@ -306,9 +315,11 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
   // Advertise fitness for the current data shape (opts in via
   // `"suggestions": true` in plugin.json).
   .setSuggestionsSupplier(cartesianSuggestionsSupplier)
+  // The presets of core Time series and core Bar chart, in the panel editor (`presets.ts`).
+  .setPresetsSupplier(cartesianPresetsSupplier)
   // Receive the dashboard annotations in `data.annotations`. Without this, a Scenes dashboard
   // removes them before the panel renders (`VizPanel` reads `plugin.dataSupport`).
   // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/panel/PanelPlugin.ts
   .setDataSupport({ annotations: true })
-  // A switch from core Time series keeps its options and field overrides (`panelChange.ts`).
+  // A switch from core Time series, Bar chart or Histogram keeps its options and field overrides (`panelChange.ts`).
   .setPanelChangeHandler(cartesianPanelChangeHandler);

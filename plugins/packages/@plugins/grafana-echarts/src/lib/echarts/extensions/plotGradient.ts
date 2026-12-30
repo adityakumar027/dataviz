@@ -1,6 +1,16 @@
-import { type LinearGradientObject } from 'echarts';
-import { helper, registerUpdateLifecycle } from 'echarts/core';
-import { type SchemeGradient } from 'lib/grafana/fields/gradientColors';
+import type { LinearGradientObject } from 'echarts';
+import type * as core from 'echarts/core';
+import type { EChartsExtension } from './initializeECharts';
+
+/** The colors of the core gradient mode "Scheme" of one field, over the values of its y axis. */
+export interface SchemeGradient {
+  /** The y value and the color of each stop, from the lowest value. With `range`, the value is a fraction of the range. */
+  stops: Array<[number, string]>;
+  /** One color band from each stop to the next stop (thresholds). If not, the colors blend. */
+  discrete: boolean;
+  /** The gradient range: the hard, then the soft limit of the field. An end with no limit is the data range of the y axis. */
+  range?: { min?: number; max?: number };
+}
 
 // A gradient over the plot area of a line series. Core draws the gradient of a series from the top to the bottom of
 // the plot (`plot.bbox`), so each series shows a part of one gradient. ECharts sizes a gradient that is not `global`
@@ -78,7 +88,9 @@ export function getScaleGradientStops(
   const px = (i: number) => {
     const value = stops[i][0];
     // An infinite stop is at the end of the axis: the first threshold step is at -Infinity.
-    const position = toPx(value === -Infinity ? scaleMin : value === Infinity ? scaleMax : value);
+    const position = toPx(
+      value === Number.NEGATIVE_INFINITY ? scaleMin : value === Number.POSITIVE_INFINITY ? scaleMax : value
+    );
     // 0 or less has no position on a log axis. Core draws it one decade below the axis minimum (uPlot `clampScale`):
     // https://github.com/leeoniya/uPlot/blob/1.6.32/src/opts.js
     return Math.round(Number.isFinite(position) ? position : toPx(scaleMin / 10));
@@ -122,7 +134,7 @@ function isColorStyle(style: unknown): style is { color?: unknown } {
  * https://echarts.apache.org/en/option.html#series-line.lineStyle.color
  * https://echarts.apache.org/en/option.html#series-line.areaStyle.color
  */
-export function registerLinePlotGradients(): void {
+function install({ helper, registerUpdateLifecycle }: Pick<typeof core, 'helper' | 'registerUpdateLifecycle'>): void {
   registerUpdateLifecycle('series:beforeupdate', (ecModel) => {
     // The data range of each value axis, for this update: each series and each style of the axis reads it one time.
     const dataRanges = new Map<object, [number, number]>();
@@ -148,8 +160,8 @@ export function registerLinePlotGradients(): void {
             if (known) {
               return known;
             }
-            let min = Infinity;
-            let max = -Infinity;
+            let min = Number.POSITIVE_INFINITY;
+            let max = Number.NEGATIVE_INFINITY;
             ecModel.eachSeries((other) => {
               const otherBase = other.getBaseAxis();
               if (otherBase && other.coordinateSystem?.getOtherAxis?.(otherBase) === axis) {
@@ -193,3 +205,9 @@ export function registerLinePlotGradients(): void {
     });
   });
 }
+
+export const registerLinePlotGradients: EChartsExtension = {
+  id: '@grafana/line-plot-gradients',
+  revision: 1,
+  afterUse: install,
+};

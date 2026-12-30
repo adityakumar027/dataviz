@@ -22,7 +22,7 @@ let watchesFontLoads = false;
 const widthCache = new Map<string, number>();
 
 /** The 2D context that measures the text. `null` when the host has no document or no 2D canvas. */
-function getContext(): CanvasRenderingContext2D | null {
+export function getMeasureContext(): CanvasRenderingContext2D | null {
   if (context === undefined) {
     context = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   }
@@ -54,7 +54,7 @@ function measureWidth(text: string, fontFamily: string, fontWeight: number): num
   if (cached !== undefined) {
     return cached;
   }
-  const ctx = getContext();
+  const ctx = getMeasureContext();
   if (!ctx) {
     return undefined;
   }

@@ -57,6 +57,15 @@ describe('cartesian bars: core Bar chart parity', () => {
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
+  it('keeps the other bars in 100% stacking when a value is NaN (#1170)', async () => {
+    const frame = categoryFrame([
+      { name: 'Budget', values: [110, NaN, 130, 105] },
+      { name: 'Actual', values: [125, 98, 121, 112] },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame], { stacking: StackingMode.Percent });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
   it('draws a field that does not stack on the percent axis of its unit (#504)', async () => {
     const frame = categoryFrame([
       { name: 'Budget', values: [110, 102, 130, 105] },
@@ -134,7 +143,16 @@ describe('cartesian bars: core Bar chart parity', () => {
     const { defaultEvents, seriesEvents } = await renderBars([frame]);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
-
+  // "No value" (`noValue`): the text of the NaN bar never draws, and it must not shrink the other value labels.
+  it('keeps the value labels at full size when a NaN bar has a long No value text', async () => {
+    const config = { noValue: 'No data' };
+    const frame = categoryFrame([
+      { name: 'Budget', values: [110, NaN, 130, 105], config },
+      { name: 'Actual', values: [125, 98, 121, 112], config },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame]);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
   it('draws a "Negative Y" field below zero with the value end rounded', async () => {
     const frame = categoryFrame([
       { name: 'Gain', values: [40, 25, 18, 50] },

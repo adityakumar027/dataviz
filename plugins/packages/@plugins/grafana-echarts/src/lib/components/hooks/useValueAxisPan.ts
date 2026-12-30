@@ -65,8 +65,8 @@ function viewOf(start: AxisView, limits: Limits): AxisView {
  * A drag shorter than `MIN_PAN_DISTANCE` px changes nothing. A double click on the labels of a moved axis puts
  * the limits from before the pan back. The press hides the tooltip (`dismissTooltip`).
  *
- * The pan is a local view of the axis, as the y range select of `useTouchGestures`: the next option rebuild
- * (a refresh) draws its own y range again. It does not change the time range and asks for no data.
+ * The pan is a local view of the axis, as the y range select of `useTouchGestures`: a refresh or a resize
+ * draws its own y range again. It does not change the time range and asks for no data.
  *
  * `yAxesRef` has the y axes of the option that the chart draws, as a new list for each option
  * (`useChartOption`). The hook reads the axes from it, because `getOption` makes a copy of all the data.

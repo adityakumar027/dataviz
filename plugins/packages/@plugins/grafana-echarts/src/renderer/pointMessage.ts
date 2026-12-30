@@ -37,8 +37,9 @@ export function askInChat(frames: DataFrame[], onMessage: NonNullable<RenderOpti
               ...(refId !== undefined && { refId }),
             },
             point: {
+              // The header of a scatter point has the series name, so its coordinate gives the X text.
               // A timeline header breaks the line between the start and the end. The message is one line.
-              x: (header.value || header.label).replace(/\s*\n\s*/g, ' '),
+              x: (x?.text ?? (header.value || header.label)).replace(/\s*\n\s*/g, ' '),
               y: row.value,
               xType: x?.type ?? 'string',
               ...(x && Number.isFinite(x.value) && { xRaw: x.value }),

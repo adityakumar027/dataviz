@@ -26,6 +26,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Tooltip: mode (Single/All/Hidden)                  | `tooltip.mode`                                                                                         | Supported    |
 | Tooltip: hover sort, hide zeros, max width         | `tooltip.sort`, `tooltip.hideZeros`, `tooltip.maxWidth` (React `VizTooltip`)                           | Supported    |
 | Dashboard Graph tooltip: crosshair, tooltip        | Hover time on the panel event bus, both ways. A synced tooltip has the All rows. See "Notes / gaps"    | Partial      |
+| Dashboard Graph tooltip: hovered series            | Series name on the panel event bus, both ways. See "Notes / gaps"                                      | ECharts-only |
 | Legend: visibility, mode, placement, width, values | Grafana legend via `addLegendOptions`                                                                  | Supported    |
 | Legend: series show/hide + color (interactive)     | `VizLegend` writes `hideFrom`/color field-config overrides                                             | Supported    |
 | Legend: series visibility filter (names, labels)   | `legend.enableFacetedFilter` (`LegendSeriesFilter`). No pin to sidebar, collapsed groups or Select all | Partial      |
@@ -36,6 +37,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Annotations: Hide lines and areas                  | Custom switch on `options.annotations`: `lines.width` and `regions.opacity`                            | Supported    |
 | Annotations: Enable multi-row annotations          | `options.annotations.multiLane`: a row of markers for each annotation frame                            | Supported    |
 | Annotations: Enable annotation clustering          | `options.annotations.clustering`: the markers of a frame at 24 px or less join into one region         | Partial      |
+| Exemplars                                          | `data.annotations` frames named `exemplar`: a `custom` series draws the markers, with an item tooltip  | Supported    |
 | —                                                  | `editorMode` radio (Default / Advanced editor tiers)                                                   | ECharts-only |
 | —                                                  | Advanced: `performance.downsampling` (LTTB), `animation.enabled` (off by default)                      | Advanced     |
 
@@ -152,6 +154,25 @@ As in core `getStackingGroups`, a stack holds only fields with the same unit (th
 unit goes on its own y-axis and does not stack on the fields of the other unit. Tests:
 `stacking.integration.test.tsx`, `timeSeries.test.ts`.
 
+## Presets
+
+Open Panel styles in the panel editor to select a preset ([presets.ts](../presets.ts)). The presets have the names,
+the values and the data rules of the core Time series presets. Data with a time field gets these presets:
+
+| Data                           | Presets                                                    |
+| ------------------------------ | ---------------------------------------------------------- |
+| One frame, less than 80 rows   | Single fill, Smooth scheme, Dashed threshold and Step fill |
+| One frame, 80 rows or more     | Line fill, Line hue, Line scheme and Threshold scheme      |
+| More frames, less than 80 rows | Lines with points, Stacked lines and Stacked bars          |
+| More frames, 80 rows or more   | Lines with points, Stacked lines and Stacked 100%          |
+
+The core presets Bars and Bars scheme are left out: they set a gradient, and a bar series draws none. A preset sets
+the series type, the style options and the color scheme. It clears the line, fill, point, bar width and stacking
+values of the field defaults, because a field value wins over the panel option. It keeps the field overrides.
+Grafana replaces the full `performance` object, so a preset sets the Advanced option Downsampling to on again. A
+candlestick or box plot frame gets no preset. Tests: `presets.test.ts`. Dashboard:
+[cartesian-presets.json](../../../../provisioning/dashboards/cartesian/cartesian-presets.json).
+
 ## Standard (field-config) options
 
 Both core Time series and this module keep the full standard field-config set
@@ -220,6 +241,23 @@ byValue + bySeries).
     of an ECharts panel. Core to core does not. Also, the first time of an ECharts panel after such a hover hides the
     cursor of the core panels until a later move of the pointer, because core dispatches the kept event again when
     its tooltip opens (`TooltipPlugin2`). See [grafana/grafana#140776](https://github.com/grafana/grafana/issues/140776).
+- ECharts-only: **the hovered series in the other panels**. With Shared crosshair or Shared tooltip, a hover on a mark
+  publishes a `DataHoverEvent` with `dataId` set to the legend label of its series, and a `DataHoverClearEvent` with the
+  same `dataId` when the pointer leaves the mark. A cartesian panel emphasises its series with that name, a relations
+  panel its node, and a radar or parallel panel its rows. The hover has no time, so core panels ignore it. The clear has
+  the tag `uplot`: without the tag, core Time series removes the shared crosshair while the pointer is still on the
+  plot. While a click pins the tooltip, the other panels keep its series. A hover on a legend row of the panel
+  emphasises its series with each setting. A legend row of another panel does it only with a shared setting. Core Time
+  series emphasises nothing on a legend hover. Tests:
+  [integration](../../../lib/components/series-hover.integration.test.tsx). Dashboard:
+  `provisioning/dashboards/series-hover.json`. Notes:
+  - The match is by display name. A touch publishes no series, because it has no leave.
+  - A line has 1 px more width in the emphasis state, also for a hover on the panel itself: the wide line is the line of
+    the tooltip. The default emphasis of ECharts changes only the color a little, which you cannot see on a line with no
+    points.
+  - ECharts draws no emphasis on a bar or scatter series in large mode (2,000 points or more), because it has no element
+    for each mark. On a scatter chart with more than 3,000 points, the emphasis changes only the color
+    (`hoverLayerThreshold`).
 - **Hide in area** has three toggles, as core. `viz` removes the series from the
   chart, and the series stays grey in the legend. `legend` removes the legend
   item. `tooltip` removes the tooltip row. A click on a legend item sets the
@@ -261,6 +299,25 @@ byValue + bySeries).
   13.1.0). Tests:
   [canvas baseline](../../../lib/components/annotation-markers.canvas.test.tsx),
   [integration](../../../lib/components/annotation-markers.integration.test.tsx).
+- **Exemplars** draw on the time axis (line, bar and scatter) and on the candlestick axis
+  ([candlestick.md](./candlestick.md)), as core `ExemplarsPlugin`: a diamond at the time and the value of each
+  exemplar of each query, on the first y-axis. A marker has the color of the first series of its query with its
+  labels, else of the first series of its query. When the legend hides a series of the query, only the exemplars
+  with the labels of a drawn series show. A value out of the y range is at the edge of the plot, and the y-axis does not change. A hover on a marker shows
+  the fields of the exemplar and its data links in each tooltip mode, also Hidden, and a click pins the tooltip.
+  A number x-axis and a category x-axis draw none. Differences from core:
+  - The center of the diamond is at the value. In core, the top of the diamond is at the value.
+  - Core reads each annotation frame with the fields `Time` and `Value`. This panel reads the frames named `exemplar`.
+  - An exemplar belongs to the series with its `refId`. Core compares only the labels, so two queries with the same
+    labels share the color, and the exemplars of a hidden query show in the color of the other query. If no series
+    has the `refId`, for example after a Merge transformation, this panel compares only the labels too.
+  - Series with no labels show the exemplars. In core, they show none.
+  - The markers are on the canvas, so the keyboard does not reach them. In core, a marker has a tab stop.
+  - On a touch screen, ECharts takes the nearest mark in 22 px of the pointer, so a marker has a larger hover area.
+
+  Tests: [integration](../../../lib/components/cartesian-exemplars.integration.test.tsx). Dashboard:
+  `provisioning/dashboards/cartesian/cartesian-exemplars.json`.
+
 - **Pan** the time range with a drag of the x-axis labels, as core `XAxisInteractionAreaPlugin`
   (viz contract 26). The x axis moves during the drag. On release, a drag of 5 px or more
   calls `onChangeTimeRange` with the range moved by the drag. The brush zoom stays in the
@@ -269,6 +326,22 @@ byValue + bySeries).
   (ECharts and core pair). Tests: [integration](../../../lib/components/time-axis-pan.integration.test.tsx),
   [core formula](../../../lib/echarts/timePan.test.ts),
   [standalone](../../../standalone/renderPan.integration.test.tsx).
+- **Data outside the time range** (line, bar, scatter, candlestick and boxplot). When all the values are before the
+  time range, or all are after it, the panel shows "Data outside time range" and a "Zoom to data" button, as core
+  `OutsideRangePlugin`. The button sets the time range from the first value to the last value. For one value, the new
+  range has the width of the current range, with the value at its center. The texts are the translations of core
+  (`grafana` namespace). Differences from core:
+  - A series that the legend hides does not count. In core, it counts, and its values in the time range hide the
+    message. A hidden boxplot series counts, as in core.
+  - A Constant series does not count, because the chart draws its line at each time range.
+  - A row of a candlestick counts only with all four values, because ECharts draws no candle without them. In
+    core, one value or the volume is sufficient, and core draws it.
+  - A drag to zoom can start on the text of the message. In core, the text stops the drag.
+
+  Dashboard: [data-outside-time-range.json](../../../../provisioning/dashboards/data-outside-time-range.json)
+  (ECharts and core pairs). Tests: [rules](../../../lib/echarts/options/panelOutsideDataRange.test.ts),
+  [integration](../../../lib/components/outside-data-message.integration.test.tsx).
+
 - **Add an annotation** from the chart, as core. The pinned tooltip has an "Add annotation"
   button, which adds a point at the cursor time. Ctrl or cmd + click adds a point, and
   ctrl or cmd + drag adds a region. A ctrl or cmd click does not pin the tooltip, and a
@@ -318,7 +391,7 @@ byValue + bySeries).
   data links of its own row of the annotation frame, under its content. Core shows only the
   links of the first row of the frame for a cluster. Core main has a new header since
   grafana/grafana#140019 (the count before the time range), which no Grafana release has
-  yet. The heatmap panel has no clustering switch. Tests:
+  yet. The heatmap panel has the same switch and the same rule. Tests:
   [rule](../../../lib/echarts/options/annotations.test.ts),
   [tooltip](../../../lib/components/tooltip/EChartsTooltip.test.tsx),
   [canvas baseline](../../../lib/components/annotation-options.canvas.test.tsx),
@@ -332,7 +405,7 @@ byValue + bySeries).
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this render path. See [echarts.ts](../../../lib/echarts/echarts.ts) for
+used by this render path. See [cartesian.ts](../../../lib/echarts/families/cartesian.ts) for
 the registered runtime surface.
 
 | ECharts API                                                                                    | Status          | Notes                                                                                                                                                                                                                                        |
@@ -347,7 +420,7 @@ the registered runtime surface.
 | `axisPointer`                                                                                  | Partial         | Crosshair via `tooltip.axisPointer`; shared on the time axis, per-item on category axes.                                                                                                                                                     |
 | `brush`                                                                                        | Partial         | `lineX` drag maps to the dashboard time range; time axis only.                                                                                                                                                                               |
 | `markLine` / `markArea`                                                                        | Supported       | Threshold lines / regions on the shared value axis. Annotation lines / bands on the time axis, in one series with no data.                                                                                                                   |
-| `series` (custom)                                                                              | Partial         | Annotation markers under the plot, with an item tooltip. `clip: false`, and a `NaN` y value so the markers do not change the y-axis extent.                                                                                                  |
+| `series` (custom)                                                                              | Partial         | Annotation markers under the plot, with an item tooltip. `clip: false`, and a `NaN` y value so the markers do not change the y-axis extent. The exemplar markers in the plot are a second series of this type.                               |
 | `legend`                                                                                       | Supported       | Grafana DOM legend (`addLegendOptions`); native legend hidden. Interactive show/hide + color persist as field-config overrides.                                                                                                              |
 | `animation`                                                                                    | Supported       | Off by default for every family; opt in via the Advanced `animation.enabled` switch.                                                                                                                                                         |
 | `color` / `textStyle`                                                                          | Supported       | Derived from the Grafana theme.                                                                                                                                                                                                              |

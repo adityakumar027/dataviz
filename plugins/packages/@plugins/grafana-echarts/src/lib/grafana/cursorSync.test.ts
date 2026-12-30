@@ -241,6 +241,16 @@ describe('connectCursorSync', () => {
       expect(handlers.clear).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the time of a panel when a clear names a series', () => {
+      const { handlers, other } = setup();
+      other.publish(hover(5));
+      other.publish({ type: DataHoverClearEvent.type, payload: { dataId: 'cpu' } });
+      expect(handlers.clear).not.toHaveBeenCalled();
+
+      other.publish(clear());
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
     it('ignores a uPlot event when the pointer is not on a uPlot plot', () => {
       const { handlers, other, third } = setup();
       third.publish(hover(5));

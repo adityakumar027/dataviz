@@ -20,8 +20,9 @@ data frame in a **nested set model**.
 Live examples ship in `provisioning/dashboards/hierarchy.json` ("ECharts
 Hierarchy treemap and sunburst"): _Treemap (flame-graph nested set)_ and
 _Sunburst (flame-graph nested set)_ build the frame from TestData CSV content and
-are detected by field shape, while _Treemap (TestData flame graph)_ and
-_Flame graph (TestData flame graph)_ use TestData's built-in `flame_graph` scenario, which carries the real
+are detected by field shape, while _Treemap (TestData flame graph)_,
+_Flame graph (TestData flame graph)_, _Flame graph: Root at bottom_ and
+_Flame graph: Symbol label Name, Text align Right_ use TestData's built-in `flame_graph` scenario, which carries the real
 `meta.preferredVisualisationType` signal and an enum `label` field.
 
 Field names below come from Grafana's flame graph data transform

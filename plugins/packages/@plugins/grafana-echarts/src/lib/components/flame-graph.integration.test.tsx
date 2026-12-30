@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { type EChartsType } from 'echarts';
 import { getChart } from 'test/canvas';
 import { cloneElement } from 'react';
-import { getComponent, getSeriesCanvasEvents, waitForFinished, width } from 'test/panel';
+import { getComponent, getSeriesCanvasEvents, height, waitForFinished, width } from 'test/panel';
 import { clickAt, dispatch, DISPATCH_SETTLE_MS, tooltipText } from 'test/tooltipPointer';
+import { type PanelOptions } from 'types';
 
 const frameWith = (level: number[], value: number[], label: string[], self = value): DataFrame =>
   toDataFrame({
@@ -33,10 +34,11 @@ const branches = (...counts: number[]) => {
   );
 };
 
-const panel = (frame: DataFrame) => getComponent([frame], 'flamegraph', {}, {}, {}, 'hierarchy');
+const panel = (frame: DataFrame, options: Partial<PanelOptions>) =>
+  getComponent([frame], 'flamegraph', options, {}, {}, 'hierarchy');
 
-const renderPanel = async (frame = profile()) => {
-  let element = panel(frame);
+const renderPanel = async (frame = profile(), options: Partial<PanelOptions> = {}) => {
+  let element = panel(frame, options);
   const { container, rerender } = render(element);
   const chart = getChart(container).chart!;
   const show = async (next: typeof element) => {
@@ -53,8 +55,9 @@ const renderPanel = async (frame = profile()) => {
   return {
     chart,
     paintedLabels,
-    refresh: (next: DataFrame) => show(panel(next)),
-    resize: (width: number) => show(cloneElement(element, {}, cloneElement(element.props.children, { width }))),
+    refresh: (next: DataFrame, nextOptions = options) => show(panel(next, nextOptions)),
+    resize: (size: { width?: number; height?: number }) =>
+      show(cloneElement(element, {}, cloneElement(element.props.children, size))),
   };
 };
 
@@ -65,7 +68,7 @@ interface SeriesData {
 }
 interface DrawnElement {
   shape: { x: number; y: number; width: number };
-  style: { fill: string };
+  style: { fill: string; x?: number; align?: string };
   isGroup?: boolean;
   incremental?: number;
   childAt: (index: number) => DrawnElement;
@@ -78,12 +81,17 @@ const drawnRects = (chart: EChartsType) => {
   const data = internals.getModel().getSeriesByIndex(0).getData();
   return Array.from({ length: data.count() }, (_, index) => {
     const drawn = data.getItemGraphicEl(index);
-    return { name: data.getName(index), rect: drawn.isGroup ? drawn.childAt(0) : drawn };
+    const [rect, label] = drawn.isGroup ? [drawn.childAt(0), drawn.childAt(1)] : [drawn];
+    return { name: data.getName(index), rect, label };
   });
 };
 const drawnFrames = (chart: EChartsType) =>
   drawnRects(chart).map(({ name, rect: { shape } }) => ({ name, x: shape.x, y: shape.y, width: shape.width }));
 const frameOf = (chart: EChartsType, name: string) => drawnFrames(chart).find((frame) => frame.name === name)!;
+const labelOf = (chart: EChartsType, name: string) => {
+  const { x, align } = drawnRects(chart).find((frame) => frame.name === name)!.label!.style;
+  return [x, align];
+};
 
 const click = async (chart: EChartsType, name: string) => {
   const { x, y, width } = frameOf(chart, name);
@@ -109,6 +117,27 @@ describe('flame graph', () => {
     expect(pinnedTooltip()).toBeInTheDocument();
   });
 
+  it('focuses a clicked frame with the root at the bottom, and keeps the focus when the direction changes', async () => {
+    const { chart, refresh } = await renderPanel(profile(), { flameGraphDirection: 'rootAtBottom' });
+    const rows = () => drawnFrames(chart).map(({ name, y, width }) => [name, y, Math.round(width)]);
+
+    await click(chart, 'render');
+    expect(rows()).toEqual([
+      ['total', 239, 399],
+      ['render', 217, 399],
+      ['draw', 195, 266],
+      ['paint', 195, 19],
+    ]);
+
+    await refresh(profile(), { flameGraphDirection: 'rootAtTop' });
+    expect(rows()).toEqual([
+      ['total', 0, 399],
+      ['render', 22, 399],
+      ['draw', 44, 266],
+      ['paint', 44, 19],
+    ]);
+  });
+
   it('draws the start again after a reset and after a click on the root, with no label of the zoom', async () => {
     const { chart, paintedLabels } = await renderPanel();
     const start = drawnFrames(chart);
@@ -132,13 +161,53 @@ describe('flame graph', () => {
 
     await refresh(profile([1100, 500, 450, 10, 600]));
     expect(frameOf(chart, 'render').width).toBe(399);
-    await resize(700);
+    await resize({ width: 700 });
     expect(frameOf(chart, 'render').width).toBe(699);
     expect(resetButton()).toBeInTheDocument();
 
     await refresh(profile(undefined, ['total', 'other', 'draw', 'paint', 'io']));
     expect(drawnFrames(chart).map(({ name }) => name)).toEqual(['total', 'other', 'draw', 'paint', 'io']);
     expect(resetButton()).toBeNull();
+  });
+
+  it('writes the end of a cut name, the name after a zoom, and the full symbol after a change of the option', async () => {
+    const symbol = 'github.com/grafana/app/render.(*Panel).Draw';
+    const frame = frameWith([0, 1, 1], [1000, 150, 850], ['total', symbol, 'io']);
+    const options: Partial<PanelOptions> = { flameGraphSymbolLabel: 'name', flameGraphTextAlign: 'right' };
+    const { chart, paintedLabels, refresh } = await renderPanel(frame, options);
+    expect(await paintedLabels()).toEqual(['el).Draw', 'io', 'total']);
+    expect(labelOf(chart, symbol)).toEqual([55.5, 'right']);
+    await dispatch(chart, 'mousemove', 30, 32);
+    expect(tooltipText()).toContain(symbol);
+
+    await click(chart, symbol);
+    expect(await paintedLabels()).toEqual(['render.(*Panel).Draw', 'total']);
+    expect(labelOf(chart, symbol)).toEqual([4.5, undefined]);
+
+    await refresh(frame, { ...options, flameGraphSymbolLabel: 'full' });
+    expect(await paintedLabels()).toEqual([symbol, 'total']);
+  });
+
+  it.each([
+    ['toString', 53],
+    ['__proto__', 66],
+  ])('writes all of %s as the end of a cut name, also when the text cache of ECharts is full', async (end, width) => {
+    const method = frameWith([0, 1, 1], [400, width, 400 - width], ['total', `java/lang/Object.${end}`, 'io']);
+    // More names than the 500 texts that the cache holds.
+    const rows = [...Array(540).keys()];
+    const levels = rows.map((row) => row % 30);
+    const names = rows.map((row) => `main.functionWithALongName${row}`);
+    const { paintedLabels, refresh } = await renderPanel();
+    for (let draw = 0; draw < 2; draw++) {
+      await refresh(frameWith(levels, Array(540).fill(1), names));
+      await refresh(method, { flameGraphTextAlign: 'right' });
+      expect(await paintedLabels()).toContain(end);
+    }
+  });
+
+  it('draws the labels without the letter spacing of the page, because ECharts measures them without it', async () => {
+    const { chart } = await renderPanel();
+    expect(chart.getDom().style.letterSpacing).toBe('normal');
   });
 
   it('shows the value, the self value and the shares, with the unit of the value field', async () => {
@@ -233,6 +302,48 @@ describe('flame graph', () => {
     box.scrollTop = 1000 * 22;
     fireEvent.scroll(box);
     expect(style.marginTop).toBe('21740px');
+  });
+
+  it('draws the window from the lower edge of the chart up, with the root at the bottom', async () => {
+    const { chart } = await renderPanel(chain(1500), { flameGraphDirection: 'rootAtBottom' });
+    const box = chart.getDom().parentElement!;
+    const { style } = chart.getDom();
+    expect(box).toHaveStyle({ display: 'flex', flexDirection: 'column-reverse' });
+    expect(chart.getDom()).toHaveStyle({ flexShrink: '0' });
+    expect([style.marginTop, chart.getHeight(), style.marginBottom]).toEqual([`${1500 * 22 - 780}px`, 780, '0px']);
+    expect(frameOf(chart, 'recurse').y).toBe(759);
+
+    box.scrollTop = -1000 * 22;
+    fireEvent.scroll(box);
+    await waitForFinished(chart);
+    expect([style.marginTop, chart.getHeight(), style.marginBottom]).toEqual(['10480px', 780, '21740px']);
+    expect(drawnFrames(chart).map(({ y }) => y)).toEqual(Array.from({ length: 36 }, (_, row) => 763 - row * 22));
+  });
+
+  it('gives the box with the root at the bottom whole pixels, so Chromium does not scroll it past the root', async () => {
+    const { chart, refresh, resize } = await renderPanel(chain(20), { flameGraphDirection: 'rootAtBottom' });
+    const box = chart.getDom().parentElement!;
+    await resize({ height: height + 0.3125 });
+    expect([box.style.height, chart.getHeight(), frameOf(chart, 'recurse').y]).toEqual(['260px', 440, 419]);
+
+    await refresh(profile());
+    await resize({ height: height + 0.3125 });
+    expect([box.style.height, chart.getHeight(), frameOf(chart, 'total').y]).toEqual(['260px', 260, 239]);
+  });
+
+  it('draws the window at the root when the direction changes, because the browser then scrolls to the root', async () => {
+    const { chart, refresh } = await renderPanel(chain(1500));
+    const box = chart.getDom().parentElement!;
+    const { style } = chart.getDom();
+    box.scrollTop = 1000 * 22;
+    fireEvent.scroll(box);
+    await waitForFinished(chart);
+    expect(style.marginTop).toBe('21740px');
+
+    box.scrollTop = 0;
+    await refresh(chain(1500), { flameGraphDirection: 'rootAtBottom' });
+    expect([style.marginTop, style.marginBottom]).toEqual([`${1500 * 22 - 780}px`, '0px']);
+    expect(drawnFrames(chart)).toHaveLength(36);
   });
 
   it('is only as high as the zoomed branch, and a reset gives back the levels of a deeper sibling', async () => {

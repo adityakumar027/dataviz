@@ -52,7 +52,7 @@ export function readGraph(seriesModel: unknown): GraphModel | null {
   if (typeof getEdgeByIndex !== 'function' || typeof edgeData !== 'object' || edgeData === null) {
     return null;
   }
-  if (!('count' in edgeData) || !('getItemGraphicEl' in edgeData)) {
+  if (!('count' in edgeData && 'getItemGraphicEl' in edgeData)) {
     return null;
   }
   const { count, getItemGraphicEl } = edgeData;

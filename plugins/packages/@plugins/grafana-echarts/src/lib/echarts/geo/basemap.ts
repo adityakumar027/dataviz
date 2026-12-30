@@ -3,7 +3,7 @@
 // and the standalone viz bundle do not get the data, the decoder or `GeoComponent`.
 import { LinesChart } from 'echarts/charts';
 import { GeoComponent } from 'echarts/components';
-// `use` is aliased as in `lib/echarts/echarts.ts`, for the react-hooks lint rule.
+// Rename `use` so the React Hooks lint rule does not treat it as a hook.
 import { registerMap, use as registerEChartsModules } from 'echarts/core';
 import { COUNTRIES_GEOJSON_SRC, setGeoJsonSource } from 'lib/grafana/geo/geojsonSource';
 import { feature } from 'topojson-client';

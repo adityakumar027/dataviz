@@ -149,13 +149,14 @@ function mappingSetsColor(mapping: ValueMapping): boolean {
 /**
  * Stacked values as a share of their stack total, for percent stacking. Each
  * index sums the absolute values of every stacked series, so each stack fills
- * the axis from 0 to 1 (0% to 100%).
+ * the axis from 0 to 1 (0% to 100%). A NaN value adds nothing to the total, so
+ * the other values of its stack still draw.
  */
 export function toPercentOfTotal(stacked: Array<Array<number | null>>): Array<Array<number | null>> {
   const length = Math.max(0, ...stacked.map((values) => values.length));
-  const totals = Array.from({ length }, (_, i) => stacked.reduce((sum, values) => sum + Math.abs(values[i] ?? 0), 0));
+  const totals = Array.from({ length }, (_, i) => stacked.reduce((sum, values) => sum + Math.abs(values[i] || 0), 0));
   return stacked.map((values) =>
-    values.map((value, i) => (value == null ? null : totals[i] === 0 ? 0 : value / totals[i]))
+    values.map((value, i) => (value == null ? null : totals[i] === 0 ? value : value / totals[i]))
   );
 }
 

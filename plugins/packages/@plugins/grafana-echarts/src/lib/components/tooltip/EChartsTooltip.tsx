@@ -12,6 +12,7 @@ import {
   Portal,
   usePanelContext,
   useStyles2,
+  VizTooltipColorIndicator,
   VizTooltipFooter,
   VizTooltipHeader,
   VizTooltipWrapper,
@@ -191,19 +192,35 @@ function groupedLabelFilters(
  * radar polygon or multi-value Single tooltip. Rows spanning several series keep
  * the footer empty because no one of them was clicked.
  */
-function resolveActiveSources(state: EChartsTooltipState): TooltipSource[] {
-  const { model, pinnedItem } = state;
+function resolveActiveSources(
+  state: EChartsTooltipState,
+  activeSeriesIndex = state.pinnedItem?.seriesIndex
+): TooltipSource[] {
+  const { model } = state;
   if (model == null) {
     return [];
   }
   if (model.source != null) {
     return [model.source];
   }
-  const seriesIndex = pinnedItem?.seriesIndex ?? singleRowSeriesIndex(model.rows);
+  const seriesIndex = activeSeriesIndex ?? singleRowSeriesIndex(model.rows);
   if (seriesIndex == null) {
     return [];
   }
   return model.rows.flatMap((row) => (row.seriesIndex === seriesIndex && row.source != null ? [row.source] : []));
+}
+
+/**
+ * The one-click link of the hovered item, as core `TooltipPlugin2`. An "All" tooltip has the link of the focused
+ * series, as core takes the closest series. Annotations and exemplars have none: their footer has their links on hover.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
+ */
+export function getOneClickLink(state: EChartsTooltipState): LinkModel<Field> | undefined {
+  if (state.model == null || state.model.annotation != null) {
+    return undefined;
+  }
+  const sources = resolveActiveSources(state, state.activeSeriesIndex ?? undefined);
+  return collectDataLinks(sources).find((link) => link.oneClick === true);
 }
 
 function singleRowSeriesIndex(rows: TooltipRow[]): number | undefined {
@@ -363,7 +380,13 @@ export const EChartsTooltip: React.FC<Props> = ({
   } else if (model.exemplar != null) {
     // The data links of the exemplar, also on hover, as core `ExemplarTooltip`.
     footer = annotationLinks(model.exemplar);
-  } else if (pinned) {
+  } else if (!pinned) {
+    // "Click to open": the only part of the footer that core shows on hover.
+    const oneClickLink = getOneClickLink(state);
+    if (oneClickLink) {
+      footer = <VizTooltipFooter dataLinks={[oneClickLink]} />;
+    }
+  } else {
     const sources = resolveActiveSources(state);
     const dataLinks = collectDataLinks(sources);
     const [source] = sources;
@@ -471,7 +494,11 @@ export const EChartsTooltip: React.FC<Props> = ({
               {pinned && <span className={styles.closeButtonSpace} />}
             </AnnotationTooltipHeader>
           ) : (
-            <VizTooltipHeader item={model.header} isPinned={pinned} />
+            // The marker of core `XYChartTooltip`. A header with no color has none.
+            <VizTooltipHeader
+              item={{ ...model.header, colorIndicator: VizTooltipColorIndicator.marker_md }}
+              isPinned={pinned}
+            />
           )}
           {annotation != null ? (
             <AnnotationTooltipContent annotation={annotation} actions={annotationActions} links={annotationLinks} />

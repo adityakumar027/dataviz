@@ -35,6 +35,7 @@ dist/
 dist-app/
 dist-renderer/
 dist-renderer-harness/
+dist-renderer-npm/
 .renderer-shots/
 artifacts/
 work/
@@ -75,6 +76,10 @@ scripts/*
 !scripts/build-basemap.mjs
 !scripts/check-contract-rules.mjs
 !scripts/renderer-dev.mjs
+!scripts/renderer-npm.mjs
+!scripts/check-renderer-npm.mjs
+!scripts/smoke-renderer-npm.cjs
+!scripts/renderer-standalone.mjs
 !scripts/renderer-manifest.mjs
 !scripts/renderer-manifest.test.mjs
 !scripts/check-panel-versions.mjs
@@ -89,10 +94,13 @@ scripts/*
 !scripts/contract-rules.mjs
 !scripts/contract-rules.test.mjs
 !scripts/tracked-imports.test.mjs
+!scripts/echarts-bundle.test.mjs
 !scripts/canvas-shots.mjs
 !scripts/canvas-shots-git.mjs
 !scripts/canvas-shots-git.test.mjs
 !scripts/pr-images.mjs
+!scripts/panel-specs.mjs
+!scripts/panel-specs.test.mjs
 !scripts/pre-commit-hook.test.mjs
 !scripts/renderer-harness/
 !scripts/bench/

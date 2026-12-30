@@ -183,7 +183,9 @@ options are not in the editor, each for the reason given.
   no per-line `itemStyle` for parallel), resolved from the color of the row.
 - **A hover highlights one row.** A hover on a polygon or a polyline dims the other
   rows (`series.emphasis.focus: 'self'`). A hover on a legend row does the same for
-  each visible row with that name (`getLegendHighlightTargets`). Rows can have the
+  each visible row with that name (`getLegendHighlightTargets`). With Shared crosshair
+  or Shared tooltip, a hover on a series of that name in another panel does it too
+  ([timeseries](../cartesian/parity/timeseries.md#notes--gaps)). Rows can have the
   same name, and the legend hover gives only the name. A pinned tooltip
   keeps its row highlighted while the cursor moves to other rows. There is no
   editor option.
@@ -255,7 +257,7 @@ options are not in the editor, each for the reason given.
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this module. See [echarts.ts](../../lib/echarts/echarts.ts) for the
+used by this module. See [multivariate.ts](../../lib/echarts/families/multivariate.ts) for the
 registered runtime surface.
 
 | ECharts API                                                                       | Status          | Notes                                                                                                                                                                                                                                         |

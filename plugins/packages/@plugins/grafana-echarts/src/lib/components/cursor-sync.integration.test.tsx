@@ -18,6 +18,7 @@ import { type EChartsType } from 'echarts';
 import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { readGridRect } from 'lib/echarts/touchNav';
+import { isSeriesClear } from 'lib/grafana/cursorSync';
 import { type Gutter, GutterEvent } from 'lib/grafana/gutterSync';
 import React from 'react';
 import { getChart } from 'test/canvas';
@@ -78,14 +79,14 @@ const renderSynced = async (
   const published: Array<{ type: string; time?: number | null }> = [];
   const publishedHeights: Array<number | null> = [];
   root.subscribe(DataHoverEvent, (event) => {
-    if (event.origin === eventBus) {
+    if (event.origin === eventBus && event.payload.dataId == null) {
       published.push({ type: 'hover', time: event.payload.point.time });
       publishedHeights.push(event.payload.point.panelRelY);
     }
   });
   root.subscribe(DataHoverClearEvent, (event) => {
     // The panel repeats a clear after 60 ms (`CLEAR_REPEAT_MS`), which can come before or after the wait of a test.
-    if (event.origin === eventBus && published.at(-1)?.type !== 'clear') {
+    if (event.origin === eventBus && !isSeriesClear(event) && published.at(-1)?.type !== 'clear') {
       published.push({ type: 'clear' });
     }
   });

@@ -2,7 +2,13 @@
 // Core: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/geomap/layers/data/routeLayer.tsx
 import { colorManipulator, type DataFrame, type GrafanaTheme2 } from '@grafana/data';
 import { type MapLayerOptions } from '@grafana/schema';
-import { DEFAULT_MARKER_STYLE, getMarkerValues, type MarkerStyleConfig } from './dimensions';
+import {
+  DEFAULT_MARKER_STYLE,
+  getMarkerLayerStyle,
+  getMarkerValues,
+  type MarkerLayerStyle,
+  type MarkerStyleConfig,
+} from './dimensions';
 import { type LonLat } from './gazetteer';
 import { getLayerFrames, resolveLayers, ROUTE_LAYER_TYPE } from './layers';
 import { getFramePositions, getLocationMatchers } from './location';
@@ -45,6 +51,11 @@ export interface GeoRoute {
    */
   segments: boolean;
   arrow: RouteArrow;
+  /**
+   * The fixed text of the style. Core draws it only on the one line (`routeStyle`): the segments have no text, so a
+   * text from a field draws nothing.
+   */
+  text?: { label: string; color: string; style: NonNullable<MarkerLayerStyle['text']> };
   /** The index of the layer in the core layer list. A later layer draws on top. */
   layerIndex: number;
 }
@@ -67,7 +78,17 @@ function getRoute(
   const style: RouteStyleConfig = { ...DEFAULT_ROUTE_CONFIG.style, ...layer.config?.style };
   const arrow = layer.config?.arrow ?? DEFAULT_ROUTE_CONFIG.arrow;
   const segments = hasStyleField(style) || arrow !== 0;
-  const base = { segments, arrow, layerIndex };
+  const textStyle = getMarkerLayerStyle(style, theme).text;
+  const text =
+    !segments && style.text?.fixed && textStyle
+      ? {
+          label: style.text.fixed,
+          // Core `textLabel`: the fixed color, with no opacity.
+          color: theme.visualization.getColorByName(style.color?.fixed ?? DEFAULT_MARKER_STYLE.color.fixed),
+          style: textStyle,
+        }
+      : undefined;
+  const base = { segments, arrow, layerIndex, text };
   const frame = getLayerFrames(frames, layer, queryRefIds)[0];
   if (!frame) {
     return { ...base, points: [] };

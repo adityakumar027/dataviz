@@ -1,6 +1,9 @@
 import { type EChartsOption } from 'echarts';
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { applyForceLayoutHoverFade } from 'lib/echarts/relations/forceHoverFade';
+
+registerTestFamily('relations');
 
 const graphOption = (layoutAnimation: boolean): EChartsOption => ({
   series: [

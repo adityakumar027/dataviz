@@ -61,7 +61,7 @@ export function getMatrixHeatmapVisualMap({
   placement = 'right',
   scheme,
   seriesIndex,
-}: MatrixHeatmapVisualMapOptions): VisualMapComponentOption {
+}: MatrixHeatmapVisualMapOptions): VisualMapComponentOption[] {
   return getHeatmapVisualMap({
     valueMin: data.valueMin,
     valueMax: data.valueMax,

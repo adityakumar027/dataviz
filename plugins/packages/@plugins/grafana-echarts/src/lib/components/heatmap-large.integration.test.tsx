@@ -2,8 +2,8 @@ import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/
 import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
 import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { act, screen } from '@testing-library/react';
-import { readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
-import { type CellRect, cellRects, heatmapCanvasOptions, renderHeatmap } from 'test/heatmapCanvas';
+import { DEFAULT_LAYER_SELECTOR, readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
+import { axisLabelYs, type CellRect, cellRects, heatmapCanvasOptions, renderHeatmap } from 'test/heatmapCanvas';
 import { defaultTimeRange } from 'test/panel';
 import { dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
@@ -149,8 +149,6 @@ describe('binned heatmap in large mode', () => {
     }
   });
 
-  // The handles of a continuous color scale select a value range, and ECharts hides each series item that has
-  // a value out of the range. One item of the large mode is a group of cells that can have different values.
   it('shows the histogram of the column of the cell below the pointer', async () => {
     const chart = await renderTooltipPanel({
       frames: [cellsFrame()],
@@ -173,7 +171,12 @@ describe('binned heatmap in large mode', () => {
     }
   });
 
-  it('hides only the cells out of the range of the color scale when a handle divides a color group', async () => {
+  // The handles of a continuous color scale select a value range, and ECharts hides each series item that has
+  // a value out of the range. One item of the large mode is a group of cells that can have different values.
+  it.each<[string, Partial<PanelOptions>]>([
+    ['a gradient', {}],
+    ['a core scheme', { heatmapColorScheme: 'Turbo', color: { steps: 4 } }],
+  ])('hides only the cells out of the range when a handle divides a color group: %s', async (_, options) => {
     // Values 0 to 1,000: more than 256 values, so a group is one of 256 color levels. The values 98 to 101
     // have one level, and the cell with 98 is the first cell of the group.
     const frame = cellsFrame();
@@ -183,7 +186,7 @@ describe('binned heatmap in large mode', () => {
       frames: [frame],
       seriesType: 'heatmap',
       family: 'heatmap',
-      options: heatmapCanvasOptions(),
+      options: heatmapCanvasOptions(options),
     });
     /** The fill of the cell that the last paint drew at the cell with this index in the frame. */
     const fillOf = (index: number) => {
@@ -199,7 +202,8 @@ describe('binned heatmap in large mode', () => {
 
     // The lower handle of the color scale goes to 101.
     // https://echarts.apache.org/en/api.html#action.visualMap.selectDataRange
-    const action = { type: 'selectDataRange', visualMapIndex: 0, selected: [101, 1000] };
+    const visualMapIndex = (chart.getOption().visualMap as unknown[]).length - 1;
+    const action = { type: 'selectDataRange', visualMapIndex, selected: [101, 1000] };
     act(() => chart.dispatchAction(action, { flush: true }));
 
     expect(fillOf(101)).toBe(fill101);
@@ -214,12 +218,33 @@ describe('binned heatmap in large mode', () => {
       frames: [perCellFrame],
       seriesType: 'heatmap',
       family: 'heatmap',
-      options: heatmapCanvasOptions(),
+      options: heatmapCanvasOptions(options),
     });
     act(() => perCell.dispatchAction(action, { flush: true }));
     const shown = cellRects(readCanvasLayer(perCell.getDom(), SERIES_LAYER_SELECTOR)).filter(
       (cell) => cell.fillStyle !== 'rgba(0, 0, 0, 0)'
     );
     expect(shown).toHaveLength(drawn().length - 1);
+  });
+
+  it('marks a value next to the value of the hovered cell on the color scale of a core scheme', async () => {
+    const frame = cellsFrame();
+    frame.fields[2].values = frame.fields[2].values.map((_, index) => index % 1001);
+    const chart = await renderTooltipPanel({
+      frames: [frame],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions({ heatmapColorScheme: 'Turbo', color: { steps: 4 } }),
+    });
+    const texts = () => axisLabelYs(readCanvasLayer(chart.getDom(), DEFAULT_LAYER_SELECTOR)).map(({ text }) => text);
+    const scaleLabels = texts();
+    for (const value of [240, 620, 990]) {
+      const center = [START + (Math.floor(value / ROWS) + 0.5) * STEP, (value % ROWS) + 0.5];
+      const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, center);
+      await dispatch(chart, 'mousemove', x, y);
+      const [marker, ...rest] = texts().filter((text) => !scaleLabels.includes(text));
+      expect(rest).toEqual([]);
+      expect(Math.abs(Number(marker) - value)).toBeLessThanOrEqual(1000 / 256);
+    }
   });
 });

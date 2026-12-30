@@ -31,6 +31,18 @@
       "groupName": "react",
       "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
       "matchUpdateTypes": ["minor", "patch"]
+    },
+    {
+      "description": "The org config forces fix(security/<severity>/<path>) on security updates, which pr-title.sh rejects. A commitMessagePrefix replaces the forced type and scope",
+      "matchJsonata": ["isVulnerabilityAlert = true"],
+      "commitMessagePrefix": "chore(deps):",
+      "commitMessageAction": "update"
+    },
+    {
+      "description": "A security update of a runtime dependency goes in the panel changelogs",
+      "matchJsonata": ["isVulnerabilityAlert = true"],
+      "matchDepTypes": ["dependencies"],
+      "commitMessagePrefix": "fix(deps):"
     }
   ]
 }

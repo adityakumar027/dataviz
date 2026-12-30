@@ -511,8 +511,14 @@ test.describe('touch', () => {
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     };
 
+    const pinnedTooltip = page
+      .locator('[data-echarts-tooltip]')
+      .filter({ has: page.getByRole('button', { name: 'Close' }) });
+
     await tap(lineCanvas);
+    await expect(pinnedTooltip).toBeVisible();
     await tap(text);
+    await expect(pinnedTooltip).toBeHidden();
     await tap(barsCanvas);
     await expect(syncLine(line)).toBeVisible();
   });

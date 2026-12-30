@@ -96,6 +96,23 @@ describe('useLegendHighlight', () => {
     expect(dispatched).toEqual([]);
   });
 
+  it('addresses a target by the name of its series, with no series index', () => {
+    const bus = new EventBusSrv();
+    const { ref, dispatched } = createFakeChart();
+    const seriesModule = {
+      getLegendHighlightTargets: (_ctx: ChartContext, label: string) => [{ seriesName: label }],
+    } as unknown as ChartModule;
+    renderHook(() => useLegendHighlight(ref, seriesModule, ctx, bus));
+
+    hover(bus, 'api');
+    bus.publish(new DataHoverClearEvent());
+
+    expect(dispatched).toEqual([
+      { type: 'highlight', seriesName: 'api' },
+      { type: 'downplay', seriesName: 'api' },
+    ]);
+  });
+
   // Families that opt out must not even subscribe, so a legend hover stays inert.
   it('never subscribes for a family with no highlight targets', () => {
     const bus = new EventBusSrv();

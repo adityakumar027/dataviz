@@ -1,29 +1,53 @@
-import { type DataFrame, type FieldConfigEditorBuilder } from '@grafana/data';
+import { type DataFrame, type FieldConfigEditorBuilder, type PanelOptionsEditorBuilder } from '@grafana/data';
 import {
   cartesianXYChartCategoryName,
   pointShapeOptions,
+  seriesMappingOptions,
   XY_POINT_STROKE_WIDTH_DEFAULT,
   xyShowOptions,
 } from 'editor/cartesian';
 import { seriesTypePath } from 'editor/constants';
-import { type EChartsGraphFieldConfig } from 'editor/types';
+import { type EChartsGraphFieldConfig, type SeriesTypeOption } from 'editor/types';
 import { framesHaveTimeField } from 'lib/echarts/converters/frames';
+import { applySeriesMapping } from 'lib/grafana/fields/seriesMapping';
+import { type PanelOptions } from 'types';
+
+const isScatter = (type: SeriesTypeOption | undefined) => type === 'scatter' || type === 'effectScatter';
+
+// The field config builder gives the panel options as `unknown`.
+const isPanelOptions = (options: unknown): options is PanelOptions => typeof options === 'object' && options !== null;
 
 /**
- * True for a scatter panel with no time field, which draws on a number x axis (`isNumberXScatter`). Grafana 13.2 and
- * older give no `context`, so the panel type is not known, and the setting shows.
+ * True for a scatter panel that draws on a number x axis (`isNumberXScatter`): the frames of its "Series mapping" have
+ * no time field. Grafana 13.2 and older give no `context`, so the panel type is not known, and the setting shows for
+ * data with no time field.
  * https://github.com/grafana/grafana/pull/132398
  */
-function isXYChart(data: DataFrame[] | undefined, context: { options?: unknown } | undefined): boolean {
-  if (framesHaveTimeField(data ?? [])) {
-    return false;
-  }
+function isXYChart(data: DataFrame[] = [], context: { options?: unknown } | undefined): boolean {
   const options = context?.options;
-  if (typeof options !== 'object' || options === null) {
-    return true;
+  if (!isPanelOptions(options)) {
+    return !framesHaveTimeField(data);
   }
-  const type = seriesTypePath in options ? options[seriesTypePath] : undefined;
-  return type === 'scatter' || type === 'effectScatter';
+  return (
+    isScatter(options[seriesTypePath]) && !framesHaveTimeField(applySeriesMapping(data, 'scatter', options).frames)
+  );
+}
+
+/**
+ * Register "Series mapping" of core XY chart. Applied by `applySeriesMapping`, with the `series` option of core.
+ * https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/xy-chart/#series-mapping
+ */
+export function addCartesianSeriesMappingOption(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+  builder.addRadio({
+    path: 'mapping',
+    name: 'Series mapping',
+    category: [cartesianXYChartCategoryName],
+    description:
+      'Auto draws each number field against the time field, else against the first number field. Manual draws only the series that the panel defines.',
+    defaultValue: 'auto',
+    settings: { options: seriesMappingOptions },
+    showIf: (options) => isScatter(options[seriesTypePath]),
+  });
 }
 
 /**

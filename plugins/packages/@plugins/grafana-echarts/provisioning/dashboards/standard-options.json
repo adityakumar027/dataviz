@@ -237,6 +237,55 @@
       ],
       "title": "ECharts No value \u2014 category bar (empty Admin value)",
       "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "A NaN bar draws no label, so its long No value text must not shrink the labels of the other bars. Compare the label size with a narrow and a wide panel.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data available for this category at all"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "id": 5,
+      "options": {
+        "seriesType": "bar",
+        "showValues": "always",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "category,Budget,Actual\nQ1,110,95\nQ2,NaN,98\nQ3,130,120\nQ4,105,101"
+        }
+      ],
+      "title": "ECharts No value — NaN bar with value labels",
+      "type": "grafana-echartscartesian-panel"
     }
   ],
   "refresh": "",

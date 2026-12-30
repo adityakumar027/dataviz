@@ -2,7 +2,12 @@ import { getHierarchyIssue } from './hierarchyIssue';
 import { type VizLegendItem } from '@grafana/ui';
 import { type FieldConfigSource } from '@grafana/data';
 import { frameToHierarchy, getHierarchyValueFields, type HierarchyData } from 'lib/echarts/converters/hierarchy';
-import { getFlameGraphSeries, getFlameGraphViewport, makeFlameGraphColor } from 'lib/echarts/options/flameGraph';
+import {
+  getFlameGraphSeries,
+  getFlameGraphViewport,
+  isRootAtBottom,
+  makeFlameGraphColor,
+} from 'lib/echarts/options/flameGraph';
 import {
   getSunburstSeries,
   getTreemapSeries,
@@ -74,7 +79,11 @@ export const hierarchyChartModule: ChartModule = {
   // The flame graph is one row for each level, so it can be higher than the panel.
   getViewport(ctx, viewRoot) {
     const data = ctx.seriesType === 'flamegraph' ? getHierarchyData(ctx) : null;
-    return data ? getFlameGraphViewport(data, getHiddenRootNames(data, ctx.fieldConfig), viewRoot) : undefined;
+    if (!data) {
+      return undefined;
+    }
+    const viewport = getFlameGraphViewport(data, getHiddenRootNames(data, ctx.fieldConfig), viewRoot);
+    return { ...viewport, startsAtBottom: isRootAtBottom(ctx.options) };
   },
 
   buildOption(

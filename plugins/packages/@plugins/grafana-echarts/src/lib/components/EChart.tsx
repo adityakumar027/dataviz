@@ -49,6 +49,7 @@ import { type ReplacedChartState, readReplacedChartState, useChartOption } from 
 import { useChartResize } from './hooks/useChartResize';
 import { CURSOR_SYNC_LINE_STYLE, CURSOR_SYNC_LINE_Y_STYLE, useCursorSync } from './hooks/useCursorSync';
 import { useGutterSync } from './hooks/useGutterSync';
+import { useSeriesHover } from './hooks/useSeriesHover';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
 import { ResetZoomButton } from './ResetZoomButton';
@@ -88,8 +89,9 @@ interface Props {
 
 /**
  * The first pixel of the chart that a window of `plotHeight` shows, for a box of `height` that is scrolled to
- * `scrollTop`. The window moves when the rows in view come to less than half a panel from its edge, and then has
- * them in its middle. Thus a scroll draws the chart again after each half panel, and not at each scroll step.
+ * `scrollTop`, both from the edge where the chart starts. The window moves when the rows in view come to less than
+ * half a panel from its edge, and then has them in its middle. Thus a scroll draws the chart again after each half
+ * panel, and not at each scroll step.
  */
 function getPlotTop(top: number, scrollTop: number, height: number, plotHeight: number, chartHeight: number): number {
   const last = chartHeight - plotHeight;
@@ -137,6 +139,13 @@ export const EChart: React.FC<Props> = ({
       typeof chartModule.rebuildOnResize === 'function'
         ? chartModule.rebuildOnResize(chartContext)
         : chartModule.rebuildOnResize === true,
+    [chartContext, chartModule]
+  );
+  const updateAxesOnResize = useMemo(
+    () =>
+      typeof chartModule.updateAxesOnResize === 'function'
+        ? chartModule.updateAxesOnResize(chartContext)
+        : chartModule.updateAxesOnResize === true,
     [chartContext, chartModule]
   );
 
@@ -247,17 +256,23 @@ export const EChart: React.FC<Props> = ({
   const gutter = useGutterSync(isPreview ? null : chart, scrollRef, { chartContext, width, height, panelWidth });
   // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
   const plotWidth = Math.max(0, width - scrollbarWidth - gutter.left - gutter.right);
-  const chartHeight = isPreview ? height : Math.max(height, viewport?.minHeight ?? 0);
-  const scrolls = chartHeight > height;
+  const startsAtBottom = viewport?.startsAtBottom === true;
+  // With a fractional height, Chromium can scroll a `column-reverse` box 1 px past the root. The first step of the
+  // mouse wheel then moves the chart and not the page.
+  const boxHeight = startsAtBottom ? Math.floor(height) : height;
+  const chartHeight = isPreview ? boxHeight : Math.max(boxHeight, viewport?.minHeight ?? 0);
+  const scrolls = chartHeight > boxHeight;
   // A chart that is higher than three panels draws only a window of three panels around the rows in view, so the
   // size of the canvas and the frames that a draw paints do not grow with the depth of a profile. The box scrolls
   // the window, and a scroll near the edge of the window moves it.
-  const plotHeight = Math.min(chartHeight, 3 * height);
+  const plotHeight = Math.min(chartHeight, 3 * boxHeight);
   const [plotTop, setPlotTop] = useState(0);
+  const plotRest = chartHeight - plotTop - plotHeight;
   const moveWindow = useCallback(() => {
     const scrollTop = scrollRef.current?.scrollTop ?? 0;
-    setPlotTop((top) => getPlotTop(top, scrollTop, height, plotHeight, chartHeight));
-  }, [height, plotHeight, chartHeight]);
+    const fromStart = startsAtBottom ? -scrollTop : scrollTop;
+    setPlotTop((top) => getPlotTop(top, fromStart, boxHeight, plotHeight, chartHeight));
+  }, [startsAtBottom, boxHeight, plotHeight, chartHeight]);
   // A new size or a new chart height can leave the rows in view outside the window.
   useLayoutEffect(moveWindow, [moveWindow]);
   useLayoutEffect(() => {
@@ -292,6 +307,8 @@ export const EChart: React.FC<Props> = ({
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
     // Not for a chart with only a viewport (the flame graph): it does not read the grid width.
     measureGrid: rebuildOnResize,
+    // A preview keeps its size (see `useChartResize` below).
+    updateAxesOnResize: updateAxesOnResize && !isPreview,
     viewRoot,
     tooltipSink,
     tooltipPointerTime: getTooltipPointerTime,
@@ -324,6 +341,12 @@ export const EChart: React.FC<Props> = ({
     chartLeft: gutter.left,
     width: plotWidth,
     height: plotHeight,
+  });
+  // Only a cartesian chart publishes the hovered series. Relations and multivariate only react (`useLegendHighlight`).
+  useSeriesHover(!isPreview && chartContext.family === 'cartesian' ? chart : null, panelDOMRef, {
+    chartModule,
+    chartContext,
+    pinned: tooltipState.pinned,
   });
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
   // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
@@ -469,8 +492,9 @@ export const EChart: React.FC<Props> = ({
         ref={scrollRef}
         style={{
           width,
-          height,
+          height: boxHeight,
           overflow: scrolls ? 'hidden auto' : undefined,
+          ...(startsAtBottom && { display: 'flex', flexDirection: 'column-reverse' }),
           boxSizing: 'border-box',
           paddingLeft: gutter.left,
           paddingRight: gutter.right,
@@ -487,10 +511,13 @@ export const EChart: React.FC<Props> = ({
           style={{
             width: plotWidth,
             height: plotHeight,
+            // Without this, a resize near the deepest level can move the rows in view in WebKit.
+            flexShrink: 0,
             // The window is at its place in the chart, and the margins make the box as high as the chart.
-            marginTop: plotTop,
-            marginBottom: chartHeight - plotTop - plotHeight,
+            marginTop: startsAtBottom ? plotRest : plotTop,
+            marginBottom: startsAtBottom ? plotTop : plotRest,
             touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
+            letterSpacing: viewport && 'normal',
           }}
           role={accessibleText === undefined ? undefined : 'img'}
           aria-label={accessibleText}

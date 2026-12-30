@@ -445,7 +445,7 @@ export function useTouchGestures(
         set.push({ min, max });
       }
       if (set.length > 0) {
-        // A local view of the y axes: the next option rebuild (a refresh) draws its own y range again. A second
+        // A local view of the y axes: a refresh or a resize draws its own y range again. A second
         // select on this view keeps the limits from before the first select.
         yZoom = { before: yZoom && sameLimits(now, yZoom.set) ? yZoom.before : now, set };
         chart.setOption({ yAxis: set });
@@ -459,7 +459,7 @@ export function useTouchGestures(
       latest.current.tooltip.dismiss();
       const zoom = yZoom;
       yZoom = undefined;
-      // After an option rebuild (a refresh), the y axes have their own limits again. The limits from before the
+      // After a refresh or a resize, the y axes have their own limits again. The limits from before the
       // select are for the old data, so the double tap does not restore them.
       if (zoom && sameLimits(yLimits(), zoom.set)) {
         chart.setOption({ yAxis: zoom.before });

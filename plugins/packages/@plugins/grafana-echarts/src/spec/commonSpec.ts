@@ -20,11 +20,11 @@ import {
 import { object, type ValueSchema } from 'renderer/chartOptions';
 
 /** The schema of an object with each key of `T`, a type of Grafana. */
-const objectOf = <T>(properties: Record<keyof T, ValueSchema>, required: Array<keyof T & string> = []) =>
+export const objectOf = <T>(properties: Record<keyof T, ValueSchema>, required: Array<keyof T & string> = []) =>
   object(properties, required);
 
 /** The schema of a string union of Grafana. A union has no values at run time, so the type check compares the keys. */
-const oneOf = <T extends string>(values: Record<T, true>): ValueSchema => ({ enum: Object.keys(values) });
+export const oneOf = <T extends string>(values: Record<T, true>): ValueSchema => ({ enum: Object.keys(values) });
 
 const string: ValueSchema = { type: 'string' };
 /** JSON has no `-Infinity`, so an open end is `null`. */

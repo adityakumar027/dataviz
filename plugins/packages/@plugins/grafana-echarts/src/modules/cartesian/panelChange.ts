@@ -1,17 +1,23 @@
-// The panel change handler of the cartesian panel: a switch from core Time series or core Histogram keeps its
-// options and overrides.
+// The panel change handler of the cartesian panel: a switch from core Time series, core Bar chart or core Histogram
+// keeps its options and overrides.
 // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
 // The mapping is the Time series adapter in lib/grafana/panelChange.
 import { type FieldConfigSource, type PanelModel } from '@grafana/data';
+import { VizOrientation } from '@grafana/schema';
+import {
+  CARTESIAN_BAR_BORDER_WIDTH_DEFAULT,
+  CARTESIAN_BAR_FILL_OPACITY_DEFAULT,
+  CARTESIAN_SHOW_VALUES_DEFAULT,
+} from 'editor/cartesian';
 import { seriesTypePath } from 'editor/constants';
 import { writeFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
 import { isObject, pick } from 'lib/grafana/panelChange/objects';
 import { timeseriesAdapter } from 'lib/grafana/panelChange/timeseries';
 
 /**
- * The options after a change from `prevPluginId`. For core Time series and core Histogram, it also changes
- * `panel.fieldConfig`, because the type change clears the custom field config. A change from core Histogram sets
- * the `histogram` series type. For each other type, it changes nothing.
+ * The options after a change from `prevPluginId`. For core Time series, core Bar chart and core Histogram, it also
+ * changes `panel.fieldConfig`, because the type change clears the custom field config. A change from core Histogram
+ * sets the `histogram` series type. For each other type, it changes nothing.
  * Scenes `VizPanel.changePluginType` reads no field config back from the handler, but `panel.fieldConfig` is its
  * state object. So the handler changes that object in place (`writeFieldConfig`), and the panel component applies
  * it on its next render.
@@ -23,38 +29,75 @@ export function cartesianPanelChangeHandler(
   prevOptions: Record<string, unknown>,
   prevFieldConfig: FieldConfigSource
 ): Record<string, unknown> {
+  // Scenes replaces the options with a result that is not empty. So each result starts from the options that the panel
+  // has: the ones that Grafana cached for this panel type, or the ones of a clicked suggestion card. Only a card has
+  // `suggestedOptions` (`suggestions.ts`), and each result leaves it out, so a dashboard does not save it.
+  // Grafana applies the options of a card before it calls the handler:
+  // https://github.com/grafana/grafana/blob/main/public/app/features/dashboard-scene/panel-edit/PanelOptionsPane.tsx
+  const { suggestedOptions, ...existing }: Record<string, unknown> = isObject(panel.options) ? panel.options : {};
   if (prevPluginId === 'histogram') {
     // The `histogram` series type reads the core option paths and the core field config paths (`getHistogramFieldStyles`),
     // so the handler copies them with no change. Grafana skips an override of a property that is not registered.
     writeFieldConfig(panel, structuredClone(prevFieldConfig));
     return {
-      // Scenes replaces the options with a result that is not empty. So the result starts from the options that
-      // Grafana cached for this panel type: a change to core Histogram and back keeps the cartesian options.
-      ...(isObject(panel.options) ? panel.options : {}),
+      ...existing,
       ...pick(prevOptions, ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', 'legend', 'tooltip']),
       [seriesTypePath]: 'histogram',
     };
   }
-  if (prevPluginId !== 'timeseries') {
+  if (prevPluginId !== 'timeseries' && prevPluginId !== 'barchart') {
     // Scenes keeps the options for an empty result.
-    return {};
+    return suggestedOptions === undefined ? {} : existing;
   }
+  // The custom field config of core Bar chart is a subset of the one of core Time series, so one adapter maps the two.
   const imported = timeseriesAdapter.translate({
     type: prevPluginId,
     options: prevOptions,
     fieldConfig: { defaults: { ...prevFieldConfig.defaults }, overrides: prevFieldConfig.overrides },
   });
   writeFieldConfig(panel, imported.fieldConfig);
-  // Scenes replaces the options with a result that is not empty, so keep the ones the panel already has,
-  // such as the options of a suggestion or the ones Grafana cached for the cartesian panel.
-  const existing = isObject(panel.options) ? panel.options : {};
-  const panelSeriesType = existing[seriesTypePath];
-  // The Time series mapping always writes `seriesType` from the core draw style. Suggestion cards set only
-  // `seriesType`, so keep their non-default value over the mapped one; `Auto` and an unset value still map.
-  const keepPanelSeriesType = typeof panelSeriesType === 'string' && panelSeriesType !== 'Auto';
   return {
     ...existing,
-    ...imported.options,
-    ...(keepPanelSeriesType ? { [seriesTypePath]: panelSeriesType } : {}),
+    ...(prevPluginId === 'barchart' ? barChartOptions(prevOptions, prevFieldConfig) : imported.options),
+    // The user clicked a card, so its options win over the core options.
+    ...(isObject(suggestedOptions) ? suggestedOptions : {}),
+  };
+}
+
+/** The core Bar chart options that the cartesian panel has with the same path and the same values. */
+const BAR_CHART_SAME_OPTIONS = [
+  'xField',
+  'orientation',
+  'xTickLabelMaxLength',
+  'xTickLabelSpacing',
+  'stacking',
+  'groupWidth',
+  'fullHighlight',
+  'colorByField',
+  'tooltip',
+  'legend',
+  'text',
+];
+
+/**
+ * The cartesian options from core Bar chart. `barWidth` and `barRadius` are not copied: core sets them as a share of
+ * the slot and of the bar, and this panel as a percent of the category and in px (parity/barchart.md).
+ * Core: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/barchart/panelcfg.cue
+ */
+function barChartOptions(options: Record<string, unknown>, fieldConfig: FieldConfigSource): Record<string, unknown> {
+  const custom = isObject(fieldConfig.defaults.custom) ? fieldConfig.defaults.custom : {};
+  return {
+    // An unset option stays in the result as `undefined`, so it clears the value that Grafana cached.
+    ...Object.fromEntries(BAR_CHART_SAME_OPTIONS.map((key) => [key, structuredClone(options[key])])),
+    [seriesTypePath]: 'bar',
+    showValues: options.showValue ?? CARTESIAN_SHOW_VALUES_DEFAULT,
+    // Core turns a positive angle clockwise, and ECharts turns it counterclockwise. On horizontal bars, core rotates
+    // the labels of the value axis, and `xTickRotate` rotates the category names.
+    // https://echarts.apache.org/en/option.html#xAxis.axisLabel.rotate
+    xTickRotate: options.orientation === VizOrientation.Horizontal ? 0 : 0 - Number(options.xTickLabelRotation ?? 0),
+    lineWidth: custom.lineWidth ?? CARTESIAN_BAR_BORDER_WIDTH_DEFAULT,
+    barFillOpacity: custom.fillOpacity ?? CARTESIAN_BAR_FILL_OPACITY_DEFAULT,
+    // A change from core Time series sets `false`, and Grafana can keep that value for this panel type.
+    barsIncludeZero: true,
   };
 }

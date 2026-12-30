@@ -3,6 +3,7 @@ import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadStat } from 'lib/echarts/families/loadStat';
 import { addStandardDataReduceOptions } from 'lib/grafana/editor/common/standardReducer';
 import { STAT_FIELD_OPTIONS } from 'lib/grafana/editor/stat/standardOptions';
 import { addStatStyleOptions } from 'lib/grafana/editor/stat/styles';
@@ -24,7 +25,7 @@ initPluginTranslations(__PLUGIN_ID__);
 //
 // `stat` is the family's only render type, so there is no "Chart type" picker: the shared Panel's `'Auto'`
 // resolver returns it for this family. The panel has no legend and no tooltip, as core Stat.
-export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('stat'))
+export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('stat', loadStat))
   .useFieldConfig({ standardOptions: STAT_FIELD_OPTIONS })
   .setPanelOptions((builder) => {
     // "Value options": the reducer for each field, or one value for each row. Core Stat's default is the last

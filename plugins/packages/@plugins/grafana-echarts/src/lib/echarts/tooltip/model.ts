@@ -59,6 +59,14 @@ function tooltipColor(color: CallbackDataParams['color']): string | undefined {
 }
 
 /**
+ * The color mark of an item. The fill of an XY chart point has the fill opacity, and its stroke is the solid series
+ * color.
+ */
+export function tooltipItemColor({ seriesType, color, borderColor }: CallbackDataParams): string | undefined {
+  return tooltipColor((isSymbolSeriesType(seriesType) && borderColor) || color);
+}
+
+/**
  * Build a resolver that indexes into an ordered list of per-series formatters by
  * the given key, falling back when the index is missing or out of range.
  */
@@ -294,8 +302,7 @@ export function buildTooltipModel(
 
     return [
       {
-        // The fill of an XY chart point has the fill opacity, and its stroke is the solid series color.
-        color: tooltipColor((isSymbolSeriesType(item.seriesType) && item.borderColor) || item.color),
+        color: tooltipItemColor(item),
         label: getLabel(item, header.value),
         rawValue: tooltipNumeric(item.value) ?? null,
         value,

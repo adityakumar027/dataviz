@@ -57,6 +57,7 @@ export default defineConfig([
       '**/dist-app/',
       '**/dist-renderer/',
       '**/dist-renderer-harness/',
+      '**/dist-renderer-npm/',
       '**/artifacts/',
       '**/work/',
       '**/ci/',

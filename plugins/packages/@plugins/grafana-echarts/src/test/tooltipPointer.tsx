@@ -43,7 +43,8 @@ export const dispatch = async (
     const handler = (chart.getZr() as unknown as { handler: { dispatch: (t: string, e: unknown) => void } }).handler;
     // The event object is the DOM event of the ZRender event (`event.event`), so the modifier
     // keys reach the handlers as a real press gives them.
-    handler.dispatch(type, { zrX: x, zrY: y, offsetX: x, offsetY: y, preventDefault: () => undefined, ...modifiers });
+    const event = { zrX: x, zrY: y, offsetX: x, offsetY: y, preventDefault() {}, stopPropagation() {} };
+    handler.dispatch(type, { ...event, ...modifiers });
     // Let ECharts' tooltip timers and the hook's rAF flush settle.
     await new Promise((resolve) => setTimeout(resolve, DISPATCH_SETTLE_MS));
   });

@@ -22,7 +22,7 @@ import { type HistogramModel, isOrdinalHistogram } from 'lib/echarts/converters/
 import { getCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
 import { clipRectByRect } from 'lib/echarts/options/binnedHeatmap';
 import { getBarFillColor } from 'lib/echarts/options/bars';
-import { getScaleGradientStops } from 'lib/echarts/plotGradient';
+import { getScaleGradientStops } from 'lib/echarts/extensions/plotGradient';
 import {
   type GradientStop,
   getHueGradientStops,

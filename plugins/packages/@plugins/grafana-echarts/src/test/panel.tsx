@@ -27,6 +27,7 @@ import {
   SERIES_LAYER_SELECTOR,
   setupECharts,
 } from 'test/canvas';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { applyTestFieldConfig } from 'test/fieldConfig';
 import { type PanelOptions } from 'types';
 
@@ -71,12 +72,13 @@ export const getComponent = (
   panelOptionsOverrides?: Partial<PanelOptions>,
   panelDataOverrides?: Partial<PanelData>,
   panelPropsOverrides?: Partial<PanelProps<PanelOptions>>,
-  family: ChartFamily = 'cartesian',
+  family: ChartFamily = seriesType === 'heatmap' ? 'heatmap' : 'cartesian',
   // Field config (defaults + byName/byType overrides) applied to the frames and
   // passed to the panel, so overrides (e.g. a byName fixed color) reach the
   // converter exactly as they do in real Grafana.
   fieldConfig: FieldConfigSource = emptyFieldConfig
 ) => {
+  registerTestFamily(family);
   const defaultOptions = {
     legend: {
       showLegend: true,

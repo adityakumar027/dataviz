@@ -3,6 +3,7 @@ import { initPluginTranslations } from '@grafana/i18n';
 import { seriesTypePath } from 'editor/constants';
 
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadRelations } from 'lib/echarts/families/loadRelations';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 
 import { addAnimationOption } from 'lib/grafana/editor/common/animation';
@@ -63,7 +64,9 @@ const LEGEND_AND_TOOLTIP_DESCRIPTIONS: Record<string, string> = {
 };
 
 // Graph, sankey, and chord share one field-based node and link model.
-const relationsPlugin = new PanelPlugin<PanelOptions, EChartsRelationsFieldConfig>(makeLazyPanel('relations'))
+const relationsPlugin = new PanelPlugin<PanelOptions, EChartsRelationsFieldConfig>(
+  makeLazyPanel('relations', loadRelations)
+)
   .useFieldConfig({
     standardOptions: RELATIONS_FIELD_OPTIONS,
     disableStandardOptions: RELATIONS_DISABLED_FIELD_OPTIONS,

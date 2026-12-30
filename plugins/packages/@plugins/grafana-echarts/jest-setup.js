@@ -189,3 +189,22 @@ window.CanvasRenderingContext2D.prototype.quadraticCurveTo = function quadraticC
     this._path.push(this._events[this._events.length - 1]);
   }
 };
+
+// ECharts logs missing registrations and can still render a partial chart.
+// The time brush requests the optional toolbox even when the panel has none.
+const reportError = console.error;
+const missingModules = new Set();
+console.error = (...args) => {
+  const message = String(args[0]);
+  if (message.includes('is used but not imported') && !message.includes('Component toolbox is used')) {
+    missingModules.add(message);
+  }
+  reportError(...args);
+};
+afterEach(() => {
+  if (missingModules.size) {
+    const message = [...missingModules].join('\n');
+    missingModules.clear();
+    throw new Error(message);
+  }
+});

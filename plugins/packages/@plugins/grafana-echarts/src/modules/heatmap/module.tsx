@@ -5,6 +5,7 @@ import { cartesianOverrideOptions } from 'editor/cartesian';
 import { heatmapLegendCategoryName, seriesCategoryName } from 'editor/constants';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadHeatmap } from 'lib/echarts/families/loadHeatmap';
 import { addCartesianAnnotationOptions } from 'lib/grafana/editor/cartesian/annotations';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
@@ -39,7 +40,7 @@ initPluginTranslations(__PLUGIN_ID__);
 // overlay on top of the heatmap cells (see `frameHasCartesianOverride`).
 export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
   // Load core's heatmap transformer with the panel chunk, for "Calculate from data".
-  makeLazyPanel('heatmap', preloadHeatmapCalculator)
+  makeLazyPanel('heatmap', loadHeatmap, preloadHeatmapCalculator)
 )
   .useFieldConfig({
     standardOptions: STANDARD_FIELD_OPTIONS,
@@ -126,11 +127,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
     // frame has a time x field, as `frameToBinnedHeatmap` reads it.
     // shortcut: an overlay frame is read as a cell frame, so one with a first field that is not time hides
     // the options; filter with `frameHasCartesianOverride` if that occurs (it adds 4 KB to this entry file).
-    // The heatmap does not join the markers, so it has no "Enable annotation clustering" switch.
     addCartesianAnnotationOptions(
       builder,
-      (options, data) => options.heatmapLayout !== 'matrix' && (data ?? []).every(frameXIsTime),
-      false
+      (options, data) => options.heatmapLayout !== 'matrix' && (data ?? []).every(frameXIsTime)
     );
 
     return builder;

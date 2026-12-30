@@ -1,17 +1,34 @@
 // The checked-in specs against the options builder of each panel. To write the files again:
 // UPDATE_PANEL_SPECS=1 pnpm exec jest src/spec/panelSpec.test.ts
 import { execFileSync } from 'child_process';
-import { readFileSync, writeFileSync } from 'fs';
-import { join } from 'path';
+import { globSync, readFileSync, writeFileSync } from 'fs';
+import { basename, join } from 'path';
 import { PanelPlugin } from '@grafana/data';
 // https://ajv.js.org/json-schema.html#draft-2020-12
 import Ajv2020 from 'ajv/dist/2020';
-import { plugin as stat } from 'modules/stat/module';
+import { CARTESIAN_PRESETS } from 'modules/cartesian/presets';
+import { MULTIVARIATE_PRESETS } from 'modules/multivariate/presets';
+import { RELATIONS_PRESETS } from 'modules/relations/presets';
+import { STAT_PRESETS } from 'modules/stat/presets';
+import { ADAPTERS } from 'renderer/adapters';
 import { COMMON_FILE, COMMON_SPEC } from './commonSpec';
-import { PANELS, panelSpec } from './panelSpec';
+import { panelSpec } from './panelSpec';
+
+interface ProvisionedPanel {
+  type: string;
+  panels?: ProvisionedPanel[];
+}
 
 const STAT = 'grafana-echartsstat-panel';
 const readJson = (file: string) => JSON.parse(readFileSync(join(__dirname, file), 'utf8'));
+
+/** Each panel of `src/modules/`. */
+const PANELS = globSync('*/plugin.json', { cwd: join(__dirname, '../modules') })
+  .sort()
+  .map((file) => {
+    const manifest: Parameters<typeof panelSpec>[0]['manifest'] = readJson(`../modules/${file}`);
+    return { plugin: ADAPTERS[manifest.id].plugin, manifest };
+  });
 
 const SPECS = [
   { file: COMMON_FILE, spec: COMMON_SPEC },
@@ -24,14 +41,22 @@ if (process.env.UPDATE_PANEL_SPECS) {
   execFileSync('pnpm', ['exec', 'prettier', '--write', ...SPECS.map(({ file }) => join(__dirname, file))]);
 }
 
-/** The errors of a panel object against the checked-in spec of the stat panel, as `<path> <keyword>`. */
-function statErrors(panel: object) {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
-  ajv.addKeyword('x-panel');
-  // https://ajv.js.org/guide/combining-schemas.html
-  ajv.addSchema(readJson(COMMON_FILE));
-  const validate = ajv.compile(readJson(`${STAT}.json`));
-  validate(panel);
+const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
+ajv.addKeyword('x-panel');
+// https://ajv.js.org/guide/combining-schemas.html
+ajv.addSchema(readJson(COMMON_FILE));
+const validators = new Map(
+  PANELS.map(({ manifest: { id } }) => [id, ajv.compile<object>(readJson(`${id}.json`))] as const)
+);
+
+/** The errors of a panel object against the checked-in spec of the panel `id`, as `<path> <keyword>`. */
+function specErrors(id: string, panel: object) {
+  const validate = validators.get(id);
+  if (!validate) {
+    throw new Error(`${id} has no spec`);
+  }
+  // As JSON: a dashboard has no `undefined` and no `-Infinity`.
+  validate(JSON.parse(JSON.stringify(panel)));
   return (
     (validate.errors ?? [])
       // An `if` error says only that a `then` failed. The error of the `then` has the cause.
@@ -55,20 +80,134 @@ describe('panelSpec', () => {
   });
 });
 
-describe('the spec of the stat panel', () => {
-  it('accepts each stat panel of the provisioned dashboard', () => {
-    const { panels } = readJson('../../provisioning/dashboards/stat/stat-basics.json');
-    const stats = panels.filter((panel: { type: string }) => panel.type === STAT);
-    expect(stats.length).toBeGreaterThan(0);
-    expect(stats.flatMap(statErrors)).toEqual([]);
+/** The panels of the provisioned dashboards, also the panels in a row. `local` and `gdev` are not in the repo. */
+const PROVISIONED = globSync('{provisioning,lgtm/provisioning}/**/*.json', { cwd: join(__dirname, '../..') })
+  .filter((file) => !/dashboards\/(local|gdev)\//.test(file))
+  .flatMap((file) => {
+    const panels: ProvisionedPanel[] = readJson(`../../${file}`).panels ?? [];
+    return panels
+      .flatMap((panel) => [panel, ...(panel.panels ?? [])])
+      .map((panel) => ({ ...panel, file: basename(file) }));
   });
 
+/** The wrong values that a dashboard has on purpose. */
+const WRONG_ON_PURPOSE = [
+  // The histogram reads a negative bucket count or size as no value, as core Histogram.
+  'cartesian-histogram-parity.json /options/bucketCount minimum',
+  'cartesian-histogram-parity.json /options/bucketSize minimum',
+];
+
+describe.each(PANELS)('the spec of $manifest.id', ({ plugin, manifest: { id } }) => {
   it('accepts a new panel, with the default of each option', () => {
-    const panel = { type: STAT, options: stat.defaults, fieldConfig: stat.fieldConfigDefaults };
-    expect(panel.options).toHaveProperty('graphMode', 'area');
-    expect(statErrors(JSON.parse(JSON.stringify(panel)))).toEqual([]);
+    expect(Object.keys(plugin.defaults)).not.toEqual([]);
+    expect(specErrors(id, { type: id, options: plugin.defaults, fieldConfig: plugin.fieldConfigDefaults })).toEqual([]);
   });
 
+  // An option that the panel does not have is not an error here: a dashboard can have the options of a core panel.
+  it('accepts the values of the provisioned panels', () => {
+    const panels = PROVISIONED.filter((panel) => panel.type === id);
+    expect(panels.length).toBeGreaterThan(0);
+    const errors = panels.flatMap(({ file, ...panel }) => specErrors(id, panel).map((error) => `${file} ${error}`));
+    expect(
+      errors.filter((error) => !error.endsWith(' additionalProperties') && !WRONG_ON_PURPOSE.includes(error))
+    ).toEqual([]);
+  });
+});
+
+it.each([
+  ...CARTESIAN_PRESETS.map((preset) => ({ id: 'grafana-echartscartesian-panel', preset })),
+  ...STAT_PRESETS.map((preset) => ({ id: STAT, preset })),
+  ...RELATIONS_PRESETS.map((preset) => ({ id: 'grafana-relations-panel', preset })),
+  ...MULTIVARIATE_PRESETS.map((preset) => ({ id: 'grafana-echartsmultivariate-panel', preset })),
+])('the spec of $id accepts the preset $preset.name', ({ id, preset: { options, fieldConfig } }) => {
+  expect(specErrors(id, { type: id, options, fieldConfig })).toEqual([]);
+});
+
+// The options that a panel reads or saves, and that its options builder does not register or limits to fewer values.
+describe('saved options', () => {
+  it.each([
+    ['cartesian', 'hidden annotation lines', { annotations: { lines: { width: 0 }, regions: { opacity: 0 } } }],
+    ['cartesian', 'annotation clustering', { annotations: { clustering: -1, multiLane: true } }],
+    ['cartesian', 'stacking from before the Stacking option', { stackSeries: true }],
+    ['cartesian', 'a legend width in percent', { legend: { width: '35%' } }],
+    ['cartesian', 'the editor mode for JSON only', { editorMode: 'api' }],
+    ['cartesian', 'a label spacing that the picker does not have', { xTickLabelSpacing: 10 }],
+    ['cartesian', 'an empty bucket count', { bucketCount: 0 }],
+    ['gauge', 'the orientation of the previous panel', { orientation: 'horizontal' }],
+    ['geo', 'a layer with no type', { layers: [{ config: { showLegend: true } }] }],
+    ['heatmap', 'a text as an axis bound', { yAxis: { min: '20', max: 50 } }],
+    [
+      'heatmap',
+      'the calculation of core',
+      {
+        calculation: {
+          xBuckets: { mode: 'count', value: '10', scale: { type: 'symlog', log: 2, linearThreshold: 1 } },
+          yBuckets: { mode: 'size', scale: { type: 'symlog', log: 2, linearThreshold: 1 } },
+        },
+      },
+    ],
+    ['heatmap', 'the rows of core', { rowsFrame: { layout: 'le', yBucketScale: { type: 'symlog', log: 2 } } }],
+    ['heatmap', 'the selection mode of core', { selectionMode: 'xy' }],
+    ['heatmap', 'hidden annotation lines', { annotations: { lines: { width: 0 }, regions: { opacity: 0 } } }],
+    ['multivariate', 'the legend options of core', { legend: { calcs: ['max'], sortBy: 'Max', sortDesc: true } }],
+    ['parttowhole', 'a label position of a horizontal funnel', { funnelLabelPosition: 'top' }],
+    ['parttowhole', 'a label position of a vertical funnel', { funnelLabelPosition: 'left' }],
+    ['stat', 'the line graph mode of core', { graphMode: 'line' }],
+  ])('the %s spec accepts %s', (panel, _, options) => {
+    const id = `grafana-echarts${panel}-panel`;
+    expect(specErrors(id, { type: id, options })).toEqual([]);
+  });
+
+  it.each([
+    ['grafana-echartsgauge-panel', 'gauge'],
+    ['grafana-echartsgeo-panel', 'map'],
+    ['grafana-echartsheatmap-panel', 'heatmap'],
+    ['grafana-echartsstat-panel', 'stat'],
+    ['grafana-echartsstatetimeline-panel', 'custom'],
+    ['grafana-echartsstatushistory-panel', 'custom'],
+    ['grafana-echartsstream-panel', 'themeRiver'],
+  ])('the spec of %s accepts only the series type %s of its suggestions', (id, seriesType) => {
+    expect(specErrors(id, { type: id, options: { seriesType } })).toEqual([]);
+    expect(specErrors(id, { type: id, options: { seriesType: 'line' } })).toEqual(['/options/seriesType const']);
+  });
+
+  it.each([
+    'grafana-echartshierarchy-panel',
+    'grafana-echartsmultivariate-panel',
+    'grafana-echartsstream-panel',
+    'grafana-relations-panel',
+  ])('the spec of %s accepts the All tooltip of an old dashboard', (id) => {
+    expect(specErrors(id, { type: id, options: { tooltip: { mode: 'multi' } } })).toEqual([]);
+  });
+
+  it('the relations spec accepts the view that the panel saves', () => {
+    const id = 'grafana-relations-panel';
+    const errors = (options: object) => specErrors(id, { type: id, options });
+    expect(errors({ relationsViewZoom: 1.5, relationsViewCenter: [10, -20.5] })).toEqual([]);
+    expect(errors({ relationsViewCenter: [10] })).toEqual(['/options/relationsViewCenter minItems']);
+  });
+
+  it.each(['break', 'breakAll'])(
+    'the relations spec accepts the label overflow %s, which the panel migrates',
+    (value) => {
+      const id = 'grafana-relations-panel';
+      expect(specErrors(id, { type: id, options: { relationsLabelOverflow: value } })).toEqual([]);
+    }
+  );
+
+  it.each([
+    ['accepts a symlog scale', { scaleDistribution: { type: 'symlog', log: 10, linearThreshold: 1 } }, []],
+    ['accepts the accessible line style of core', { lineStyle: { fill: 'accessible' } }, []],
+    ['accepts the thresholds style of core for the series', { thresholdsStyle: { mode: 'series' } }, []],
+    ['rejects a wrong name', { lineWidht: 2 }, ['/fieldConfig/defaults/custom additionalProperties']],
+  ])('the custom field options of the cartesian spec: %s', (_, custom, errors) => {
+    const id = 'grafana-echartscartesian-panel';
+    expect(specErrors(id, { type: id, fieldConfig: { defaults: { custom } } })).toEqual(errors);
+  });
+});
+
+// The parts that each spec has.
+describe('the spec of the stat panel', () => {
   it.each([
     ['an option that a suggestion saves', { options: { seriesType: 'stat' } }],
     [
@@ -114,7 +253,7 @@ describe('the spec of the stat panel', () => {
       },
     ],
   ])('accepts %s', (_, panel) => {
-    expect(statErrors({ type: STAT, ...panel })).toEqual([]);
+    expect(specErrors(STAT, { type: STAT, ...panel })).toEqual([]);
   });
 
   it.each([
@@ -150,6 +289,6 @@ describe('the spec of the stat panel', () => {
       '/fieldConfig/overrides/0 required',
     ],
   ])('rejects %s', (_, panel, error) => {
-    expect(statErrors({ type: STAT, ...panel })).toEqual([error]);
+    expect(specErrors(STAT, { type: STAT, ...panel })).toEqual([error]);
   });
 });

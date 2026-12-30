@@ -31,6 +31,7 @@
 		"enabled": true,
 		"rules": {
 			"preset": "recommended",
+			"nursery": { "noImpliedEval": "error" },
 			"complexity": {
 				"noExcessiveCognitiveComplexity": "error",
 				"noForEach": "error",

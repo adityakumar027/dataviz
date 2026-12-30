@@ -4301,6 +4301,194 @@
           "csvContent": "name,lat,lon\nnone,0,0"
         }
       ]
+    },
+    {
+      "type": "geomap",
+      "title": "Core Geomap: Route: fixed text label",
+      "description": "A route layer through 8 cities with a fixed text. The text draws at the midpoint of the line, 10 px to the right.",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "gridPos": { "h": 11, "w": 12, "x": 0, "y": 231 },
+      "id": 43,
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": {
+        "view": { "id": "europe", "lat": 46, "lon": 14, "zoom": 4 },
+        "controls": { "showZoom": true, "mouseWheelZoom": true, "showAttribution": true },
+        "basemap": { "type": "osm-standard", "name": "Basemap" },
+        "layers": [
+          {
+            "type": "route",
+            "name": "Layer 1",
+            "config": {
+              "style": {
+                "color": { "fixed": "dark-blue" },
+                "size": { "fixed": 3, "min": 2, "max": 15 },
+                "opacity": 1,
+                "lineWidth": 2,
+                "text": { "mode": "fixed", "fixed": "Lisbon to Athens" },
+                "textConfig": {
+                  "fontSize": 16,
+                  "textAlign": "left",
+                  "textBaseline": "middle",
+                  "offsetX": 10,
+                  "offsetY": 0
+                }
+              },
+              "arrow": 0
+            },
+            "location": { "mode": "auto" },
+            "tooltip": true
+          }
+        ],
+        "tooltip": { "mode": "details" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "name,lat,lon,speed\nLisbon,38.7223,-9.1393,10\nMadrid,40.4168,-3.7038,20\nParis,48.8566,2.3522,30\nBerlin,52.52,13.405,40\nWarsaw,52.2297,21.0122,50\nVienna,48.21,16.37,60\nRome,41.9028,12.4964,70\nAthens,37.9838,23.7275,80"
+        }
+      ]
+    },
+    {
+      "type": "grafana-echartsgeo-panel",
+      "title": "ECharts Geo: Route: fixed text label",
+      "description": "A route layer through 8 cities with a fixed text. The text draws at the midpoint of the line, 10 px to the right.",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "gridPos": { "h": 11, "w": 12, "x": 12, "y": 231 },
+      "id": 44,
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": {
+        "view": { "id": "europe", "lat": 46, "lon": 14, "zoom": 4 },
+        "layers": [
+          {
+            "type": "route",
+            "name": "Layer 1",
+            "config": {
+              "style": {
+                "color": { "fixed": "dark-blue" },
+                "size": { "fixed": 3, "min": 2, "max": 15 },
+                "opacity": 1,
+                "lineWidth": 2,
+                "text": { "mode": "fixed", "fixed": "Lisbon to Athens" },
+                "textConfig": {
+                  "fontSize": 16,
+                  "textAlign": "left",
+                  "textBaseline": "middle",
+                  "offsetX": 10,
+                  "offsetY": 0
+                }
+              },
+              "arrow": 0
+            },
+            "location": { "mode": "auto" },
+            "tooltip": true
+          }
+        ],
+        "seriesType": "map"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "name,lat,lon,speed\nLisbon,38.7223,-9.1393,10\nMadrid,40.4168,-3.7038,20\nParis,48.8566,2.3522,30\nBerlin,52.52,13.405,40\nWarsaw,52.2297,21.0122,50\nVienna,48.21,16.37,60\nRome,41.9028,12.4964,70\nAthens,37.9838,23.7275,80"
+        }
+      ]
+    },
+    {
+      "type": "geomap",
+      "title": "Core Geomap: Route: fixed text and a color field, no text",
+      "description": "The same route and text, with the color from the `speed` field. Core draws the route as segments, and the segments have no text.",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "gridPos": { "h": 11, "w": 12, "x": 0, "y": 242 },
+      "id": 45,
+      "fieldConfig": { "defaults": { "color": { "mode": "continuous-GrYlRd" } }, "overrides": [] },
+      "options": {
+        "view": { "id": "europe", "lat": 46, "lon": 14, "zoom": 4 },
+        "controls": { "showZoom": true, "mouseWheelZoom": true, "showAttribution": true },
+        "basemap": { "type": "osm-standard", "name": "Basemap" },
+        "layers": [
+          {
+            "type": "route",
+            "name": "Layer 1",
+            "config": {
+              "style": {
+                "color": { "field": "speed", "fixed": "dark-blue" },
+                "size": { "fixed": 3, "min": 2, "max": 15 },
+                "opacity": 1,
+                "lineWidth": 2,
+                "text": { "mode": "fixed", "fixed": "Lisbon to Athens" },
+                "textConfig": {
+                  "fontSize": 16,
+                  "textAlign": "left",
+                  "textBaseline": "middle",
+                  "offsetX": 10,
+                  "offsetY": 0
+                }
+              },
+              "arrow": 0
+            },
+            "location": { "mode": "auto" },
+            "tooltip": true
+          }
+        ],
+        "tooltip": { "mode": "details" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "name,lat,lon,speed\nLisbon,38.7223,-9.1393,10\nMadrid,40.4168,-3.7038,20\nParis,48.8566,2.3522,30\nBerlin,52.52,13.405,40\nWarsaw,52.2297,21.0122,50\nVienna,48.21,16.37,60\nRome,41.9028,12.4964,70\nAthens,37.9838,23.7275,80"
+        }
+      ]
+    },
+    {
+      "type": "grafana-echartsgeo-panel",
+      "title": "ECharts Geo: Route: fixed text and a color field, no text",
+      "description": "The same route and text, with the color from the `speed` field. Core draws the route as segments, and the segments have no text.",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "gridPos": { "h": 11, "w": 12, "x": 12, "y": 242 },
+      "id": 46,
+      "fieldConfig": { "defaults": { "color": { "mode": "continuous-GrYlRd" } }, "overrides": [] },
+      "options": {
+        "view": { "id": "europe", "lat": 46, "lon": 14, "zoom": 4 },
+        "layers": [
+          {
+            "type": "route",
+            "name": "Layer 1",
+            "config": {
+              "style": {
+                "color": { "field": "speed", "fixed": "dark-blue" },
+                "size": { "fixed": 3, "min": 2, "max": 15 },
+                "opacity": 1,
+                "lineWidth": 2,
+                "text": { "mode": "fixed", "fixed": "Lisbon to Athens" },
+                "textConfig": {
+                  "fontSize": 16,
+                  "textAlign": "left",
+                  "textBaseline": "middle",
+                  "offsetX": 10,
+                  "offsetY": 0
+                }
+              },
+              "arrow": 0
+            },
+            "location": { "mode": "auto" },
+            "tooltip": true
+          }
+        ],
+        "seriesType": "map"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "name,lat,lon,speed\nLisbon,38.7223,-9.1393,10\nMadrid,40.4168,-3.7038,20\nParis,48.8566,2.3522,30\nBerlin,52.52,13.405,40\nWarsaw,52.2297,21.0122,50\nVienna,48.21,16.37,60\nRome,41.9028,12.4964,70\nAthens,37.9838,23.7275,80"
+        }
+      ]
     }
   ],
   "schemaVersion": 39,

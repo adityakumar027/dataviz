@@ -4,7 +4,7 @@ import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
 import { useCallback, useEffect, useState } from 'react';
 
 /**
- * Zoom in a flame graph: a click on a frame makes it as wide as the chart, and a click on a dimmed frame above it
+ * Zoom in a flame graph: a click on a frame makes it as wide as the chart, and a click on one of its dimmed ancestors
  * zooms out to that frame. A click on the frame that fills the width is left to the tooltip pin
  * (`useEChartsTooltip`). A `null` chart binds no listener.
  * Returns the id of the frame (`flameGraphFrameId`), which `buildOption` gets as `viewRoot`, and a reset to the

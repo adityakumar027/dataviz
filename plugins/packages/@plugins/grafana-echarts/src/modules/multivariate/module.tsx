@@ -6,6 +6,7 @@ import { seriesTypePath } from 'editor/constants';
 import { MULTIVARIATE_SERIES_TYPE_OPTIONS } from 'editor/radar';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadMultivariate } from 'lib/echarts/families/loadMultivariate';
 import { getMultivariateAxisNames } from 'lib/echarts/converters/multivariate';
 import { addAnimationOption } from 'lib/grafana/editor/common/animation';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
@@ -37,7 +38,7 @@ initPluginTranslations(__PLUGIN_ID__);
 // The "Chart type" picker toggles between them over the same frames; the shared
 // Panel resolves the multivariate chart module, which dispatches on the selected
 // seriesType.
-export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('multivariate'))
+export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('multivariate', loadMultivariate))
   .useFieldConfig({
     standardOptions: STANDARD_FIELD_OPTIONS,
     // Register `custom.hideFrom` so the legend visibility toggle's `byName`

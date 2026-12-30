@@ -1,6 +1,7 @@
-import { registerUpdateLifecycle } from 'echarts/core';
-import { type CartesianAxisModel } from 'echarts/types/src/coord/cartesian/AxisModel';
-import { type Text } from 'echarts/types/src/util/graphic';
+import type { registerUpdateLifecycle } from 'echarts/core';
+import type { CartesianAxisModel } from 'echarts/types/src/coord/cartesian/AxisModel';
+import type { Text } from 'echarts/types/src/util/graphic';
+import type { EChartsExtension } from './initializeECharts';
 
 type AxisPart = Pick<Text, 'anid' | 'ignore' | 'y' | 'getBoundingRect'>;
 
@@ -36,8 +37,8 @@ function showEndLabels({ axis }: CartesianAxisModel): void {
   }
 }
 
-export function registerAxisEndLabels(): void {
-  registerUpdateLifecycle('series:beforeupdate', (ecModel) => {
+function install(register: typeof registerUpdateLifecycle): void {
+  register('series:beforeupdate', (ecModel) => {
     ecModel.eachComponent('yAxis', (model: object) => {
       if (!isCartesianAxis(model)) {
         return;
@@ -49,3 +50,9 @@ export function registerAxisEndLabels(): void {
     });
   });
 }
+
+export const registerAxisEndLabels: EChartsExtension = {
+  id: '@grafana/axis-end-labels',
+  revision: 1,
+  afterUse: ({ registerUpdateLifecycle }) => install(registerUpdateLifecycle),
+};

@@ -39,6 +39,9 @@ On a cartesian chart, drag the labels of a y axis to pan that axis. The pan send
 The renderer omits Reset time range in both toolbar and chart-only views. Without `onRefresh`, zoom and pan
 stay within the supplied data; double-click zooms out within that data.
 
+When all the data is outside the visible time range, a chart with a time axis shows "Data outside time range" and a
+"Zoom to data" button. Without `onRefresh`, the button shows only when the supplied time range has data.
+
 Contract 1.17.0 permits these omissions. The renderer exports `optionalControls = []`.
 Reset-only rules (`renderer.76`, `renderer.77`) and the reset use of `spec.17` do not apply.
 The delivery checks verify that no optional control is shown, and exercise the required chart gestures.
@@ -153,7 +156,7 @@ To add an icon:
 The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/renderer/chartOptions.ts` makes that content from the options builder of each panel:
 
 - The `options` list has each panel option that the builder shows when the panel has its default options and the `options` of the chart row. An option that shows only in the Advanced editor mode has the `tier` `advanced`, and each other option has the `tier` `default`. The Renderer applies the options of each tier: it draws each panel in the Advanced editor mode, and ignores the `editorMode` of the viz spec (`renderer.68`). An option that shows only after a change of another option is not in the list.
-- The `fieldConfig` list has each registered field option, with its id as the `path`.
+- The `fieldConfig` list has each registered field option, with its id as the `path`. The `histogram` chart leaves out the field options that Histogram mode does not read (`PATHS_HIDDEN_IN_HISTOGRAM`, the list that also hides them in the panel editor).
 - The `schema` comes from the editor of the option: a switch is a `boolean`, a select or a radio is an `enum` of its values, and a number input or a slider is a number with its limits.
 - The `description` is the description of the option in the editor. An option with no description gets its category and its name.
 - `LEFT_OUT` lists each registered option that the file leaves out, with the reason (`delivery.17`). The file also leaves out the options that the chart row sets.
@@ -166,12 +169,12 @@ To add an option to the file:
 1. Register the option in the options builder of the panel.
 2. If the option has a custom editor, or a select with no fixed values, add its schema to `SCHEMAS` in `src/renderer/chartOptions.ts`. The schema must accept only the values that the Renderer applies (`delivery.18`). If the Renderer does not apply the option, or only the panel editor reads it, add it to `LEFT_OUT` with the reason.
 3. Run `UPDATE_CHART_OPTIONS=1 pnpm exec jest src/renderer/chartOptions.test.ts`. It writes `chartOptions.json`.
-4. If the panel has a spec in `src/spec/`, run `UPDATE_PANEL_SPECS=1 pnpm exec jest src/spec/panelSpec.test.ts`. It writes the spec of each panel.
+4. Run `UPDATE_PANEL_SPECS=1 pnpm exec jest src/spec/panelSpec.test.ts`. It writes the spec of each panel in `src/spec/`. If the panel reads or saves an option that no builder registers, first add the option to `SAVED_OPTIONS` in `src/spec/panelSpec.ts`.
 5. Read the changes of the JSON files, then run `pnpm run check:renderer`.
 
 #### Presets
 
-An entry of `charts` can have `presets` (`delivery.39`). A preset is a named group of option values that the model sets with the `preset` argument. `PRESETS` in `src/renderer/chartOptions.ts` gives the presets of each panel that has a presets supplier (`setPresetsSupplier`): the stat panel, the relations panel and the multivariate panel.
+An entry of `charts` can have `presets` (`delivery.39`). A preset is a named group of option values that the model sets with the `preset` argument. `PRESETS` in `src/renderer/chartOptions.ts` gives the presets of each panel that has a presets supplier (`setPresetsSupplier`): the cartesian panel, the stat panel, the relations panel and the multivariate panel.
 
 - The build has no data, so the file has each preset of the panel, with the values for unknown data. In Grafana, the presets supplier shows only the presets that fit the data.
 - A chart gets the presets of its panel that do not set a different chart. For example, the `sankey` chart gets only the relations preset with `seriesType: "sankey"`.
@@ -215,7 +218,8 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
 - `custom.barWidthFactor`: with no value, the Renderer draws the bar width of the panel, and core Time series draws 0.6. The other core panels do not have it.
 - The bar options in a `timeseries` and a `candlestick`: `xField`, `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
-- `barWidth` and `xTickRotate` in a `barchart`: core Bar chart has another unit or another name, and nobody compared them.
+- `barWidth` in a `barchart`: it is a percent of the category, and core Bar chart sets a share of the slot in the group.
+- `xTickRotate` in a `barchart`: core Bar chart has another name (`xTickLabelRotation`) and turns the labels in the opposite direction.
 - `barRadius` in a `barchart`: it is in px, and core Bar chart sets a share of the bar width. See the [Bar chart parity doc](../src/modules/cartesian/parity/barchart.md).
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
@@ -232,6 +236,24 @@ The other charts:
 - `nodeGraph`: each option, because core Node graph has no option of the relations panel.
 
 The version of a panel is the `info.version` that the plugin build writes to its `plugin.json`: the version of the package `package.json`, or the version of `src/modules/<panel>/package.json` for a panel that is released on its own. The Renderer build reads these two sources. `scripts/check-panel-versions.mjs` compares them with the built `plugin.json` files in `dist/` (`delivery.24`). The `Plugin CI` workflow runs it after each plugin build: the app build, and the standalone build of the relations panel.
+
+## Panel specs
+
+`src/spec/` has one spec for each panel: a JSON Schema of the panel JSON in a dashboard. The specs share the definitions of `grafana-common.json`, and they have no version, so a release does not change them.
+
+`scripts/panel-specs.mjs` makes one complete file from them. It adds the version of the panel as `x-panel.version`, and it puts `grafana-common.json` in `$defs`. It adds the version of Grafana that the options come from as `x-panel.grafanaVersion`. An older Grafana that `x-panel.grafanaDependency` permits can ignore some of these options: for example, Grafana 13.3 does not have `varMappings`. It also sets the ID of the released plugin in `x-panel.id` and in the `type`: the pie panel is released as `piechart`.
+
+Each release of the relations panel and of the pie panel has its spec as `<plugin id>-<version>.spec.json`. The other panels have no release of their own, so no release has their specs. A release that is older than the script has no spec. To download the spec of a version:
+
+```bash
+gh release download <plugin id>/v<version> --repo grafana/dataViz --pattern '*.spec.json'
+```
+
+To make the same file from the sources, run this command in the package directory:
+
+```bash
+node scripts/panel-specs.mjs piechart <output directory>
+```
 
 ## Releases
 

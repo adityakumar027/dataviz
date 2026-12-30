@@ -1,0 +1,455 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "links": [],
+  "panels": [
+    {
+      "id": 14,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "The data is from 00:00 to 04:00, before the time range of the dashboard. Each panel shows **Data outside time range**, and **Zoom to data** sets the time range to the data of the panel. Core Heatmap shows no message. The candlesticks have a second query with values in the time range, and they do not draw it. The back button of the browser goes to the first time range again."
+      }
+    },
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "core: Time series",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "refId": "A",
+          "panelId": 2
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "type": "grafana-echartscartesian-panel",
+      "title": "echarts: line",
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,api,web\n2024-01-01T00:00:00Z,42,22\n2024-01-01T00:30:00Z,48,25\n2024-01-01T01:00:00Z,61,31\n2024-01-01T01:30:00Z,73,38\n2024-01-01T02:00:00Z,70,41\n2024-01-01T02:30:00Z,64,36\n2024-01-01T03:00:00Z,52,30\n2024-01-01T03:30:00Z,47,27\n2024-01-01T04:00:00Z,45,24"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "line"
+      }
+    },
+    {
+      "id": 3,
+      "type": "candlestick",
+      "title": "core: Candlestick",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "refId": "A",
+          "panelId": 4
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "type": "grafana-echartscartesian-panel",
+      "title": "echarts: candlestick",
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,open,high,low,close\n2024-01-01T00:00:00Z,10,14,9,13\n2024-01-01T00:30:00Z,13,15,11,12\n2024-01-01T01:00:00Z,12,17,11,16\n2024-01-01T01:30:00Z,16,20,15,18\n2024-01-01T02:00:00Z,18,19,14,15\n2024-01-01T02:30:00Z,15,17,13,14\n2024-01-01T03:00:00Z,14,18,12,17\n2024-01-01T03:30:00Z,17,21,16,19\n2024-01-01T04:00:00Z,19,22,17,21"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B",
+          "scenarioId": "csv_content",
+          "csvContent": "time,cpu\n2024-01-01T06:00:00Z,104\n2024-01-01T09:00:00Z,106\n2024-01-01T12:00:00Z,103"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "candlestick"
+      }
+    },
+    {
+      "id": 5,
+      "type": "heatmap",
+      "title": "core: Heatmap (no message)",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "refId": "A",
+          "panelId": 6
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "calculate": false
+      }
+    },
+    {
+      "id": 6,
+      "type": "grafana-echartsheatmap-panel",
+      "title": "echarts: Heatmap",
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,1,5,10,20\n2024-01-01T00:00:00Z,2,5,8,1\n2024-01-01T00:30:00Z,3,7,9,2\n2024-01-01T01:00:00Z,5,9,6,4\n2024-01-01T01:30:00Z,8,12,5,3\n2024-01-01T02:00:00Z,6,14,7,2\n2024-01-01T02:30:00Z,4,11,9,1\n2024-01-01T03:00:00Z,3,8,12,3\n2024-01-01T03:30:00Z,2,6,10,5\n2024-01-01T04:00:00Z,1,4,7,2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "calculate": false
+      }
+    },
+    {
+      "id": 7,
+      "type": "heatmap",
+      "title": "core: Heatmap, Calculate from data (no message)",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "refId": "A",
+          "panelId": 8
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "calculate": true
+      }
+    },
+    {
+      "id": 8,
+      "type": "grafana-echartsheatmap-panel",
+      "title": "echarts: Heatmap, Calculate from data",
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,api,web\n2024-01-01T00:00:00Z,42,22\n2024-01-01T00:30:00Z,48,25\n2024-01-01T01:00:00Z,61,31\n2024-01-01T01:30:00Z,73,38\n2024-01-01T02:00:00Z,70,41\n2024-01-01T02:30:00Z,64,36\n2024-01-01T03:00:00Z,52,30\n2024-01-01T03:30:00Z,47,27\n2024-01-01T04:00:00Z,45,24"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "calculate": true
+      }
+    },
+    {
+      "id": 9,
+      "type": "state-timeline",
+      "title": "core: State timeline",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "refId": "A",
+          "panelId": 10
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 10,
+      "type": "grafana-echartsstatetimeline-panel",
+      "title": "echarts: State timeline",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,door\n2024-01-01T00:00:00Z,open\n2024-01-01T00:30:00Z,closed\n2024-01-01T01:00:00Z,closed\n2024-01-01T01:30:00Z,ajar\n2024-01-01T02:00:00Z,open\n2024-01-01T02:30:00Z,open\n2024-01-01T03:00:00Z,closed\n2024-01-01T03:30:00Z,open\n2024-01-01T04:00:00Z,"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 11,
+      "type": "status-history",
+      "title": "core: Status history",
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "refId": "A",
+          "panelId": 12
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 12,
+      "type": "grafana-echartsstatushistory-panel",
+      "title": "echarts: Status history",
+      "gridPos": {
+        "x": 12,
+        "y": 43,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,host a,host b\n2024-01-01T00:00:00Z,up,up\n2024-01-01T00:30:00Z,up,slow\n2024-01-01T01:00:00Z,down,slow\n2024-01-01T01:30:00Z,up,up\n2024-01-01T02:00:00Z,up,down\n2024-01-01T02:30:00Z,up,up\n2024-01-01T03:00:00Z,slow,up\n2024-01-01T03:30:00Z,up,up\n2024-01-01T04:00:00Z,up,slow"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 13,
+      "type": "grafana-echartsstream-panel",
+      "title": "echarts: Stream",
+      "gridPos": {
+        "x": 12,
+        "y": 51,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,debug,info,error\n2024-01-01T00:00:00Z,12,30,3\n2024-01-01T00:30:00Z,15,34,4\n2024-01-01T01:00:00Z,18,41,9\n2024-01-01T01:30:00Z,16,45,14\n2024-01-01T02:00:00Z,14,43,8\n2024-01-01T02:30:00Z,17,38,5\n2024-01-01T03:00:00Z,19,35,4\n2024-01-01T03:30:00Z,15,33,3\n2024-01-01T04:00:00Z,13,31,3"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": ["core-parity"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "2024-01-01T06:00:00.000Z",
+    "to": "2024-01-01T12:00:00.000Z"
+  },
+  "timezone": "utc",
+  "title": "Data outside the time range: core and ECharts",
+  "uid": "echarts-data-outside-time-range",
+  "version": 1
+}

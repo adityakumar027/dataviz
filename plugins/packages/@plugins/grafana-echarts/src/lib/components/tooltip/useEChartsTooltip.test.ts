@@ -674,6 +674,91 @@ describe('useEChartsTooltip', () => {
       expect(fake.dispatched).toEqual([]);
     });
 
+    it('shows the same point again after new data, and ends its emphasis when the cursor leaves', () => {
+      const fake = createFakeChart();
+      const view = renderHook(({ series }) => useEChartsTooltip(fake.chart, containerRef, { series }), {
+        initialProps: { series: proximitySeries },
+      });
+      act(() => fake.emitZr('mousemove', { offsetX: 10, offsetY: 12 }));
+      view.rerender({ series: [...proximitySeries] });
+      fake.dispatched.length = 0;
+      act(() => fake.emitZr('mousemove', { offsetX: 10, offsetY: 12 }));
+      expect(fake.dispatched).toContainEqual({ type: 'showTip', seriesIndex: 0, dataIndex: 1 });
+
+      view.rerender({ series: [...proximitySeries] });
+      fake.dispatched.length = 0;
+      act(() => fake.emitZr('globalout'));
+      expect(fake.dispatched).toEqual([{ type: 'downplay', seriesIndex: 0, dataIndex: 1 }]);
+    });
+
+    it('keeps the emphasis on the focused point when the cursor leaves its line', () => {
+      const fake = createFakeChart();
+      renderProximity(fake);
+
+      act(() => {
+        moveTo(fake, 10, 12);
+        fake.emit('mouseover', { seriesIndex: 0 });
+        settle();
+      });
+      fake.dispatched.length = 0;
+      act(() => {
+        fake.emit('mouseout', { seriesIndex: 0 });
+        settle();
+      });
+
+      expect(fake.dispatched).toEqual([{ type: 'highlight', seriesIndex: 0, dataIndex: 1 }]);
+    });
+
+    it('keeps the emphasis when the cursor goes from the line to the focused point', () => {
+      const fake = createFakeChart();
+      renderProximity(fake);
+
+      act(() => {
+        moveTo(fake, 10, 12);
+        fake.emit('mouseover', { seriesIndex: 0 });
+        settle();
+      });
+      fake.dispatched.length = 0;
+      act(() => {
+        fake.emit('mouseout', { seriesIndex: 0 });
+        fake.emit('mouseover', { seriesIndex: 0, dataIndex: 1 });
+        settle();
+      });
+
+      expect(fake.dispatched).toEqual([{ type: 'highlight', seriesIndex: 0, dataIndex: 1 }]);
+    });
+
+    it('takes the emphasis from another line under the cursor, because the tooltip shows the focused point', () => {
+      const fake = createFakeChart();
+      renderProximity(fake);
+
+      act(() => moveTo(fake, 10, 12));
+      fake.dispatched.length = 0;
+      act(() => {
+        fake.emit('mouseover', { seriesIndex: 1 });
+        settle();
+      });
+
+      expect(fake.dispatched).toEqual([
+        { type: 'downplay', seriesIndex: 1 },
+        { type: 'highlight', seriesIndex: 0, dataIndex: 1 },
+      ]);
+    });
+
+    it('leaves the emphasis to ECharts when the cursor is on a point of another series', () => {
+      const fake = createFakeChart();
+      renderProximity(fake);
+
+      act(() => moveTo(fake, 10, 12));
+      fake.dispatched.length = 0;
+      act(() => {
+        fake.emit('mouseover', { seriesIndex: 1, dataIndex: 2 });
+        settle();
+      });
+
+      expect(fake.dispatched).toEqual([]);
+    });
+
     it('clears the emphasis when nothing is within the focus band', () => {
       const fake = createFakeChart();
       const { result } = renderProximity(fake);

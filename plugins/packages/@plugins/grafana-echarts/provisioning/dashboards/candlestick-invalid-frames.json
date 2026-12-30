@@ -23,7 +23,8 @@
       },
       "id": 1,
       "options": {
-        "seriesType": "candlestick"
+        "seriesType": "candlestick",
+        "fields": { "low": "bid" }
       },
       "targets": [
         {
@@ -50,7 +51,7 @@
           }
         }
       ],
-      "title": "ECharts: Field low is missing",
+      "title": "ECharts: Selected field for low is not in the data",
       "type": "grafana-echartscartesian-panel"
     },
     {
@@ -69,7 +70,7 @@
         "y": 0
       },
       "id": 2,
-      "options": {},
+      "options": { "fields": { "low": "bid" } },
       "targets": [
         {
           "datasource": {
@@ -95,7 +96,7 @@
           }
         }
       ],
-      "title": "Core: Field low is missing",
+      "title": "Core: Selected field for low is not in the data",
       "type": "candlestick"
     },
     {

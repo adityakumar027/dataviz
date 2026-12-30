@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ECharts Heatmap",
+  "x-panel": { "id": "grafana-echartsheatmap-panel", "grafanaDependency": ">=13.1.0-0" },
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": { "const": "grafana-echartsheatmap-panel" },
+    "options": {
+      "type": "object",
+      "properties": {
+        "heatmapLayout": { "enum": ["binned", "matrix"], "default": "binned" },
+        "heatmapColorScheme": {
+          "enum": [
+            "spectral",
+            "turbo",
+            "blues",
+            "magma",
+            "BrBG",
+            "PiYG",
+            "PRGn",
+            "PuOr",
+            "RdBu",
+            "RdGy",
+            "RdYlBu",
+            "RdYlGn",
+            "Spectral",
+            "Blues",
+            "Greens",
+            "Greys",
+            "Oranges",
+            "Purples",
+            "Reds",
+            "Turbo",
+            "Cividis",
+            "Viridis",
+            "Magma",
+            "Inferno",
+            "Plasma",
+            "Warm",
+            "Cool",
+            "Cubehelix",
+            "BuGn",
+            "BuPu",
+            "GnBu",
+            "OrRd",
+            "PuBuGn",
+            "PuBu",
+            "PuRd",
+            "RdPu",
+            "YlGnBu",
+            "YlGn",
+            "YlOrBr",
+            "YlOrRd",
+            "Rainbow",
+            "Sinebow"
+          ],
+          "default": "spectral"
+        },
+        "calculate": { "enum": [true, false], "default": false },
+        "cellGap": { "type": "number", "minimum": 0, "maximum": 25, "default": 1 },
+        "seriesType": { "const": "heatmap" },
+        "selectionMode": { "enum": ["x", "y", "xy"] },
+        "legend": {
+          "type": "object",
+          "properties": {
+            "calcs": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/reducer" }, "default": [] },
+            "sortBy": { "type": "string" },
+            "sortDesc": { "type": "boolean" },
+            "showLegend": { "type": "boolean", "default": true },
+            "displayMode": { "enum": ["list", "table"], "default": "list" },
+            "placement": { "enum": ["bottom", "right"], "default": "bottom" },
+            "width": { "type": ["number", "string"] },
+            "overflow": { "enum": ["ellipsis", "wrap"] },
+            "limit": { "type": "number" }
+          },
+          "additionalProperties": false
+        },
+        "calculation": {
+          "type": "object",
+          "properties": {
+            "xBuckets": {
+              "type": "object",
+              "properties": {
+                "value": { "type": "string" },
+                "mode": { "enum": ["count", "size"] },
+                "scale": {
+                  "type": "object",
+                  "properties": {
+                    "type": { "enum": ["linear", "log", "ordinal", "symlog"] },
+                    "log": { "type": "number" },
+                    "linearThreshold": { "type": "number" }
+                  },
+                  "required": ["type"],
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "yBuckets": {
+              "type": "object",
+              "properties": {
+                "scale": {
+                  "type": "object",
+                  "properties": {
+                    "type": { "enum": ["linear", "log", "ordinal", "symlog"] },
+                    "log": { "type": "number" },
+                    "linearThreshold": { "type": "number" }
+                  },
+                  "required": ["type"],
+                  "additionalProperties": false
+                },
+                "value": { "type": "string" },
+                "mode": { "enum": ["count", "size"] }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "yAxis": {
+          "type": "object",
+          "properties": {
+            "axisPlacement": { "enum": ["left", "right", "hidden"], "default": "left" },
+            "unit": { "type": "string" },
+            "decimals": { "type": "number" },
+            "min": { "type": ["number", "string", "null"] },
+            "max": { "type": ["number", "string", "null"] },
+            "axisWidth": { "type": "number", "minimum": 5 },
+            "axisLabel": { "type": "string" },
+            "reverse": { "type": "boolean", "default": false }
+          },
+          "additionalProperties": false
+        },
+        "rowsFrame": {
+          "type": "object",
+          "properties": {
+            "yBucketScale": {
+              "type": "object",
+              "properties": {
+                "type": { "enum": ["linear", "log", "ordinal", "symlog"] },
+                "log": { "type": "number" },
+                "linearThreshold": { "type": "number" }
+              },
+              "required": ["type"],
+              "additionalProperties": false
+            },
+            "value": { "type": "string" },
+            "layout": { "enum": ["auto", "ge", "le", "unknown"] }
+          },
+          "additionalProperties": false
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "mode": { "enum": ["scheme", "opacity"], "default": "scheme" },
+            "fill": { "type": "string", "default": "dark-orange" },
+            "scale": { "enum": ["exponential", "linear"], "default": "exponential" },
+            "exponent": { "type": "number", "minimum": 0.1, "maximum": 2, "default": 0.5 },
+            "steps": { "type": "integer", "minimum": 2, "maximum": 128, "default": 64 },
+            "reverse": { "type": "boolean", "default": false },
+            "min": { "type": "number" },
+            "max": { "type": "number" }
+          },
+          "additionalProperties": false
+        },
+        "cellValues": {
+          "type": "object",
+          "properties": { "unit": { "type": "string" }, "decimals": { "type": "number" } },
+          "additionalProperties": false
+        },
+        "filterValues": {
+          "type": "object",
+          "properties": { "le": { "type": "number", "default": 1e-9 }, "ge": { "type": "number" } },
+          "additionalProperties": false
+        },
+        "heatmapColorScale": {
+          "type": "object",
+          "properties": { "placement": { "enum": ["right", "bottom", "none"], "default": "right" } },
+          "additionalProperties": false
+        },
+        "tooltip": {
+          "type": "object",
+          "properties": {
+            "mode": { "enum": ["single", "multi", "none"], "default": "single" },
+            "sort": { "enum": ["none", "asc", "desc"], "default": "none" },
+            "hideZeros": { "type": "boolean", "default": false },
+            "maxWidth": { "type": "integer" },
+            "maxHeight": { "type": "integer" },
+            "yHistogram": { "type": "boolean", "default": false },
+            "showColorScale": { "type": "boolean", "default": false }
+          },
+          "additionalProperties": false
+        },
+        "exemplars": {
+          "type": "object",
+          "properties": { "color": { "type": "string", "default": "rgba(255,0,255,0.7)" } },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "type": "object",
+          "properties": {
+            "multiLane": { "type": "boolean" },
+            "clustering": { "type": "number" },
+            "lines": {
+              "type": "object",
+              "properties": { "width": { "type": "number" } },
+              "additionalProperties": false
+            },
+            "regions": {
+              "type": "object",
+              "properties": { "opacity": { "type": "number" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "fieldConfig": {
+      "type": "object",
+      "properties": {
+        "defaults": { "$ref": "#/$defs/fieldOptions" },
+        "overrides": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/override" } }
+      }
+    }
+  },
+  "$defs": {
+    "fieldOptions": {
+      "type": "object",
+      "properties": {
+        "custom": {
+          "type": "object",
+          "properties": {
+            "seriesType": { "enum": ["line", "bar", "scatter", "effectScatter"] },
+            "hideFrom": {
+              "type": "object",
+              "properties": {
+                "tooltip": { "type": "boolean" },
+                "viz": { "type": "boolean" },
+                "legend": { "type": "boolean" }
+              },
+              "required": ["tooltip", "viz", "legend"],
+              "additionalProperties": false,
+              "default": { "tooltip": false, "viz": false, "legend": false }
+            }
+          },
+          "additionalProperties": false
+        },
+        "varMappings": { "type": "object", "additionalProperties": { "type": "string" } },
+        "unit": { "type": "string" },
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] },
+        "fieldMinMax": { "type": "boolean" },
+        "decimals": { "type": ["integer", "null"], "minimum": 0, "maximum": 15 },
+        "displayName": { "type": "string" },
+        "color": { "$ref": "grafana-common.json#/$defs/color", "default": { "mode": "palette-classic" } },
+        "noValue": { "type": "string" },
+        "links": { "type": "array", "items": { "type": "object" } },
+        "mappings": { "$ref": "grafana-common.json#/$defs/mappings", "default": [] },
+        "thresholds": {
+          "$ref": "grafana-common.json#/$defs/thresholds",
+          "default": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 80, "color": "red" }
+            ]
+          }
+        },
+        "filterable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

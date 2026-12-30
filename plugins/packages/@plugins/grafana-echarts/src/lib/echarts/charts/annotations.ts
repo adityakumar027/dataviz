@@ -43,6 +43,11 @@ export function buildTimeAnnotationSeries(ctx: AnnotationContext, style?: Annota
   ].filter((entry) => entry != null);
 }
 
+/** Clustering joins the marks by their distance in pixels, so a new plot width needs a new build (`ChartModule.rebuildOnResize`). */
+export function rebuildAnnotationsOnResize(ctx: Pick<ChartContext, 'annotations' | 'options'>): boolean {
+  return readAnnotationDisplay(ctx.options.annotations).clustering && (ctx.annotations?.length ?? 0) > 0;
+}
+
 /**
  * Multi-lane markers move the time labels down by one lane for each annotation frame. As core
  * `getXAxisConfig`, only 2 or more lanes move them. 8 is the ECharts default margin.

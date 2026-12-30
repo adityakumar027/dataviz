@@ -120,6 +120,21 @@ describe('Geo route layer render', () => {
     expect(strokes.map((s) => typeof s.style)).toEqual(['object', 'object']);
   });
 
+  it.each(['route', 'markers'])('draws the text of a %s layer unchanged and in the solid color, as core', (type) => {
+    // `$$` and `$&` are special in the ECharts string templates.
+    const fixed = 'US$$5 $&';
+    let alpha: unknown;
+    const texts: unknown[] = [];
+    for (const e of draw([{ ...layer({ style: { text: { mode: 'fixed', fixed } } }), type }])) {
+      if (e.type === 'globalAlpha') {
+        alpha = props(e).value;
+      } else if (e.type === 'fillText') {
+        texts.push([props(e).text, alpha]);
+      }
+    }
+    expect(texts[0]).toEqual([fixed, 1]);
+  });
+
   it('draws the route in the core layer order with a markers layer', () => {
     const markers = { type: 'markers', name: 'M', location: { mode: 'auto' }, config: {} };
     // The basemap square also draws `lineTo`, so only the order of the first markers and the last route counts.

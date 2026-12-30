@@ -462,7 +462,7 @@ export function getBinnedHeatmapVisualMap({
   color?: CoreHeatmapOptions['color'];
   placement: HeatmapColorScalePlacement;
   formatDisplayValue: DisplayProcessor;
-}): VisualMapComponentOption {
+}): VisualMapComponentOption[] {
   return getHeatmapVisualMap({
     valueMin: data.valueMin,
     valueMax: data.valueMax,

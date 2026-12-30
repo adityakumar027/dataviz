@@ -24,7 +24,7 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   rowsFrame: ['yBucketScale', 'value'],
   cellValues: ['unit', 'decimals'],
   tooltip: ['mode', 'maxWidth', 'maxHeight', 'yHistogram', 'showColorScale'],
-  annotations: ['multiLane', 'lines', 'regions'],
+  annotations: ['multiLane', 'clustering', 'lines', 'regions'],
   exemplars: ['color'],
   selectionMode: [],
 };

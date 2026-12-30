@@ -1,6 +1,17 @@
-import { graphic } from 'echarts/core';
-import { HEATMAP_CELLS_SHAPE } from 'lib/echarts/options/constants';
-import { type HeatmapCellRects } from 'lib/echarts/options/largeBinnedHeatmap';
+import type * as core from 'echarts/core';
+import type { EChartsExtension } from './initializeECharts';
+
+/** The pixel rects of the cells of one color. The `heatmapCells` shape draws them and finds the hovered cell. */
+export interface HeatmapCellRects {
+  /** `x, y, width, height` of each cell. A cell that is out of the grid has no width. */
+  rects: Float32Array;
+  /** The position in `rects` of the cell that the pointer was on last. The shape sets it. */
+  hit: number;
+  /** 1 for each cell that the shape does not draw. The pointer finds such a cell, as it finds a hidden item. */
+  hidden?: Uint8Array;
+}
+
+export const HEATMAP_CELLS_SHAPE = 'heatmapCells';
 
 function isCellRects(value: unknown): value is HeatmapCellRects {
   return (
@@ -23,7 +34,7 @@ function cellsOf(shape: unknown): HeatmapCellRects | undefined {
  * (`getLargeBinnedHeatmapSeries`). One path for many rects draws with one fill.
  * https://echarts.apache.org/en/api.html#echarts.graphic.registerShape
  */
-export function registerHeatmapCellsShape(): void {
+function install(graphic: typeof core.graphic): void {
   const CellsPath = graphic.extendShape({
     type: HEATMAP_CELLS_SHAPE,
     shape: { cells: null },
@@ -43,7 +54,7 @@ export function registerHeatmapCellsShape(): void {
      * The hit test of the pointer. It also records which cell the pointer is on, for the tooltip. The test of
      * zrender examines each line of the path, which is slower and does not give the cell.
      */
-    contain(x: number, y: number): boolean {
+    override contain(x: number, y: number): boolean {
       const cells: unknown = this.shape.cells;
       if (!isCellRects(cells)) {
         return false;
@@ -69,3 +80,9 @@ export function registerHeatmapCellsShape(): void {
 
   graphic.registerShape(HEATMAP_CELLS_SHAPE, HeatmapCells);
 }
+
+export const registerHeatmapCellsShape: EChartsExtension = {
+  id: '@grafana/heatmap-cells',
+  revision: 1,
+  afterUse: ({ graphic }) => install(graphic),
+};

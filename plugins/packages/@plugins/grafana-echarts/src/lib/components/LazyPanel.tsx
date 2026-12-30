@@ -1,6 +1,6 @@
 // Lazy boundary for the shared ECharts panel.
 //
-// Each nested panel plugin's `module.tsx` registers `makeLazyPanel(<family>)`
+// Each nested panel plugin's `module.tsx` registers `makeLazyPanel(family, register)`
 // instead of the `Panel` directly. The `import('./Panel')` is dynamic and starts
 // when the entry file loads, so the heavy Panel + ECharts code is emitted as async
 // chunks (de-duplicated across the nested panels by the splitChunks groups in
@@ -40,12 +40,12 @@ const logRenderError = (error: Error) => console.error('ECharts panel render err
  * `GrafanaPanelServices` gives the tag search of the Grafana API and the Grafana error view. The Renderer renders
  * `Panel`, not this entry, and its build replaces `GrafanaPanelServices` with a file that gives no service.
  */
-export const makeLazyPanel = (family: ChartFamily, preload?: () => Promise<void>) => {
+export const makeLazyPanel = (family: ChartFamily, register: () => Promise<void>, preload?: () => Promise<void>) => {
   // The load starts with the entry file, not on the first render. Grafana first renders the panel when the data
   // arrives. A Suspense fallback at that time holds the chart back for 300 ms (the fallback throttle of React).
   let Ready: React.ComponentType<PanelComponentProps> | undefined;
   const load = () =>
-    Promise.all([loadPanel(), preload?.()]).then(([m]) => {
+    Promise.all([loadPanel(), register(), preload?.()]).then(([m]) => {
       Ready = m.default;
       return m;
     });

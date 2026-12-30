@@ -5,7 +5,7 @@
 # releasable changes. Merging a release PR makes the next run tag it
 # (<plugin-id>/v<version>) and create a draft GitHub release; this workflow
 # then builds, signs, packages and validates that plugin from the tagged
-# commit, attaches the zip and then publishes the release. Nobody publishes a
+# commit, attaches the zip (and the panel spec) and then publishes the release. Nobody publishes a
 # draft by hand: see release-guard.yml. A grafana-relations-panel release is also published to the dev and ops
 # catalogs and deployed to every dev and ops stack (publish job).
 #
@@ -65,6 +65,21 @@ jobs:
           TAG: ${{ needs.table.outputs.tag }}
         run: gh workflow run npm-publish.yml --ref main -f package=@grafana/table -f "tag=$TAG"
 
+  publish-viz-renderer:
+    name: Start renderer npm publication
+    needs: [release-please, attach]
+    if: ${{ !cancelled() && needs.attach.result == 'success' && needs.release-please.outputs.renderer-tag != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # Dispatch the workflow trusted by npm.
+    steps:
+      - name: Publish the tagged renderer version from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.renderer-tag }}
+        run: gh workflow run npm-publish.yml --ref main -f package=@grafana/viz-renderer -f "tag=$TAG"
+
   release-please:
     name: Release PRs and releases
     # A manual run from another branch would run that branch's copy of this
@@ -79,6 +94,7 @@ jobs:
       releases: ${{ steps.matrix.outputs.releases }}
       plugins: ${{ steps.matrix.outputs.plugins }}
       artifacts: ${{ steps.matrix.outputs.artifacts }}
+      renderer-tag: ${{ fromJSON(steps.renderer.outputs.release-outputs || '{}').tag_name }}
       # Empty unless this run released grafana-relations-panel.
       relations-tag: ${{ fromJSON(steps.relations.outputs.release-outputs || '{}')['plugins/packages/@plugins/grafana-echarts--tag_name'] }}
       # 'true' when a release-please run failed: the result job then fails.
@@ -161,7 +177,7 @@ jobs:
     permissions:
       contents: read # checkout of the tagged commit
       id-token: write # Vault login for the signing token, and the provenance attestation
-      attestations: write # provenance attestation for the zip
+      attestations: write # provenance attestation for the zip and the panel spec
     strategy:
       fail-fast: false
       matrix:
@@ -217,10 +233,21 @@ jobs:
           # echarts package.json the validator compares the zip against.
           source-version: ${{ matrix.release.version }}
 
+      # Not in dist/: a file there goes into the signed zip, not on the release.
+      - name: Write the panel spec
+        if: contains(matrix.release.files, '.spec.json')
+        env:
+          DIR: ${{ matrix.release.dir }}
+          ID: ${{ matrix.release.id }}
+        run: node "$DIR/scripts/panel-specs.mjs" "$ID" release-assets
+
+      # A plugin with no spec has no match for the second path, which is not an error.
       - name: Attest provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: release-assets/${{ steps.package.outputs.zip }}
+          subject-path: |
+            release-assets/${{ steps.package.outputs.zip }}
+            release-assets/*.spec.json
 
       - name: Upload release assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -338,8 +365,8 @@ jobs:
 
       # As cd.yml's create-github-release job does. The release already
       # exists, made by release-please, so this keeps its name, notes and
-      # draft state, and only adds the files. `files` is the zip and its sha1
-      # for a plugin, and files/* for the Renderer. `notes` is empty for a
+      # draft state, and only adds the files. `files` is the zip, its sha1
+      # and the panel spec for a plugin, and files/* for the Renderer. `notes` is empty for a
       # plugin. For the Renderer it is the peer dependency note, appended to
       # release-please's notes; an empty note appends nothing. A re-run
       # appends the note again: remove the copy from the release notes.

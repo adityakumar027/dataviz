@@ -268,15 +268,20 @@ const pluginConfig = async (env: Env): Promise<Configuration> => {
   // chunks that Grafana never loads, leaving the panel factory waiting forever.
   base.optimization = {
     ...base.optimization,
+    // Nested panel entries share async chunks. Keep exports used by any entry when another runtime loads first.
+    // https://webpack.js.org/configuration/optimization/#optimizationusedexports
+    usedExports: 'global',
     splitChunks: {
       chunks: 'async',
       cacheGroups: {
         echarts: {
-          // An ECharts module that only the geo basemap chunk uses stays out, for example `GeoComponent`.
+          // Keep family-specific series and the geo basemap out of the shared runtime.
           // Thus the other panels do not load it. https://webpack.js.org/plugins/split-chunks-plugin/#splitchunkscachegroupscachegrouptest
           test: (module: Module, { chunkGraph }: { chunkGraph: ChunkGraph }) =>
             ECHARTS_MODULE.test(module.nameForCondition() ?? '') &&
-            [...chunkGraph.getModuleChunksIterable(module)].some((chunk) => chunk.name !== GEO_BASEMAP_CHUNK),
+            [...chunkGraph.getModuleChunksIterable(module)].some(
+              (chunk) => chunk.name !== GEO_BASEMAP_CHUNK && !chunk.name?.startsWith('family-')
+            ),
           name: 'echarts',
           chunks: 'async',
           enforce: true,

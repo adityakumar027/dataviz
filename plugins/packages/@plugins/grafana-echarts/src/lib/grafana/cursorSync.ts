@@ -32,7 +32,7 @@ export interface CursorSync {
 
 // Core tags the events of its uPlot panels `uplot`. Its panels ignore these events, because uPlot syncs them.
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/EventBusPlugin.tsx
-const UPLOT_TAG = 'uplot';
+export const UPLOT_TAG = 'uplot';
 // `EventBusPlugin` receives a clear through `throttleTime(50)`, before it ignores the `uplot` events. So core drops a clear
 // that comes just after another one. A core panel that had a hover also answers the clear of this panel with a `uplot`
 // clear, which the next core panels get first. It answers once in 100 ms, so a repeat after 60 ms gets to all of them.
@@ -43,6 +43,15 @@ const CLEAR_REPEATS = 3;
 // https://github.com/leeoniya/uPlot/blob/1.6.32/src/uPlot.js
 function plotUnderPointer(): Element | undefined {
   return [...document.getElementsByClassName('u-over')].find((plot) => plot.matches(':hover'));
+}
+
+/**
+ * A clear with a `dataId` ends the hover of a series (see `seriesHover.ts`). The time stays, because the pointer can
+ * still be on the plot.
+ */
+export function isSeriesClear(event: BusEvent): boolean {
+  const payload: unknown = event.payload;
+  return payload != null && typeof payload === 'object' && 'dataId' in payload && payload.dataId != null;
 }
 
 function isUplotPlot(target: EventTarget | null): target is Element {
@@ -227,7 +236,7 @@ export function connectCursorSync(
     }
     if (!isReal(source.plot != null, source.origin)) {
       end();
-    } else if (event.origin === source.origin) {
+    } else if (event.origin === source.origin && !isSeriesClear(event)) {
       if (source.plot) {
         endOnLeave(plotUnderPointer());
       } else {

@@ -1,3 +1,4 @@
+import { type AbsoluteTimeRange } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { debug, LOG_LEVELS } from 'development';
 import { type ECBasicOption } from 'echarts/types/dist/shared';
@@ -189,6 +190,7 @@ function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartCont
         ...rawCtx,
         tooltipSink: sink,
         options,
+        sourceFrames: rawCtx.frames,
         frames: stripHiddenValueFields(
           rawCtx.frames,
           rawCtx.fieldConfig,
@@ -219,4 +221,12 @@ export function hasTimeAxis(
   axisType = panelTypeToAxis(ctx, hasTimeField)
 ): boolean {
   return hasTimeField && axisType === 'time';
+}
+
+export function getPanelOutsideDataRange(rawCtx: ChartContext): AbsoluteTimeRange | undefined {
+  const chartModule = resolveChartModule(rawCtx.seriesType);
+  if (!chartModule?.getOutsideDataRange) {
+    return undefined;
+  }
+  return chartModule.getOutsideDataRange(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK));
 }

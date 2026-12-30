@@ -92,6 +92,8 @@ describe('cartesianSuggestionsSupplier', () => {
       expect(result).toHaveLength(3);
       expect(result!.map((s) => s.name)).toEqual(['Line', 'Bar', 'Histogram']);
       expect(result!.map((s) => s.options?.seriesType)).toEqual(['line', 'bar', 'histogram']);
+      // The mark that `cartesianPanelChangeHandler` reads.
+      expect(result!.map((s) => s.options?.suggestedOptions?.seriesType)).toEqual(['line', 'bar', 'histogram']);
     });
 
     it('scores OK for untyped time + number data', () => {

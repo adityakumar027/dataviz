@@ -54,4 +54,12 @@ describe('Geo route canvas renders', () => {
     };
     expect(render({ style, arrow: 1 })).toMatchCanvasSnapshot([], { width, height });
   });
+
+  it('a route with a fixed text at the midpoint of the line', () => {
+    const style = {
+      text: { mode: 'fixed', fixed: 'Route' },
+      textConfig: { fontSize: 14, textAlign: 'left', textBaseline: 'middle', offsetX: 8, offsetY: 0 },
+    };
+    expect(render({ style })).toMatchCanvasSnapshot([], { width, height });
+  });
 });

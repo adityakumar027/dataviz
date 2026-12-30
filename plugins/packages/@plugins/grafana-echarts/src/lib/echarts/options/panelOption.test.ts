@@ -560,20 +560,108 @@ describe('buildPanelChartOption: scatter on a number x axis (#1065)', () => {
     ]);
   });
 
-  it('gives the tooltip of a hovered point a header with the X value and its unit', () => {
+  const hoverModel = (fieldConfig: FieldConfigSource, frame: DataFrame, seriesIndex: number, dataIndex: number) => {
     const sink = jest.fn();
-    const option = buildPanelChartOption(makeContext([xyFrame()], 'scatter', noOverrides), {
+    const option = buildPanelChartOption(makeContext([frame], 'scatter', fieldConfig), {
       isGrafanaLegend: true,
       tooltipSink: sink,
     });
     const { formatter } = (option as unknown as { tooltip: { formatter: (params: unknown) => string } }).tooltip;
-    formatter({ seriesIndex: 1, dataIndex: 2, seriesName: 'count', value: [10, 22] });
+    formatter({ componentType: 'series', seriesIndex, dataIndex, color: '#F2CC0C' });
+    return sink.mock.calls[0][0] as { header: { label: string }; rows: Array<{ label: string; value: string }> };
+  };
+  const hostFrame = (): DataFrame =>
+    toDataFrame({
+      fields: [{ name: 'host', type: FieldType.string, values: ['web-1', 'web-2', 'web-3'] }, ...xyFrame().fields],
+    });
+  const labelsAndValues = (model: { rows: Array<{ label: string; value: string }> }) =>
+    model.rows.map(({ label, value }) => [label, value]);
 
-    expect(sink).toHaveBeenCalledWith(
-      expect.objectContaining({
-        header: { label: 'duration', value: '10 ms', coordinate: { type: 'number', value: 10 } },
-      })
-    );
+  it('gives the tooltip of a hovered point the series name, the point color and the X row with its unit', () => {
+    const frame = xyFrame();
+    expect(hoverModel(noOverrides, frame, 1, 2)).toEqual({
+      header: { label: 'count', value: '', color: '#F2CC0C', coordinate: { type: 'number', value: 10, text: '10 ms' } },
+      rows: [
+        { label: 'duration', value: '10 ms' },
+        { label: 'count', value: '22', source: { field: frame.fields[2], rowIndex: 2 } },
+      ],
+      source: { field: frame.fields[2], rowIndex: 2 },
+    });
+  });
+
+  it('keeps the X row and the other fields in the tooltip when a legend click hides all the fields but one', () => {
+    const onlyCount: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          ...hideAllOverride,
+          matcher: { ...hideAllOverride.matcher, options: { ...hideAllOverride.matcher.options, names: ['count'] } },
+        },
+      ],
+    };
+    expect(labelsAndValues(hoverModel(onlyCount, hostFrame(), 0, 2))).toEqual([
+      ['duration', '10 ms'],
+      ['count', '22'],
+      ['host', 'web-3'],
+    ]);
+  });
+
+  it('lists a number field that Hide in area hides from the chart, when it is not hidden from the tooltip', () => {
+    const sizeOffChart = (tooltip: boolean): FieldConfigSource => ({
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: FieldMatcherID.byName, options: 'size' },
+          properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip } }],
+        },
+      ],
+    });
+    expect(labelsAndValues(hoverModel(sizeOffChart(false), hostFrame(), 0, 2))).toEqual([
+      ['duration', '10 ms'],
+      ['count', '22'],
+      ['host', 'web-3'],
+      ['size', '30'],
+    ]);
+    expect(labelsAndValues(hoverModel(sizeOffChart(true), hostFrame(), 0, 2))).toEqual([
+      ['duration', '10 ms'],
+      ['count', '22'],
+      ['host', 'web-3'],
+    ]);
+  });
+
+  it('lists no field that the chart draws as a series, also when an override hides it from the chart', () => {
+    const regexOffChart: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: FieldMatcherID.byRegexp, options: 'size|count' },
+          properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+        },
+      ],
+    };
+    const sink = jest.fn();
+    const option = buildPanelChartOption(makeContext([hostFrame()], 'scatter', regexOffChart), {
+      isGrafanaLegend: true,
+      tooltipSink: sink,
+    });
+    expect(names(option)).toEqual(['size', 'count']);
+    expect(labelsAndValues(hoverModel(regexOffChart, hostFrame(), 0, 2))).toEqual([
+      ['duration', '10 ms'],
+      ['size', '30'],
+      ['host', 'web-3'],
+    ]);
+  });
+
+  it('draws the All mode as Single, as core XY chart', () => {
+    const multi = { tooltip: { mode: TooltipDisplayMode.Multi } } as Partial<PanelOptions>;
+    const option = buildPanelChartOption(makeContext([xyFrame()], 'scatter', noOverrides, multi), {
+      isGrafanaLegend: true,
+    });
+    expect((option as unknown as { tooltip: { trigger: string } }).tooltip.trigger).toBe('item');
+    const timeOption = buildPanelChartOption(makeContext([timeFrame()], 'scatter', noOverrides, multi), {
+      isGrafanaLegend: true,
+    });
+    expect((timeOption as unknown as { tooltip: { trigger: string } }).tooltip.trigger).toBe('axis');
   });
 
   // An annotation has a time, and the x axis has numbers.

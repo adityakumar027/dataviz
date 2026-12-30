@@ -6,6 +6,7 @@ import { type ChartModule } from 'lib/echarts/charts/types';
 import React, { type ReactElement } from 'react';
 import { getComponent } from 'test/panel';
 import { type PanelOptions } from 'types';
+import { loadFamily } from 'lib/echarts/loadFamily';
 import { makeLazyPanel } from './LazyPanel';
 import { renderErrorMessage } from './renderErrorMessage';
 
@@ -51,7 +52,7 @@ const families: ChartFamily[] = [
 describe('LazyPanel render error', () => {
   it.each(families)('shows the generic message for %s, and logs the raw error', async (family) => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const LazyPanel = makeLazyPanel(family);
+    const LazyPanel = makeLazyPanel(family, () => loadFamily(family));
 
     const { container } = render(<LazyPanel {...panelProps('bad')} />);
 
@@ -68,7 +69,7 @@ describe('LazyPanel render error', () => {
 
   it('shows the Grafana error view, and the next data renders the chart again', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const LazyPanel = makeLazyPanel('cartesian');
+    const LazyPanel = makeLazyPanel('cartesian', () => loadFamily('cartesian'));
 
     const { container, rerender } = render(<LazyPanel {...panelProps('bad')} />);
 
@@ -88,7 +89,7 @@ describe('LazyPanel render error', () => {
 
   it('leaves no unhandled rejection when the panel code does not load and no panel renders', async () => {
     // Grafana can load the entry file and render no panel, for example for suggestions.
-    const LazyPanel = makeLazyPanel('cartesian', failedLoad);
+    const LazyPanel = makeLazyPanel('cartesian', () => loadFamily('cartesian'), failedLoad);
     // Jest fails a test that leaves a rejection with no handler. Node reports it after the current task.
     await new Promise((resolve) => setTimeout(resolve));
     expect(LazyPanel).toBeInstanceOf(Function);
@@ -96,7 +97,7 @@ describe('LazyPanel render error', () => {
 
   it('shows the error view when the panel code does not load, and logs the error', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const LazyPanel = makeLazyPanel('cartesian', failedLoad);
+    const LazyPanel = makeLazyPanel('cartesian', () => loadFamily('cartesian'), failedLoad);
 
     const { container } = render(<LazyPanel {...panelProps('good')} />);
 
@@ -111,7 +112,7 @@ describe('LazyPanel render error', () => {
 
   // The early load fails and settles before a panel renders, as with no network when Grafana loads the entry file.
   const settledFailure = async (preload: () => Promise<void>) => {
-    const LazyPanel = makeLazyPanel('cartesian', preload);
+    const LazyPanel = makeLazyPanel('cartesian', () => loadFamily('cartesian'), preload);
     await new Promise((resolve) => setTimeout(resolve));
     return LazyPanel;
   };

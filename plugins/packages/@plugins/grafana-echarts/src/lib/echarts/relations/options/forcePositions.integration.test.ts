@@ -1,5 +1,8 @@
 import { type GraphSeriesOption } from 'echarts';
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
+
+registerTestFamily('relations');
 import {
   prepareForceStart,
   readLiveForceLayout,

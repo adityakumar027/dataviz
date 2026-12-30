@@ -93,6 +93,62 @@ exports[`Geo route canvas renders a route with a color field, a size field and f
 ]
 `;
 
+exports[`Geo route canvas renders a route with a fixed text at the midpoint of the line 1`] = `
+[
+{"type":"save","props":{}},
+{"type":"setTransform","props":{"a":8,"b":0,"c":0,"d":8,"e":-924.444444,"f":-867.519384}},
+{"type":"globalAlpha","props":{"value":1}},
+{"type":"globalCompositeOperation","props":{"value":"source-over"}},
+{"type":"shadowOffsetX","props":{"value":0}},
+{"type":"shadowOffsetY","props":{"value":0}},
+{"type":"shadowColor","props":{"value":"#000000"}},
+{"type":"fillStyle","props":{"value":"#22252b"}},
+{"type":"strokeStyle","props":{"value":"rgba(204, 204, 220, 0.2)"}},
+{"type":"globalAlpha","props":{"value":1}},
+{"type":"lineWidth","props":{"value":0.0625}},
+{"type":"lineCap","props":{"value":"butt"}},
+{"type":"lineJoin","props":{"value":"miter"}},
+{"type":"miterLimit","props":{"value":10}},
+{"type":"beginPath","props":{}},
+{"type":"moveTo","props":{"x":128,"y":128}},
+{"type":"lineTo","props":{"x":135.111111,"y":128}},
+{"type":"lineTo","props":{"x":135.111111,"y":120.852509}},
+{"type":"lineTo","props":{"x":128,"y":120.852509}},
+{"type":"lineTo","props":{"x":128,"y":128}},
+{"type":"closePath","props":{}},
+{"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"moveTo","props":{"x":128,"y":128}},{"type":"lineTo","props":{"x":135.111111,"y":128}},{"type":"lineTo","props":{"x":135.111111,"y":120.852509}},{"type":"lineTo","props":{"x":128,"y":120.852509}},{"type":"lineTo","props":{"x":128,"y":128}},{"type":"closePath","props":{}}],"fillRule":"nonzero"}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"moveTo","props":{"x":128,"y":128}},{"type":"lineTo","props":{"x":135.111111,"y":128}},{"type":"lineTo","props":{"x":135.111111,"y":120.852509}},{"type":"lineTo","props":{"x":128,"y":120.852509}},{"type":"lineTo","props":{"x":128,"y":128}},{"type":"closePath","props":{}}]}},
+{"type":"setTransform","props":{"a":1,"b":0,"c":0,"d":1,"e":0,"f":0}},
+{"type":"globalCompositeOperation","props":{"value":"source-over"}},
+{"type":"strokeStyle","props":{"value":"#37872d"}},
+{"type":"lineWidth","props":{"value":5}},
+{"type":"lineCap","props":{"value":"round"}},
+{"type":"lineJoin","props":{"value":"round"}},
+{"type":"beginPath","props":{}},
+{"type":"moveTo","props":{"x":116.622222,"y":133.706553}},
+{"type":"lineTo","props":{"x":128,"y":128}},
+{"type":"lineTo","props":{"x":133.688889,"y":116.558957}},
+{"type":"lineTo","props":{"x":145.066667,"y":122.284726}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"moveTo","props":{"x":116.622222,"y":133.706553}},{"type":"lineTo","props":{"x":128,"y":128}},{"type":"lineTo","props":{"x":133.688889,"y":116.558957}},{"type":"lineTo","props":{"x":145.066667,"y":122.284726}}]}},
+{"type":"setTransform","props":{"a":1,"b":0,"c":0,"d":1,"e":138.846365,"f":122.275616}},
+{"type":"globalAlpha","props":{"value":1}},
+{"type":"globalCompositeOperation","props":{"value":"source-over"}},
+{"type":"shadowOffsetX","props":{"value":0}},
+{"type":"shadowOffsetY","props":{"value":0}},
+{"type":"shadowColor","props":{"value":"#000000"}},
+{"type":"fillStyle","props":{"value":"#37872d"}},
+{"type":"globalAlpha","props":{"value":1}},
+{"type":"lineCap","props":{"value":"butt"}},
+{"type":"lineJoin","props":{"value":"miter"}},
+{"type":"miterLimit","props":{"value":2}},
+{"type":"font","props":{"value":"14px 'Inter', 'Helvetica', 'Arial', sans-serif"}},
+{"type":"textAlign","props":{"value":"left"}},
+{"type":"textBaseline","props":{"value":"middle"}},
+{"type":"fillText","props":{"text":"Route","x":0,"y":0,"maxWidth":null}},
+{"type":"restore","props":{}}
+]
+`;
+
 exports[`Geo route canvas renders a route with the core default style 1`] = `
 [
 {"type":"save","props":{}},

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ECharts Geo",
+  "x-panel": { "id": "grafana-echartsgeo-panel", "grafanaDependency": ">=13.1.0" },
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": { "const": "grafana-echartsgeo-panel" },
+    "options": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "lat": { "type": "number" },
+            "lon": { "type": "number" },
+            "zoom": { "type": "number" },
+            "minZoom": { "type": "number" },
+            "maxZoom": { "type": "number" },
+            "padding": { "type": "number" }
+          },
+          "required": ["id"],
+          "additionalProperties": false,
+          "default": { "id": "zero", "lat": 0, "lon": 0, "zoom": 1 }
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": { "enum": ["markers", "heatmap", "route", "geojson"] },
+              "name": { "type": "string" },
+              "config": { "type": "object" },
+              "location": { "type": "object" },
+              "filterData": { "type": "object" },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+              "tooltip": { "type": "boolean" },
+              "noRepeat": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "seriesType": { "const": "map" },
+        "controls": {
+          "type": "object",
+          "properties": {
+            "showZoom": { "type": "boolean", "default": true },
+            "mouseWheelZoom": { "type": "boolean", "default": true }
+          },
+          "additionalProperties": false
+        },
+        "tooltip": {
+          "type": "object",
+          "properties": { "mode": { "enum": ["none", "details"], "default": "details" } },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "fieldConfig": {
+      "type": "object",
+      "properties": {
+        "defaults": { "$ref": "#/$defs/fieldOptions" },
+        "overrides": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/override" } }
+      }
+    }
+  },
+  "$defs": {
+    "fieldOptions": {
+      "type": "object",
+      "properties": {
+        "custom": { "type": "object" },
+        "varMappings": { "type": "object", "additionalProperties": { "type": "string" } },
+        "unit": { "type": "string" },
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] },
+        "fieldMinMax": { "type": "boolean" },
+        "decimals": { "type": ["integer", "null"], "minimum": 0, "maximum": 15 },
+        "displayName": { "type": "string" },
+        "color": { "$ref": "grafana-common.json#/$defs/color" },
+        "noValue": { "type": "string" },
+        "links": { "type": "array", "items": { "type": "object" } },
+        "mappings": { "$ref": "grafana-common.json#/$defs/mappings", "default": [] },
+        "thresholds": {
+          "$ref": "grafana-common.json#/$defs/thresholds",
+          "default": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 80, "color": "red" }
+            ]
+          }
+        },
+        "filterable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -24,7 +24,7 @@ on:
         type: boolean
         default: false
       tag:
-        description: Release tag (grafana-table/vX.Y.Z). Leave empty to publish main manually.
+        description: Release tag (required for live renderer releases). Leave empty to select main.
         type: string
         required: false
 
@@ -59,6 +59,7 @@ jobs:
       - name: Select the package and release commit
         id: release
         env:
+          DRY_RUN: ${{ inputs.dry_run }}
           TAG: ${{ inputs.tag }}
         run: |
           # Keep the dispatch revision's checks even when retrying an older tag.

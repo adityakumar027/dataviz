@@ -14,10 +14,10 @@ function setup(t: TestContext) {
 		git(cwd, 'commit', '-qm', version);
 		return git(cwd, 'rev-parse', 'HEAD');
 	};
-	const checkout = (tag: string, name = '@grafana/table') =>
+	const checkout = (tag: string, name = '@grafana/table', dryRun = false) =>
 		bash(join(SCRIPTS, 'npm-release.sh'), ['prepare'], {
 			cwd,
-			env: { TAG: tag, PACKAGE: name, GITHUB_OUTPUT: join(cwd, 'output') },
+			env: { TAG: tag, PACKAGE: name, DRY_RUN: String(dryRun), GITHUB_OUTPUT: join(cwd, 'output') },
 		});
 	return { cwd, commit, checkout };
 }
@@ -68,6 +68,21 @@ test('manual publication selects the workspace and version on main only for an a
 	assert.equal(readFileSync(join(cwd, 'output'), 'utf8'), 'workspace=@grafana/table\nversion=0.1.1\n');
 });
 
+function packFixture(t: TestContext, cwd: string, manifest: { name: string; version: string }) {
+	writeText(join(cwd, 'pnpm'), '#!/bin/bash\nif [[ $1 == pack ]]; then cp "$RUNNER_TEMP/fixture.tgz" "$3/"; fi\n', {
+		executable: true,
+	});
+	return function pack(overrides = {}) {
+		const dir = tempDir(t);
+		writeJson(join(cwd, 'package/package.json'), { ...manifest, ...overrides });
+		execFileSync('tar', ['-czf', join(dir, 'fixture.tgz'), 'package'], { cwd });
+		return bash(join(SCRIPTS, 'npm-release.sh'), ['pack'], {
+			cwd,
+			env: { PACKAGE: manifest.name, EXPECTED_VERSION: manifest.version, RUNNER_TEMP: dir, PATH: cwd + ':' + process.env.PATH },
+		});
+	};
+}
+
 test('publication checks the packed identity, repository and build outputs', (t) => {
 	const cwd = tempDir(t);
 	const manifest = {
@@ -76,19 +91,8 @@ test('publication checks the packed identity, repository and build outputs', (t)
 		repository: { url: 'https://github.com/grafana/dataviz.git' },
 	};
 	writeText(join(cwd, 'packages/@grafana/table/package.json'), '{}');
-	writeText(join(cwd, 'pnpm'), '#!/bin/bash\nif [[ $1 == pack ]]; then cp "$RUNNER_TEMP/fixture.tgz" "$3/"; fi\n', {
-		executable: true,
-	});
+	const pack = packFixture(t, cwd, manifest);
 	writeText(join(cwd, 'package/dist/index.js'), '');
-	function pack(overrides = {}) {
-		const dir = tempDir(t);
-		writeJson(join(cwd, 'package/package.json'), { ...manifest, ...overrides });
-		execFileSync('tar', ['-czf', join(dir, 'fixture.tgz'), 'package'], { cwd });
-		return bash(join(SCRIPTS, 'npm-release.sh'), ['pack'], {
-			cwd,
-			env: { PACKAGE: manifest.name, EXPECTED_VERSION: manifest.version, RUNNER_TEMP: dir, PATH: cwd + ':' + process.env.PATH },
-		});
-	}
 	assert.notEqual(pack().status, 0);
 	writeText(join(cwd, 'package/dist/index.d.ts'), '');
 	const result = pack();
@@ -96,4 +100,54 @@ test('publication checks the packed identity, repository and build outputs', (t)
 	for (const override of [{ name: 'other' }, { version: '0.1.2' }, { private: true }, { repository: { url: 'other' } }]) {
 		assert.notEqual(pack(override).status, 0);
 	}
+});
+
+test('renderer publication uses the private release version and requires a matching live tag', (t) => {
+	const { cwd, commit, checkout } = setup(t);
+	const name = '@grafana/viz-renderer';
+	writeText(join(cwd, 'plugins/packages/@plugins/grafana-echarts/src/renderer/version.txt'), '0.30.0\n');
+	commit('0.1.0');
+	git(cwd, 'tag', 'grafana-echarts-renderer/v0.30.0');
+	git(cwd, 'tag', 'grafana-echarts-renderer/v0.29.0');
+	assert.notEqual(checkout('', name).status, 0);
+	assert.notEqual(checkout('grafana-echarts-renderer/v0.29.0', name).status, 0);
+	assert.equal(checkout('grafana-echarts-renderer/v0.30.0', name).status, 0);
+	assert.equal(readFileSync(join(cwd, 'output'), 'utf8'), 'workspace=@plugins/grafana-echarts\nversion=0.30.0\n');
+});
+
+test('a renderer dry run accepts an empty tag on main', (t) => {
+	const { cwd, commit, checkout } = setup(t);
+	writeText(join(cwd, 'plugins/packages/@plugins/grafana-echarts/src/renderer/version.txt'), '0.30.0\n');
+	commit('0.1.0');
+	const result = checkout('', '@grafana/viz-renderer', true);
+	assert.equal(result.status, 0, result.stderr);
+});
+
+test('renderer publication packs the complete staged directory and checks export targets', (t) => {
+	const cwd = tempDir(t);
+	const staged = join(cwd, 'packages/@plugins/grafana-echarts/dist-renderer-npm');
+	const manifest = {
+		name: '@grafana/viz-renderer',
+		version: '0.30.0',
+		repository: { url: 'https://github.com/grafana/dataviz.git' },
+		exports: { '.': { import: './renderer.js', types: './renderer.d.ts' }, './icons.json': './icons.json' },
+	};
+	const pack = packFixture(t, cwd, manifest);
+	writeJson(join(staged, 'package.json'), manifest);
+	for (const root of [staged, join(cwd, 'package')]) {
+		writeText(join(root, 'renderer.js'), '');
+		writeText(join(root, 'icons.json'), '{}');
+	}
+	assert.match(pack().stdout, /Missing renderer.d.ts/);
+	for (const root of [staged, join(cwd, 'package')]) {
+		writeText(join(root, 'renderer.d.ts'), '');
+	}
+	const chunk = 'chunks/family-abc123.js';
+	writeText(join(staged, chunk), '');
+	assert.notEqual(pack().status, 0);
+	writeText(join(cwd, 'package', chunk), '');
+	const result = pack();
+	assert.equal(result.status, 0, result.stdout + result.stderr);
+	writeText(join(cwd, 'package/unexpected.js'), '');
+	assert.notEqual(pack().status, 0);
 });

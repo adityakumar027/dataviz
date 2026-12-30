@@ -18,7 +18,8 @@ import { type CoreMapView } from 'lib/grafana/geo/view';
 import { BASEMAP_NAME } from './basemap';
 import { buildGeoJsonSeries } from './geojson';
 import { buildHeatmapHoverSeries, buildHeatmapLayer } from './heatmap';
-import { buildRouteSeries } from './route';
+import { buildTextLabel } from './label';
+import { buildRouteSeries, buildRouteTextSeries } from './route';
 import { WORLD_BOUNDING_COORDS, webMercator } from './projection';
 import { getMarkerSymbol } from './symbols';
 import { geoMarkerTooltip, type GeoTooltipContext } from './tooltip';
@@ -123,7 +124,6 @@ function buildMarkerSeries(layer: GeoMarkers, textZ: number, tooltip: GeoTooltip
   const series: ScatterSeriesOption[] = [];
 
   if (style.text) {
-    const { fontSize, fontFamily, textAlign, textBaseline, offsetX, offsetY } = style.text;
     const withText = markers.filter((m) => m.text);
     series.push({
       ...markerSeries,
@@ -131,16 +131,7 @@ function buildMarkerSeries(layer: GeoMarkers, textZ: number, tooltip: GeoTooltip
       z: textZ,
       symbolSize: 0,
       // OpenLayers `Text` at the marker position and the px offset. Core hides the text that overlaps (`declutter`).
-      label: {
-        show: true,
-        formatter: '{b}',
-        position: [offsetX, offsetY],
-        align: textAlign,
-        verticalAlign: textBaseline,
-        fontSize,
-        fontFamily,
-        fontWeight: 'normal',
-      },
+      label: buildTextLabel(style.text),
       labelLayout: { hideOverlap: true },
       data: withText.map((m) => ({ name: m.text, value: m.lonLat, label: { color: m.color } })),
     });
@@ -205,7 +196,9 @@ export function buildGeoOption(input: GeoMarkersInput): EChartGeoOption {
     }
   }
   for (const route of input.routes) {
-    series.push(buildRouteSeries(route, layerZ(route.layerIndex)));
+    const z = layerZ(route.layerIndex);
+    // OpenLayers draws the text of a style over its stroke.
+    series.push(buildRouteSeries(route, z), ...buildRouteTextSeries(route, z + 1));
   }
   return { geo: buildGeoComponent(input), series, ...(visualMap.length ? { visualMap } : {}) };
 }

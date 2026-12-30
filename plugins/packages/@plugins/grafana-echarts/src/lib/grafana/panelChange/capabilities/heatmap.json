@@ -79,12 +79,7 @@
       "status": "supported"
     },
     "annotations.clustering": {
-      "status": "cosmetic",
-      "values": {
-        "0": "supported",
-        "-1": "supported"
-      },
-      "note": "The chart draws each annotation marker."
+      "status": "supported"
     },
     "exemplars": {
       "status": "supported"

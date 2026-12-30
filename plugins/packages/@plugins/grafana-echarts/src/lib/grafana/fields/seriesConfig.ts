@@ -10,7 +10,9 @@ import {
   type FieldMatcher,
   FieldMatcherID,
   FieldType,
+  getFieldDisplayName,
   getFieldMatcher,
+  isSystemOverride,
   isSystemOverrideWithRef,
   type MatcherConfig,
   stringToJsRegex,
@@ -211,19 +213,21 @@ function toRegExp(pattern: unknown): RegExp | undefined {
 }
 
 /**
- * The matcher of a name rule. `getFieldMatcher` tests each name with the same regular expression, and one with the
- * `g` or `y` flag starts where the last match ended. `search` always starts at index 0.
+ * The matcher of an override rule. `getFieldMatcher` tests each name with the same regular expression, and one with
+ * the `g` or `y` flag starts where the last match ended. `search` always starts at index 0. As in Grafana, the
+ * pattern is for the display name.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/transformations/matchers/nameMatcher.ts
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/search
  */
-function getNameMatcher({ id, options }: MatcherConfig<unknown>): FieldMatcher {
+function getOverrideMatcher({ id, options }: MatcherConfig<unknown>): FieldMatcher {
   if (id === FieldMatcherID.byRegexp) {
     const regexp = toRegExp(options);
-    return ({ name }) => regexp !== undefined && name.search(regexp) >= 0;
+    return (...args) => regexp !== undefined && getFieldDisplayName(...args).search(regexp) >= 0;
   }
   if (id === FieldMatcherID.byRegexpOrNames && isRegexpOrNamesOptions(options)) {
     const { pattern, names } = options;
     const matchers = [
-      getNameMatcher({ id: FieldMatcherID.byRegexp, options: pattern }),
+      getOverrideMatcher({ id: FieldMatcherID.byRegexp, options: pattern }),
       getFieldMatcher({ id: FieldMatcherID.byNames, options: { names } }),
     ];
     return (...args) => matchers.some((matches) => matches(...args));
@@ -237,7 +241,7 @@ export function getFilterableOverrideLookup(fieldConfig: FieldConfigSource): (na
     .flatMap(({ matcher, properties }) =>
       properties
         .filter(({ id }) => id === FILTERABLE_PROP_ID)
-        .map(({ value }) => ({ matches: getNameMatcher(matcher), filterable: value === true }))
+        .map(({ value }) => ({ matches: getOverrideMatcher(matcher), filterable: value === true }))
     )
     .reverse();
 
@@ -452,6 +456,37 @@ export function isSeriesHiddenByName(
     }
   }
   return hidden;
+}
+
+/**
+ * The "Hide in area" value that the user configured for a field: the defaults, then each override that matches. The
+ * override of a legend click is left out. It sets `tooltip: true`, and its matcher also matches the X field and the
+ * string fields, so one legend click would remove their rows from the tooltip. Core `decoupleHideFromState` leaves
+ * it out too, but that function changes the frames.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/field/decoupleHideFromState.ts
+ */
+export function getConfiguredHideFrom(
+  fieldConfig: FieldConfigSource
+): (field: Field, frame: DataFrame, frames: DataFrame[]) => HideSeriesConfig {
+  const custom: unknown = fieldConfig.defaults.custom;
+  const defaults = typeof custom === 'object' && custom !== null && 'hideFrom' in custom ? custom.hideFrom : undefined;
+  const rules = fieldConfig.overrides.flatMap((rule) => {
+    const values = rule.properties.flatMap((property) => {
+      const value: unknown = property.value;
+      return property.id === HIDE_FROM_PROP_ID && typeof value === 'object' && value !== null ? [value] : [];
+    });
+    return isSystemOverride(rule) || values.length === 0 ? [] : [{ matches: getOverrideMatcher(rule.matcher), values }];
+  });
+  return (field, frame, frames) => {
+    const hideFrom: HideSeriesConfig = { legend: false, tooltip: false, viz: false };
+    Object.assign(hideFrom, typeof defaults === 'object' ? defaults : undefined);
+    for (const rule of rules) {
+      if (rule.matches(field, frame, frames)) {
+        Object.assign(hideFrom, ...rule.values);
+      }
+    }
+    return hideFrom;
+  };
 }
 
 /**

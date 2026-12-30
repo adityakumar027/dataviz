@@ -4,7 +4,10 @@
 prerequisites at the end of this file before its first real run. `grafana-relations-panel` and the Renderer
 (`grafana-echarts-renderer`, see [The Renderer](#the-renderer)) are configured so far.
 
-A release is a **GitHub release** with the signed plugin zip attached. A `grafana-relations-panel` release is
+A release is a **GitHub release** with the signed plugin zip attached. A release of a `grafana-echarts` panel
+also has the panel spec, `<plugin id>-<version>.spec.json`: a JSON Schema of the panel JSON for that version (see
+[Panel specs](../../plugins/packages/@plugins/grafana-echarts/docs/renderer.md#panel-specs)).
+A `grafana-relations-panel` release is
 also **published to the dev and ops catalogs and deployed** to every dev and ops stack, by the `publish` job of
 the same run (see [Publishing to dev or ops](#publishing-to-dev-or-ops)). Merging the release PR is the only
 approval. Prod is never published automatically. The first plugin to release this way is `grafana-relations-panel`.
@@ -23,7 +26,8 @@ command to re-render it is at the top of that file.
 3. Approving and merging the release PR creates the tag `grafana-relations-panel/v0.2.0` and a **draft**
    GitHub release, with that CHANGELOG section as its notes.
 4. The same workflow builds the plugin from the tag, signs it, packages
-   `grafana-relations-panel-0.2.0.zip` with checksums, validates it, attests its provenance, and attaches the
+   `grafana-relations-panel-0.2.0.zip` with checksums, validates it, writes
+   `grafana-relations-panel-0.2.0.spec.json`, attests the provenance of the zip and the spec, and attaches the
    files to the draft.
 5. After the build passes, the `publish` job calls `cd.yml` with the release tag: it publishes the version to the
    dev and ops catalogs and starts the Grafana Cloud rollout to dev and ops (see below).
@@ -133,10 +137,10 @@ for each config:
   `.github/scripts/pr-title.sh` rejects a `feat` or `fix` title with an uppercase scope. `deps` is the
   scope that Renovate gives to an update of a runtime dependency (`fix(deps): ...`). An update of a dev
   dependency uses `chore(deps): ...`, which the panel changelogs hide. Four limits:
-  - Renovate gives a security update the title `fix(security/<severity>/<path>): ...`. That scope is not
-    in the list, and `.github/scripts/pr-title.sh` rejects a `feat` or `fix` title whose scope starts with
-    `security/` with a message to use `fix(deps)` for a runtime dependency or `chore(deps)` for a dev
-    dependency. Change the scope of the PR title before the merge.
+  - The org Renovate config forces the title `fix(security/<severity>/<path>): ...` on a security update.
+    That scope is not in the list. Two rules in `renovate.json` replace it with `fix(deps)` for a package in
+    `dependencies` and `chore(deps)` for all others, including a pnpm override. If a title still has a
+    `security/` scope, `.github/scripts/pr-title.sh` rejects it: change the PR title before the merge.
   - A breaking change (`!` or a `BREAKING CHANGE` footer) is in the changelog with any scope.
   - The version bump still counts every commit that passes the path filter. A `feat(gauge)` and a
     `fix(relations)` together give a minor version, with only the fix in the changelog.
@@ -188,7 +192,7 @@ It also reuses this repo's `discover-plugins`, `setup-workspace` and `scripts/bu
 that the built `plugin.json` carries the tagged version. `scripts/release-matrix.sh` matches each released
 package to its build target: a package's `component` in its release-please config is its plugin id (or
 the id of a `plugin-ci.json` release, for the Renderer). The
-draft release and its notes come from release-please. Attaching the zip uses `softprops/action-gh-release`,
+draft release and its notes come from release-please. Attaching the files uses `softprops/action-gh-release`,
 as `cd.yml`'s GitHub release job does; it keeps release-please's notes and the draft state. The next step
 publishes the release with `gh release edit --draft=false`, and refuses if the release has no files.
 
@@ -295,6 +299,14 @@ gh workflow run npm-publish.yml --repo grafana/dataviz --ref main -f package=@gr
 Add the same tag input as above to preview a release. The dry run builds and validates the tarball,
 then invokes npm offline with an empty cache so it also works for published versions. It cannot verify
 OIDC permissions, version availability or provenance. Without `dry_run=true` the workflow publishes.
+
+The renderer uses the existing `grafana-echarts-renderer/vX.Y.Z` tag and `src/renderer/version.txt`.
+After release assets are attached, the workflow dispatches npm publication. A failed attach job
+can block dispatch even if another package failed. Check the renderer assets and registry before
+retrying with `-f package=@grafana/viz-renderer -f tag=grafana-echarts-renderer/vX.Y.Z`.
+Only a dry run can omit the renderer tag. The private contract files remain in `dist-renderer/`.
+The npm workflow packs only `dist-renderer-npm/`. It compares the tarball file list with that
+directory and checks each export target in the package manifest.
 
 To onboard a package, configure its trusted publisher as below. Add the package to the
 allowlist in `.github/scripts/npm-release.sh`. Define the release tag prefix,

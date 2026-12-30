@@ -1,5 +1,6 @@
 import { VizLayout } from '@grafana/ui';
 import { type EChartsType } from 'lib/echarts/echarts';
+import { getPanelOutsideDataRange } from 'lib/echarts/options/panelOption';
 import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { ChartReportContext } from './chartReportContext';
 import { ChartNotices } from './ChartNotices';
@@ -11,6 +12,7 @@ import { useGeoInstanceState } from './hooks/useGeoInstanceState';
 import { useLegend } from './hooks/useLegend';
 import { useLegendHighlight } from './hooks/useLegendHighlight';
 import { usePanelNotices } from './hooks/usePanelNotices';
+import { OutsideDataMessage } from './OutsideDataMessage';
 import { type ChartContentProps } from './types';
 
 export const ChartContent: React.FC<ChartContentProps> = ({
@@ -33,6 +35,10 @@ export const ChartContent: React.FC<ChartContentProps> = ({
   relationsViewRef,
 }) => {
   const isPreview = chartContext.options.isPreview === true;
+  const outsideDataRange = useMemo(
+    () => (isPreview ? undefined : getPanelOutsideDataRange(chartContext)),
+    [chartContext, isPreview]
+  );
   // Advisories for renders where the chart had to change the data to draw it
   // (e.g. the sankey cycle policy). Most families supply none.
   const notices = useMemo(() => chartModule.getNotices?.(chartContext) ?? [], [chartModule, chartContext]);
@@ -108,6 +114,9 @@ export const ChartContent: React.FC<ChartContentProps> = ({
               />
               {hostNotices === undefined && <ChartNotices notices={notices} />}
               <GeoMarkersLegend legends={markerLegends} />
+              {outsideDataRange && (
+                <OutsideDataMessage dataRange={outsideDataRange} onChangeTimeRange={onChangeTimeRange} />
+              )}
               <ChartZoomControls
                 action={zoomAction}
                 chartRef={chartInstanceRef}

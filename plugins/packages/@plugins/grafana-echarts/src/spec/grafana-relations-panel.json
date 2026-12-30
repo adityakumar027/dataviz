@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ECharts Relations",
+  "x-panel": { "id": "grafana-relations-panel", "grafanaDependency": ">=13.3.0-0" },
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": { "const": "grafana-relations-panel" },
+    "options": {
+      "type": "object",
+      "properties": {
+        "seriesType": { "enum": ["graph", "sankey", "chord"], "default": "graph" },
+        "relationsTimeSlider": { "type": "boolean", "default": false },
+        "relationsShowNodeLabels": { "type": "boolean", "default": true },
+        "relationsShowNodeValues": { "type": "boolean", "default": false },
+        "relationsHideOverlappingLabels": { "type": "boolean", "default": true },
+        "relationsLabelOverflow": { "enum": ["none", "truncate", "break", "breakAll"], "default": "truncate" },
+        "relationsLabelWidth": { "type": "integer", "minimum": 10, "maximum": 400, "default": 120 },
+        "relationsLayout": { "enum": ["force", "circular", "none"], "default": "force" },
+        "relationsNodeSize": { "type": "integer", "minimum": 4, "maximum": 80, "default": 20 },
+        "relationsRepulsion": { "type": "integer", "minimum": 0 },
+        "relationsEdgeLength": { "type": "integer", "minimum": 0 },
+        "relationsGravity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "relationsLayoutAnimation": { "type": "boolean", "default": false },
+        "relationsZoom": { "type": "boolean" },
+        "relationsPan": { "type": "boolean" },
+        "relationsRememberView": { "type": "boolean" },
+        "relationsDraggable": { "type": "boolean" },
+        "relationsFocusAdjacency": { "type": "boolean", "default": true },
+        "relationsLinkColor": { "enum": ["source", "target", "gradient"], "default": "gradient" },
+        "relationsEdgeArrows": { "type": "boolean", "default": true },
+        "relationsCurveness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "relationsShowEdgeValues": { "type": "boolean", "default": false },
+        "relationsSankeyNodeAlign": { "enum": ["left", "right", "justify"], "default": "left" },
+        "relationsSankeyOrient": { "enum": ["horizontal", "vertical"], "default": "horizontal" },
+        "relationsSankeyNodeWidth": { "type": "integer", "minimum": 1, "default": 20 },
+        "relationsSankeyNodeGap": { "type": "integer", "minimum": 0, "default": 8 },
+        "relationsSankeyCurveness": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 },
+        "relationsSankeyLinkOpacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.2 },
+        "relationsSankeyLayoutIterations": { "type": "integer", "minimum": 0, "default": 32 },
+        "relationsChordStartAngle": { "type": "integer", "minimum": 0, "maximum": 360, "default": 90 },
+        "relationsChordClockwise": { "type": "boolean", "default": true },
+        "relationsChordPadAngle": { "type": "number", "minimum": 0, "maximum": 30, "default": 3 },
+        "relationsChordMinAngle": { "type": "number", "minimum": 0, "maximum": 30, "default": 0 },
+        "relationsChordLinkOpacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.2 },
+        "editorMode": { "enum": ["default", "advanced", "api"], "default": "default" },
+        "relationsMaxMarks": { "type": "integer" },
+        "relationsViewZoom": { "type": "number" },
+        "relationsViewCenter": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "legend": {
+          "type": "object",
+          "properties": {
+            "calcs": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/reducer" } },
+            "sortBy": { "type": "string" },
+            "sortDesc": { "type": "boolean" },
+            "showLegend": { "type": "boolean", "default": true },
+            "displayMode": { "enum": ["list", "table"], "default": "list" },
+            "placement": { "enum": ["bottom", "right"], "default": "bottom" },
+            "width": { "type": ["number", "string"] },
+            "overflow": { "enum": ["ellipsis", "wrap"] },
+            "limit": { "type": "number" }
+          },
+          "additionalProperties": false
+        },
+        "reduceOptions": {
+          "type": "object",
+          "properties": {
+            "calcs": {
+              "type": "array",
+              "items": { "$ref": "grafana-common.json#/$defs/reducer" },
+              "default": ["median"]
+            }
+          },
+          "additionalProperties": false
+        },
+        "animation": {
+          "type": "object",
+          "properties": { "enabled": { "type": "boolean", "default": false } },
+          "additionalProperties": false
+        },
+        "tooltip": {
+          "type": "object",
+          "properties": {
+            "mode": { "enum": ["single", "none", "multi"], "default": "single" },
+            "maxWidth": { "type": "integer" },
+            "maxHeight": { "type": "integer" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "fieldConfig": {
+      "type": "object",
+      "properties": {
+        "defaults": { "$ref": "#/$defs/fieldOptions" },
+        "overrides": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/override" } }
+      }
+    }
+  },
+  "$defs": {
+    "fieldOptions": {
+      "type": "object",
+      "properties": {
+        "custom": {
+          "type": "object",
+          "properties": {
+            "nodeRadius": { "type": "integer", "minimum": 1, "maximum": 200 },
+            "subtitle": { "type": "string" },
+            "fixedX": { "type": "number" },
+            "fixedY": { "type": "number" },
+            "lineWidth": { "type": "integer", "minimum": 0, "maximum": 40 },
+            "lineType": { "enum": ["solid", "dashed", "dotted"] },
+            "curveness": { "type": "number", "minimum": 0, "maximum": 1 },
+            "sourceFilterLabel": { "type": "string" },
+            "targetFilterLabel": { "type": "string" },
+            "hideFrom": {
+              "type": "object",
+              "properties": {
+                "tooltip": { "type": "boolean" },
+                "viz": { "type": "boolean" },
+                "legend": { "type": "boolean" }
+              },
+              "required": ["tooltip", "viz", "legend"],
+              "additionalProperties": false,
+              "default": { "tooltip": false, "viz": false, "legend": false }
+            }
+          },
+          "additionalProperties": false
+        },
+        "varMappings": { "type": "object", "additionalProperties": { "type": "string" } },
+        "unit": { "type": "string" },
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] },
+        "fieldMinMax": { "type": "boolean" },
+        "decimals": { "type": ["integer", "null"], "minimum": 0, "maximum": 15 },
+        "displayName": { "type": "string" },
+        "color": { "$ref": "grafana-common.json#/$defs/color", "default": { "mode": "palette-classic" } },
+        "links": { "type": "array", "items": { "type": "object" } },
+        "mappings": { "$ref": "grafana-common.json#/$defs/mappings", "default": [] },
+        "thresholds": {
+          "$ref": "grafana-common.json#/$defs/thresholds",
+          "default": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 80, "color": "red" }
+            ]
+          }
+        },
+        "filterable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

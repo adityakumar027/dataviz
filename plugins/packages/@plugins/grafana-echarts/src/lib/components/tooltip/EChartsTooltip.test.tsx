@@ -108,6 +108,55 @@ describe('EChartsTooltip', () => {
     expect(screen.getByText('MyLink')).toBeInTheDocument();
   });
 
+  it('shows the color of the header as the round marker of core XY chart, and no marker without a color', () => {
+    const swatches = () =>
+      [...document.querySelectorAll<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}] div`)]
+        .filter((div) => div.style.backgroundColor !== '' && div.childElementCount === 0)
+        .map((div) => `${div.style.backgroundColor} ${getComputedStyle(div).width} ${getComputedStyle(div).height}`);
+    const header = { label: 'size', value: '', color: '#73BF69' };
+
+    const { unmount } = renderTooltip(state({ model: model({ header, rows: [{ label: 'duration', value: '10' }] }) }));
+    expect(screen.getByText('size')).toBeInTheDocument();
+    expect(swatches()).toEqual(['rgb(115, 191, 105) 8px 8px']);
+    unmount();
+
+    renderTooltip(
+      state({ model: model({ header: { label: 'size', value: '' }, rows: [{ label: 'a', value: '1' }] }) })
+    );
+    expect(swatches()).toEqual([]);
+  });
+
+  it('shows a one-click link while hovering, as core, and the other links only when pinned', () => {
+    const field = fieldWithLinks();
+    const oneClick = { title: 'OneLink', href: 'http://one', target: '_blank', origin: field, oneClick: true };
+    field.getLinks = () => [oneClick as LinkModel];
+    const source = { field, rowIndex: 0 };
+
+    const { unmount } = renderTooltip(state({ model: model({ source }) }));
+    expect(screen.getByText(/Click to open OneLink/)).toBeInTheDocument();
+    unmount();
+
+    renderTooltip(state({ model: model({ source: { field: fieldWithLinks(), rowIndex: 0 } }) }));
+    expect(screen.queryByText(/Click to open/)).not.toBeInTheDocument();
+    expect(screen.queryByText('MyLink')).not.toBeInTheDocument();
+  });
+
+  it('takes the one-click link of the focused series in an All tooltip', () => {
+    const linked = (title: string) => {
+      const field = fieldWithLinks();
+      field.getLinks = () => [{ title, href: `http://${title}`, origin: field, oneClick: true } as LinkModel];
+      return { field, rowIndex: 0 };
+    };
+    const rows = [
+      { label: 'A', value: '1', seriesIndex: 0, source: linked('LinkA') },
+      { label: 'B', value: '2', seriesIndex: 1, source: linked('LinkB') },
+    ];
+
+    renderTooltip(state({ model: model({ rows }), activeSeriesIndex: 1 }), undefined, TooltipDisplayMode.Multi);
+    expect(screen.getByText(/Click to open LinkB/)).toBeInTheDocument();
+    expect(screen.queryByText(/LinkA/)).not.toBeInTheDocument();
+  });
+
   it('renders ad-hoc filter buttons that call onAddAdHocFilter when pinned', () => {
     const onAddAdHocFilter = jest.fn();
     const source = { field: fieldWithLabels(), rowIndex: 0 };

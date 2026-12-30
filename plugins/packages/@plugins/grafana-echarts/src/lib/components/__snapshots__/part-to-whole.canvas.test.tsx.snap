@@ -1053,6 +1053,7 @@ exports[`part-to-whole canvas renders min show label angle hides labels on tiny 
 {"type":"lineTo","props":{"x":200,"y":130}},
 {"type":"closePath","props":{}},
 {"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"moveTo","props":{"x":185.329711,"y":33.609997}},{"type":"arc","props":{"x":200,"y":130,"radius":97.5,"startAngle":4.561351,"endAngle":4.621766,"anticlockwise":false}},{"type":"lineTo","props":{"x":200,"y":130}},{"type":"closePath","props":{}}],"fillRule":"nonzero"}},
+{"type":"fillStyle","props":{"value":"#ff9830"}},
 {"type":"beginPath","props":{}},
 {"type":"moveTo","props":{"x":191.17636,"y":32.900086}},
 {"type":"arc","props":{"x":200,"y":130,"radius":97.5,"startAngle":4.621766,"endAngle":4.682181,"anticlockwise":false}},

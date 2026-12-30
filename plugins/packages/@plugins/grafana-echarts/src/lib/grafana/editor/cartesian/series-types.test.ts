@@ -113,6 +113,29 @@ describe('XY chart field settings', () => {
     expect(shown('custom.show', {}, options('scatter'), [timeFrame])).toBe(false);
   });
 
+  it('shows Show for data with a time field when the Manual mapping draws on a number x axis', () => {
+    const manual = (x: string): PanelOptions => ({
+      ...options('scatter'),
+      mapping: 'manual',
+      series: [
+        {
+          frame: { matcher: { id: 'byIndex', options: 0 } },
+          x: { matcher: { id: 'byName', options: x } },
+          y: { matcher: { id: 'byName', options: 'b' } },
+        },
+      ],
+    });
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1] },
+        { name: 'a', type: FieldType.number, values: [1] },
+        { name: 'b', type: FieldType.number, values: [1] },
+      ],
+    });
+    expect(shown('custom.show', {}, manual('a'), [frame])).toBe(true);
+    expect(shown('custom.show', {}, manual('time'), [frame])).toBe(false);
+  });
+
   it('hides the point settings for Lines, and shows Line style for a scatter field that has a line', () => {
     for (const id of ['custom.pointShape', 'custom.pointStrokeWidth']) {
       expect(shown(id, { show: 'lines' }, options('scatter'))).toBe(false);

@@ -30,7 +30,9 @@
 #   plugins    those with kind "plugin": built, signed and zipped
 #   artifacts  those with kind "artifact": built and checked by `script`
 # `files` is what the attach job uploads from the build's artifact, one glob
-# per line. `notes` is the file it appends to the release notes, or empty.
+# per line. The upload fails for a glob that matches no file, so only a panel of
+# grafana-echarts has the glob of a panel spec. The build job writes a spec only
+# for that glob. `notes` is the file it appends to the release notes, or empty.
 # `dist` and `package_json` are empty for a plugin.
 set -euo pipefail
 # shellcheck source=SCRIPTDIR/annotations.sh
@@ -111,7 +113,8 @@ for file in $CONFIG; do
 		releases="$(jq -c --argjson release "$release" --argjson entry "$entry" '
 			. + [$entry + $release + (
 				if $entry.kind == "plugin"
-				then {files: "release-assets/*.zip\nrelease-assets/*.zip.sha1", notes: ""}
+				then {files: ("release-assets/*.zip\nrelease-assets/*.zip.sha1"
+					+ (if $entry.pkg == "@plugins/grafana-echarts" and $entry.id != "grafana-echarts-app" then "\nrelease-assets/*.spec.json" else "" end)), notes: ""}
 				else {files: "release-assets/files/*", notes: "release-assets/notes/release-notes.md"}
 				end)]' <<<"$releases")"
 	done

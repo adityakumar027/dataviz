@@ -39,12 +39,6 @@ describe('addCartesianAnnotationOptions', () => {
     ]);
   });
 
-  it('registers no clustering switch for a chart that does not join its markers (heatmap)', () => {
-    const builder = new PanelOptionsEditorBuilder<PanelOptions>();
-    addCartesianAnnotationOptions(builder, () => true, false);
-    expect(builder.getItems().map(({ path }) => path)).toEqual(['annotations.multiLane', 'annotations']);
-  });
-
   it('shows "Enable annotation clustering" only when the panel has an annotation frame, as core', () => {
     expect(shown('annotations.clustering', undefined)).toBe(false);
     expect(shown('annotations.clustering', [toDataFrame({ fields: [] })])).toBe(false);

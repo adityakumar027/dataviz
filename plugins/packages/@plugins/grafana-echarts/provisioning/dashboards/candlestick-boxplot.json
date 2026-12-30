@@ -643,6 +643,295 @@
       ],
       "title": "uPlot Candlestick — two queries joined on time (native)",
       "type": "candlestick"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Field pickers (#488). The fields are bottom, ask, bid and top, so no default name matches. The Candlestick options select bid for open, top for high, bottom for low and ask for close.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 46
+      },
+      "id": 11,
+      "options": {
+        "seriesType": "candlestick",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "fields": {
+          "open": "bid",
+          "high": "top",
+          "low": "bottom",
+          "close": "ask"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,bottom,ask,bid,top\n2021-07-13T17:00:00Z,8,12,10,15\n2021-07-13T17:10:00Z,11,17,12,18\n2021-07-13T17:20:00Z,13,14,17,17\n2021-07-13T17:30:00Z,13,19,14,20\n2021-07-13T17:40:00Z,16,16,19,22\n2021-07-13T17:50:00Z,12,13,16,19\n2021-07-13T18:00:00Z,9,10,13,15"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "time",
+                "destinationType": "time"
+              },
+              {
+                "targetField": "bottom",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "ask",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "bid",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "top",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "ECharts Candlestick — selected fields",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Comparison: the core (uPlot) candlestick panel with the same data and the same field options.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 46
+      },
+      "id": 12,
+      "options": {
+        "mode": "candles",
+        "candleStyle": "candles",
+        "colorStrategy": "open-close",
+        "includeAllFields": false,
+        "colors": {
+          "up": "#26A69A",
+          "down": "#EF5350"
+        },
+        "fields": {
+          "open": "bid",
+          "high": "top",
+          "low": "bottom",
+          "close": "ask"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,bottom,ask,bid,top\n2021-07-13T17:00:00Z,8,12,10,15\n2021-07-13T17:10:00Z,11,17,12,18\n2021-07-13T17:20:00Z,13,14,17,17\n2021-07-13T17:30:00Z,13,19,14,20\n2021-07-13T17:40:00Z,16,16,19,22\n2021-07-13T17:50:00Z,12,13,16,19\n2021-07-13T18:00:00Z,9,10,13,15"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "time",
+                "destinationType": "time"
+              },
+              {
+                "targetField": "bottom",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "ask",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "bid",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "top",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "uPlot Candlestick — selected fields (native)",
+      "type": "candlestick"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Fallbacks (#488). The data has one number field, price. It is the open of each candle, and the close is the next open. High and low are the open.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 55
+      },
+      "id": 13,
+      "options": {
+        "seriesType": "candlestick",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,price\n2021-07-13T17:00:00Z,10\n2021-07-13T17:10:00Z,12\n2021-07-13T17:20:00Z,17\n2021-07-13T17:30:00Z,14\n2021-07-13T17:40:00Z,19\n2021-07-13T17:50:00Z,16\n2021-07-13T18:00:00Z,13"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "time",
+                "destinationType": "time"
+              },
+              {
+                "targetField": "price",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "ECharts Candlestick — one number field",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Comparison: the core (uPlot) candlestick panel with the same data.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 55
+      },
+      "id": 14,
+      "options": {
+        "mode": "candles",
+        "candleStyle": "candles",
+        "colorStrategy": "open-close",
+        "includeAllFields": false,
+        "colors": {
+          "up": "#26A69A",
+          "down": "#EF5350"
+        },
+        "fields": {},
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,price\n2021-07-13T17:00:00Z,10\n2021-07-13T17:10:00Z,12\n2021-07-13T17:20:00Z,17\n2021-07-13T17:30:00Z,14\n2021-07-13T17:40:00Z,19\n2021-07-13T17:50:00Z,16\n2021-07-13T18:00:00Z,13"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "time",
+                "destinationType": "time"
+              },
+              {
+                "targetField": "price",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "uPlot Candlestick — one number field (native)",
+      "type": "candlestick"
     }
   ],
   "refresh": "",

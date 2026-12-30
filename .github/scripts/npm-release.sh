@@ -8,7 +8,12 @@ case "$PACKAGE" in
     component=grafana-table
     workspace=$PACKAGE
     directory=packages/@grafana/table
-    required=(dist/index.js dist/index.d.ts)
+    ;;
+  @grafana/viz-renderer)
+    component=grafana-echarts-renderer
+    workspace=@plugins/grafana-echarts
+    directory=packages/@plugins/grafana-echarts/dist-renderer-npm
+    version_file=plugins/packages/@plugins/grafana-echarts/src/renderer/version.txt
     ;;
   *) echo "::error::Unsupported npm package"; exit 1 ;;
 esac
@@ -30,23 +35,32 @@ case "$1" in
         exit 1
       fi
       git switch --detach "$sha"
-    else
-      version=$(jq -er .version "$manifest")
-      if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        echo "::error::Expected a stable package version"
-        exit 1
-      fi
+    elif [[ $PACKAGE == @grafana/viz-renderer && ${DRY_RUN:-false} != true ]]; then
+      echo "::error::Publish the renderer from its release tag"
+      exit 1
     fi
-    jq -e --arg name "$PACKAGE" --arg version "$version" \
-      '.name == $name and .version == $version' "$manifest"
-    printf 'workspace=%s\nversion=%s\n' "$workspace" "$version" >> "$GITHUB_OUTPUT"
+
+    if [[ $PACKAGE == @grafana/viz-renderer ]]; then
+      source_version=$(cat "$version_file")
+    else
+      source_version=$(jq -er --arg name "$PACKAGE" 'select(.name == $name) | .version' "$manifest")
+    fi
+    if [[ ! $source_version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || $source_version != "${version:-$source_version}" ]]; then
+      echo "::error::Expected a stable package version matching the release"
+      exit 1
+    fi
+    printf 'workspace=%s\nversion=%s\n' "$workspace" "$source_version" >> "$GITHUB_OUTPUT"
     ;;
   pack)
     # Use build:npm because Turbo runs a dependency's build before each plugin
     # build. Plugins read src/ directly and do not need the dist/ files.
     pnpm --filter "$workspace" run test:ci
     pnpm --filter "$workspace" run type-check
-    pnpm --filter "$workspace" run build:npm
+    if [[ $PACKAGE == @grafana/viz-renderer ]]; then
+      pnpm --filter "$workspace" run build:renderer-npm
+    else
+      pnpm --filter "$workspace" run build:npm
+    fi
 
     # pnpm applies publishConfig so the packed entry points refer to dist/.
     out="$RUNNER_TEMP/npm-pack"
@@ -62,11 +76,21 @@ case "$1" in
       .name == $name and .version == $version and .private != true and
       (.repository.url | sub("^git\\+"; "") == "https://github.com/grafana/dataviz.git")
     '
-    # pnpm pack succeeds even if dist/ is missing.
-    files=$(tar -tzf "$archive")
-    for file in "${required[@]}"; do
+    files=$(tar -tzf "$archive" | grep -v '/$')
+    if [[ $PACKAGE == @grafana/viz-renderer ]]; then
+      # The build stages a complete package, including chunks with generated names.
+      staged=$(cd "$directory" && find . -type f | sed 's|^\./|package/|' | sort)
+      diff -u <(printf '%s\n' "$staged") <(sort <<<"$files")
+
+      # A missing export target could be absent from both the directory and the archive.
+      required=$(jq -er '.exports | .. | strings | ltrimstr("./")' "$directory/package.json")
+    else
+      # Table packs its workspace. pnpm pack succeeds even if dist/ is missing.
+      required=$(printf '%s\n' dist/index.js dist/index.d.ts)
+    fi
+    while IFS= read -r file; do
       grep -qxF "package/$file" <<<"$files" || { echo "::error::Missing $file"; exit 1; }
-    done
+    done <<<"$required"
     ;;
   *) exit 1 ;;
 esac

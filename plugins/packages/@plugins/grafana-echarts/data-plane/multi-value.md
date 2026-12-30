@@ -21,20 +21,21 @@ plus several numeric fields), and a categorical boxplot is structurally the
 **Numeric** kind. See https://grafana.com/developers/dataplane/timeseries and
 https://grafana.com/developers/dataplane/numeric.
 
-For a candlestick, the converter selects the source frame with
-`findCategoricalFrame` (the first frame with a numeric field), so it shares the
-[categorical model](./categorical.md)'s single-frame limitation. A boxplot reads
-each frame. Both map fields by **name convention** rather than turning every
-numeric field into its own series.
+For a candlestick, the converter joins the frames that have a time field
+(`resolveCandlestick`). A boxplot reads each frame. Both map fields by **name
+convention** rather than turning every numeric field into its own series. The
+Candlestick options can select a field for each value.
 
 ## How a frame is read
 
 Fields are resolved by a case-insensitive name convention:
 
-| Series      | Field names (detection order)      | Fallback                                     |
-| ----------- | ---------------------------------- | -------------------------------------------- |
-| candlestick | `open`, `high`, `low`, `close`     | none — missing any field → `null`            |
-| boxplot     | `min`, `q1`, `median`, `q3`, `max` | calculated from raw number fields, see below |
+| Series      | Field names (detection order)                              | Fallback                                                                                     |
+| ----------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| candlestick | `open`/`o`, `high`/`h`/`max`, `low`/`l`/`min`, `close`/`c` | the next open, the previous close, or the open field, as core ([parity][candlestick-parity]) |
+| boxplot     | `min`, `q1`, `median`, `q3`, `max`                         | calculated from raw number fields, see below                                                 |
+
+[candlestick-parity]: ../src/modules/cartesian/parity/candlestick.md#field-mapping
 
 - Each row becomes one item: the aligned dimension array
   (`field.values[row] ?? null` per field).
@@ -101,12 +102,10 @@ The chart draws on a **category** x-axis (one category per rendered row):
 
 ## Divergences from the data plane spec
 
-- **Candlestick: single frame only.** Only the first frame with a numeric field
-  is used; additional frames are not merged (see
-  [#481](https://github.com/grafana/dataviz/issues/481)). A boxplot draws one
-  series for each frame.
-- **Name-convention field mapping.** Candlestick requires `open`/`high`/`low`/
-  `close` fields (returns `null` if any is missing). Boxplot has no Grafana-native
+- **Candlestick: one series.** Several frames with a time field are joined on
+  time into one candle series. A boxplot draws one series for each frame.
+- **Name-convention field mapping.** Candlestick uses the default names of core
+  Candlestick, and returns `null` when a value has no field. Boxplot has no Grafana-native
   convention, so it uses `min`/`q1`/`median`/`q3`/`max` names — a plugin
   convention, not a spec. Without these names, it calculates the five values
   from the raw number fields.

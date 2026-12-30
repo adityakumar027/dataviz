@@ -4,7 +4,7 @@ import '../../setup';
 import { type PanelPlugin } from '@grafana/data';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { getInstanceByDom } from 'lib/echarts/echarts';
-import { registerGeoChart } from 'lib/echarts/geo/chart';
+import { loadFamily } from 'lib/echarts/loadFamily';
 import { plugin as cartesian } from 'modules/cartesian/module';
 import { plugin as gauge } from 'modules/gauge/module';
 import { plugin as geo } from 'modules/geo/module';
@@ -19,7 +19,7 @@ import { plugin as stateTimeline } from 'modules/state-timeline/module';
 import { plugin as statusHistory } from 'modules/status-history/module';
 import { plugin as stream } from 'modules/stream/module';
 import React from 'react';
-import { type Adapter } from '../../adapter';
+import { type Adapter, type AdapterProps } from '../../adapter';
 import { EChartsPanel } from './EChartsPanel';
 import { prepareECharts } from './prepareECharts';
 import { chartReport } from './toReport';
@@ -42,17 +42,53 @@ const canvasImage = (canvas: HTMLCanvasElement, scale: number) => {
  * The adapter of one ECharts panel. The option types differ for each panel, and the Renderer reads only the generic
  * parts. `family` is the `family` that the module gives to `makeLazyPanel`.
  */
-const echarts = (plugin: PanelPlugin, family: ChartFamily): Adapter => ({
-  plugin,
-  prepare: (input) => prepareECharts(input, family),
-  render: (props) => <EChartsPanel {...props} family={family} />,
-  canvasImage,
-  report: chartReport,
-});
+const echarts = (plugin: PanelPlugin, family: ChartFamily): Adapter => {
+  let ready = false;
+  let loading: Promise<void> | undefined;
+  const prepareFamily = async () => {
+    const [, geo] = await Promise.all([
+      loadFamily(family),
+      family === 'geo' ? import('lib/echarts/geo/chart') : undefined,
+    ]);
+    geo?.registerGeoChart();
+    ready = true;
+  };
 
-// The geo module loads the basemap with an `import()` before its first draw. The Renderer bundle has no chunks,
-// so it registers the basemap here, once.
-registerGeoChart();
+  // Suspense can hold its fallback for 300 ms even when all modules are bundled locally.
+  const ReadyPanel = (props: AdapterProps) => {
+    const [loaded, setLoaded] = React.useState(ready);
+    const [failure, setFailure] = React.useState<{ error: unknown }>();
+    React.useEffect(() => {
+      if (loaded) {
+        return;
+      }
+      let active = true;
+      loading ??= prepareFamily().catch((error) => {
+        loading = undefined;
+        throw error;
+      });
+      loading.then(
+        () => active && setLoaded(true),
+        (error) => active && setFailure({ error })
+      );
+      return () => {
+        active = false;
+      };
+    }, [loaded]);
+    if (failure) {
+      throw failure.error;
+    }
+    return loaded ? <EChartsPanel {...props} family={family} /> : null;
+  };
+
+  return {
+    plugin,
+    prepare: (input) => prepareECharts(input, family),
+    render: (props) => <ReadyPanel {...props} />,
+    canvasImage,
+    report: chartReport,
+  };
+};
 
 // The heatmap module also preloads core's heatmap transformer from the host registry. Outside Grafana that registry
 // is empty, so the preload gives nothing, and the panel draws the frames as they are. The Renderer does not call it.

@@ -1,8 +1,11 @@
 import { init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { resolveCoreMapView } from 'lib/grafana/geo/view';
 import { BASEMAP_NAME, registerBasemap } from './basemap';
 import { projectLonLat, WORLD_BOUNDING_COORDS, webMercator } from './projection';
 import { fromGeoZoom, toGeoView, toGeoZoom, toLiveMapView } from './view';
+
+registerTestFamily('geo');
 
 const size = { width: 800, height: 512 };
 

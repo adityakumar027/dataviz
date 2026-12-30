@@ -16,6 +16,7 @@ import {
   getTimelineYAxis,
   timelineValueFont,
 } from 'lib/echarts/options/timeline';
+import { findOutsideDataRange, type TimeSpan } from 'lib/grafana/time/outsideRange';
 import { prepareTimeline } from 'lib/grafana/timeline/prepareTimeline';
 import { type TimelineMode, type TimelineModel, type TimelinePrepareResult } from 'lib/grafana/timeline/types';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
@@ -109,6 +110,7 @@ function getSampleAxisBounds(model: TimelineModel, timeRange: TimeRange): { min:
 
 export const timelineChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  updateAxesOnResize: true,
 
   // "All" keeps the `axis` trigger only for the crosshair. `getPointerTooltip` gives the
   // content at the pointer. Single and Hidden use the panel tooltip.
@@ -143,6 +145,14 @@ export const timelineChartModule: ChartModule = {
       const { model } = prepare(ctx);
       return model ? buildTimelineSyncedTooltipModel(model, time, { timeZone, rangeEnd }) : null;
     };
+  },
+
+  getOutsideDataRange(ctx) {
+    const segments = prepare(ctx).model?.lanes.flatMap((lane) => lane.segments) ?? [];
+    return findOutsideDataRange(
+      segments.map(({ start, end }): TimeSpan => [start, end]),
+      ctx.timeRange
+    );
   },
 
   legendReadonly: true,

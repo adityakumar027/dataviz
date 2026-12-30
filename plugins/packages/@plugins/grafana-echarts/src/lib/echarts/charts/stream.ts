@@ -6,6 +6,7 @@ import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
 import { getCalcDisplayValues, unlistedIf } from 'lib/echarts/options/legendItems';
 import { getStreamSingleAxis, getThemeRiverSeries, streamDefaultOptions } from 'lib/echarts/options/stream';
 import { getStreamBubbleAxes, getStreamBubbleSeries } from 'lib/echarts/options/streamBubble';
+import { findOutsideDataRange, type TimeSpan } from 'lib/grafana/time/outsideRange';
 import {
   type BaseOptionParts,
   type ChartContext,
@@ -40,6 +41,7 @@ function buildStreamData(ctx: ChartContext): StreamData | null {
 
 export const streamChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  updateAxesOnResize: true,
 
   getDataIssue(ctx) {
     return getStreamIssue(ctx.frames, () => buildStreamData(ctx), resolveStreamChartType(ctx.options) !== 'bubble');
@@ -62,6 +64,12 @@ export const streamChartModule: ChartModule = {
    * so arming the cursor would leave a drag that never resolves to a time range.
    */
   disableTimeBrush: true,
+
+  getOutsideDataRange(ctx) {
+    const layers = visibleStreamLayers(buildStreamData(ctx) ?? { layers: [] });
+    const spans = layers.flatMap(({ points }) => points.map(([time]): TimeSpan => [time, time]));
+    return findOutsideDataRange(spans, ctx.timeRange);
+  },
 
   buildOption(
     ctx: ChartContext,

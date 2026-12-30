@@ -1,6 +1,23 @@
-import { type FieldConfigSource, FieldMatcherID, FieldType, toDataFrame } from '@grafana/data';
-import { normalizeCanvasEvents } from 'test/canvas';
-import { ambiguousFrame, fillCount, logVolumeFrame, longFrame, renderStream } from 'test/streamCanvas';
+import {
+  type DataFrame,
+  type FieldConfigSource,
+  FieldMatcherID,
+  FieldType,
+  type PanelProps,
+  toDataFrame,
+} from '@grafana/data';
+import { render, waitFor } from '@testing-library/react';
+import { cloneElement } from 'react';
+import { getChart, normalizeCanvasEvents } from 'test/canvas';
+import { getComponent, getSeriesCanvasEvents } from 'test/panel';
+import {
+  ambiguousFrame,
+  fillCount,
+  logVolumeFrame,
+  longFrame,
+  renderStream,
+  streamCanvasOptions,
+} from 'test/streamCanvas';
 import { type PanelOptions } from 'types';
 
 // Stream (theme river) integration coverage: the family's render smoke tests, which
@@ -147,5 +164,57 @@ describe('stream options reach ECharts', () => {
       normalizeCanvasEvents((await renderStream([ambiguousFrame], options)).seriesEvents);
 
     expect(await paint({ streamLayerSource: 'labels' })).not.toEqual(await paint({ streamLayerSource: 'fields' }));
+  });
+});
+
+// Regression #1261: ECharts keeps the boundary gap of the first layout in pixels.
+describe('stream after a panel resize', () => {
+  const SMALL = { width: 300, height: 120 };
+  const LARGE = { width: 1200, height: 600 };
+
+  const panel = (frame: DataFrame, options: Partial<PanelOptions>, size: Partial<PanelProps<PanelOptions>>) =>
+    getComponent([frame], 'themeRiver', streamCanvasOptions(options), undefined, size, 'stream');
+
+  const panelWithSize = (element: ReturnType<typeof panel>, size: Partial<PanelProps<PanelOptions>>) =>
+    cloneElement(element, undefined, cloneElement(element.props.children, size));
+
+  /** The ribbons with their transforms, because the space above the river is the position of its group. */
+  const readRibbons = async (container: HTMLElement) =>
+    (await getSeriesCanvasEvents(container)).seriesEvents.filter(({ type }) => type === 'fill');
+
+  const resize = async (container: HTMLElement, update: () => void, { width }: typeof LARGE) => {
+    update();
+    await waitFor(() => expect(getChart(container).chart!.getWidth()).toBe(width));
+  };
+
+  it.each([
+    { name: 'the default gap, larger', options: {}, start: SMALL, end: LARGE },
+    { name: 'the default gap, smaller', options: {}, start: LARGE, end: SMALL },
+    { name: 'a configured gap, larger', options: { streamBoundaryGap: 25 }, start: SMALL, end: LARGE },
+  ])('draws the river of a panel that opens at the new size: $name', async ({ options, start, end }) => {
+    const opened = await readRibbons(render(panel(logVolumeFrame, options, end)).container);
+
+    const first = panel(logVolumeFrame, options, start);
+    const { container, rerender } = render(first);
+    expect(await readRibbons(container)).not.toEqual(opened);
+
+    // The same props with a new size: the panel gets no new data.
+    await resize(container, () => rerender(panelWithSize(first, end)), end);
+    expect(await readRibbons(container)).toEqual(opened);
+
+    // A second resize starts from the configured percentage again.
+    await resize(container, () => rerender(panelWithSize(first, start)), start);
+    await resize(container, () => rerender(panelWithSize(first, end)), end);
+    expect(await readRibbons(container)).toEqual(opened);
+  });
+
+  it('draws the river of the new size when new data comes with the resize', async () => {
+    const opened = await readRibbons(render(panel(longFrame, {}, LARGE)).container);
+
+    const { container, rerender } = render(panel(logVolumeFrame, {}, SMALL));
+    await getSeriesCanvasEvents(container);
+    await resize(container, () => rerender(panel(longFrame, {}, LARGE)), LARGE);
+
+    expect(await readRibbons(container)).toEqual(opened);
   });
 });

@@ -1,9 +1,9 @@
 import { createDataFrame, createTheme, type DataFrame, dateTime, FieldType } from '@grafana/data';
 import { LegendDisplayMode, SortOrder, TooltipDisplayMode } from '@grafana/schema';
-import { CustomChart, HeatmapChart, LinesChart, ScatterChart } from 'echarts/charts';
-import { GeoComponent, VisualMapContinuousComponent } from 'echarts/components';
+import { LinesChart } from 'echarts/charts';
+import { GeoComponent } from 'echarts/components';
 import { type EChartsType, init, registerMap, setPlatformAPI, use as registerEChartsModules } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import { register } from 'lib/echarts/families/geo';
 import { type CanvasRenderingContext2DEvent } from 'jest-canvas-mock';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { BASEMAP_NAME } from 'lib/echarts/geo/basemap';
@@ -49,17 +49,10 @@ type MapSource = Parameters<typeof registerMap>[1];
  * test map keeps it small. `basemap.integration.test.ts` tests the real basemap.
  */
 export function registerTestBasemap(): void {
-  // The heatmap and GeoJSON layers need the modules that `lib/echarts/echarts.ts` registers for the panel. The route
-  // layer needs the `lines` series of `registerBasemap`.
-  registerEChartsModules([
-    CanvasRenderer,
-    GeoComponent,
-    ScatterChart,
-    HeatmapChart,
-    LinesChart,
-    CustomChart,
-    VisualMapContinuousComponent,
-  ]);
+  // The heatmap and GeoJSON layers need the modules from `lib/echarts/families/geo.ts`.
+  // The route layer needs the `lines` series from `registerBasemap`.
+  register();
+  registerEChartsModules([GeoComponent, LinesChart]);
   const square = [
     [0, 0],
     [10, 0],

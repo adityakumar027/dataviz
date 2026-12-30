@@ -426,7 +426,8 @@ and numbers: [dataset.md](./dataset.md).
 - **The option build is not separately memoized, deliberately.** A `useMemo` over
   `chartContext` + `isGrafanaLegend` was tried and removed: the build already sits
   in a `useEffect` keyed on the same memoized `chartContext` (see `Panel.tsx`), so
-  it already skipped incidental re-renders — resize, hover, legend interaction.
+  it already skipped incidental re-renders — hover, legend interaction. A resize builds the option again only for
+  the families with `rebuildOnResize` or `updateAxesOnResize`.
   The memo changed nothing except moving the build onto the render path, which
   delays paint on dense charts.
 - **`setOption` still runs with `notMerge: true`**, replacing the option

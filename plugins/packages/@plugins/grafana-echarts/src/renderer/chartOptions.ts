@@ -14,6 +14,8 @@ import {
 // `@grafana/schema` of `coreVersion`: the values that the core panels accept.
 import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
+import { PATHS_HIDDEN_IN_HISTOGRAM } from 'lib/grafana/editor/cartesian/histogram';
+import { CARTESIAN_PRESETS } from 'modules/cartesian/presets';
 import { MULTIVARIATE_PRESETS } from 'modules/multivariate/presets';
 import { RELATIONS_PRESETS } from 'modules/relations/presets';
 import { STAT_PRESETS } from 'modules/stat/presets';
@@ -54,6 +56,7 @@ export interface ChartOptionLists {
  * preset of the panel.
  */
 const PRESETS: Record<string, Array<VisualizationSuggestion<Record<string, unknown>>>> = {
+  'grafana-echartscartesian-panel': CARTESIAN_PRESETS,
   'grafana-echartsstat-panel': STAT_PRESETS,
   'grafana-relations-panel': RELATIONS_PRESETS,
   'grafana-echartsmultivariate-panel': MULTIVARIATE_PRESETS,
@@ -76,9 +79,11 @@ export const LEFT_OUT: Record<string, string> = {
     'The panel saves the pan and the zoom in its options, and the Renderer does not change the viz spec.',
   relationsMaxMarks:
     'It replaces the automatic node and mark limits, and a large value on a large graph can freeze the browser tab.',
+  mapping: 'Only a scatter panel reads it, and no chart of the Renderer is one.',
   'custom.show': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
   'custom.pointShape': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
   'custom.pointStrokeWidth': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
+  'fields.volume': 'The candlestick does not draw the volume yet.',
   calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
 
@@ -111,6 +116,10 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   // Panel options.
   xField: string,
   colorByField: string,
+  'fields.open': string,
+  'fields.high': string,
+  'fields.low': string,
+  'fields.close': string,
   // The chart uses the first zone: an IANA name, `utc` or `browser` (`resolveTimeZone`).
   timezone: { type: 'array', items: string },
   hierarchyLevels: { type: 'array', items: string },
@@ -227,6 +236,8 @@ const AXIS = [
   'custom.axisSoftMax',
   'custom.hideFrom',
 ];
+/** The ids of the field options that the `histogram` chart does not read (`delivery.17`). */
+const UNREAD_IN_HISTOGRAM = PATHS_HIDDEN_IN_HISTOGRAM.map((path) => `custom.${path}`);
 
 /**
  * The options of each chart that its core panel has too, in Grafana of `coreVersion` (`delivery.25`). An item is
@@ -276,9 +287,18 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   // `lib/grafana/fields/histogramStyle.ts` reads the field options as core Histogram does.
   histogram: {
     options: ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', ...LEGEND, 'legend.calcs', ...TOOLTIP],
-    fieldConfig: [...AXIS, 'custom.stacking', 'custom.lineWidth', 'custom.fillOpacity', 'custom.gradientMode'],
+    fieldConfig: [
+      ...AXIS.filter((id) => !UNREAD_IN_HISTOGRAM.includes(id)),
+      'custom.stacking',
+      'custom.lineWidth',
+      'custom.fillOpacity',
+      'custom.gradientMode',
+    ],
   },
-  candlestick: { options: [...LEGEND, 'legend.calcs', ...TOOLTIP], fieldConfig: AXIS },
+  candlestick: {
+    options: ['fields.open', 'fields.high', 'fields.low', 'fields.close', ...LEGEND, 'legend.calcs', ...TOOLTIP],
+    fieldConfig: AXIS,
+  },
   // `reduceOptions.values` has no item: the preset of the core row sets it.
   piechart: {
     options: ['reduceOptions.calcs', 'reduceOptions.fields', 'pieType', 'sort', ...LEGEND, 'legend.values', ...TOOLTIP],
@@ -496,7 +516,10 @@ function chartPresets(row: (typeof chartTypes.charts)[number], lists: ChartOptio
       .map(({ name = '', description = '', options = {}, fieldConfig }): ChartPreset => {
         // shortcut: the name comes from the display name, so a new display name is a new preset name. Give each
         // preset a fixed id when Grafana translates the display names.
-        const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const id = name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
         const at = `PRESETS.${row.panel} ${name}`;
         if (id === '' || names.has(id) || description === '') {
           problems.push(`${at}: a preset needs a description and a name that no other preset of the chart has`);
@@ -542,7 +565,7 @@ export function chartOptions(): Record<string, ChartOptionLists> {
           : [toOption(item.path, item, tier, problems, coreOf('options', item.path, row.name))]
       );
       const fieldConfig = registeredFieldOptions(row).flatMap((item) =>
-        item.id in LEFT_OUT
+        item.id in LEFT_OUT || (row.name === 'histogram' && UNREAD_IN_HISTOGRAM.includes(item.id))
           ? []
           : [toOption(item.id, item, 'default', problems, coreOf('fieldConfig', item.id, row.name))]
       );

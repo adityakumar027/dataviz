@@ -1745,7 +1745,7 @@
         "type": "grafana-testdata-datasource",
         "uid": "trlxrdZVk"
       },
-      "description": "Rotation -45, max length 10 characters, minimum spacing Medium.",
+      "description": "Rotation 45, the same direction as -45 in core Bar chart. Max length 10 characters, minimum spacing Medium.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1773,7 +1773,7 @@
         },
         "seriesType": "bar",
         "editorMode": "advanced",
-        "xTickRotate": -45,
+        "xTickRotate": 45,
         "xTickLabelMaxLength": 10,
         "xTickLabelSpacing": 200
       },

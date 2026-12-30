@@ -1,10 +1,15 @@
 import { createTheme, dateTime, type TimeRange } from '@grafana/data';
 import { type StreamLayer } from 'lib/echarts/converters/stream';
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { getStreamSingleAxis } from 'lib/echarts/options/stream';
 import { getStreamBubbleAxes } from 'lib/echarts/options/streamBubble';
 import { getSingleAxisRects } from 'lib/echarts/plotArea';
 import { readTimePlot } from 'lib/echarts/timePlot';
+
+registerTestFamily('cartesian');
+registerTestFamily('part-to-whole');
+registerTestFamily('stream');
 
 const from = 1_700_000_000_000;
 const to = from + 3_600_000;

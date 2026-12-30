@@ -2,9 +2,12 @@ import { createTheme } from '@grafana/data';
 import { renderHook } from '@testing-library/react';
 import { graphic } from 'echarts/core';
 import { init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { zoomOutTimeRange } from 'lib/grafana/time/zoomOut';
 import { type EChartsTooltipController } from '../tooltip/types';
 import { type TouchTime, useTouchGestures } from './useTouchGestures';
+
+registerTestFamily('cartesian');
 
 const range = { from: 1_700_000_000_000, to: 1_700_000_600_000 };
 // One minute more than the range on each side.

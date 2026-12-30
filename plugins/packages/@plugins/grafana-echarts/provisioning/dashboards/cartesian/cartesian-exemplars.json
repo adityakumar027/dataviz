@@ -1,0 +1,112 @@
+{
+  "description": "Exemplars on core Time series (left) and on the ECharts Cartesian panel (right), with the same frames.",
+  "editable": true,
+  "schemaVersion": 39,
+  "tags": ["echarts", "cartesian", "exemplars"],
+  "time": {
+    "from": "2024-01-01T00:00:00.000Z",
+    "to": "2024-01-01T00:10:00.000Z"
+  },
+  "timezone": "utc",
+  "title": "Cartesian exemplars",
+  "uid": "cartesian-exemplars",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Core Time series",
+      "type": "timeseries",
+      "description": "Each marker has the color of the series with its job label. The exemplar at 00:07:18 has the value 5 s, so its marker is at the top edge. Hide a series in the legend to hide its markers. A click on a marker pins its fields and its trace link.",
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"Time\",\"type\":\"time\",\"values\":[1704067200000,1704067260000,1704067320000,1704067380000,1704067440000,1704067500000,1704067560000,1704067620000,1704067680000,1704067740000,1704067800000]},{\"name\":\"Value\",\"type\":\"number\",\"labels\":{\"job\":\"api\"},\"values\":[0.2,0.25,0.22,0.3,0.4,0.35,0.3,0.28,0.25,0.3,0.27],\"config\":{\"displayName\":\"api\"}}]},{\"fields\":[{\"name\":\"Time\",\"type\":\"time\",\"values\":[1704067200000,1704067260000,1704067320000,1704067380000,1704067440000,1704067500000,1704067560000,1704067620000,1704067680000,1704067740000,1704067800000]},{\"name\":\"Value\",\"type\":\"number\",\"labels\":{\"job\":\"web\"},\"values\":[0.6,0.55,0.62,0.7,0.66,0.74,0.8,0.72,0.65,0.62,0.6],\"config\":{\"displayName\":\"web\"}}]},{\"name\":\"exemplar\",\"meta\":{\"dataTopic\":\"annotations\",\"custom\":{\"resultType\":\"exemplar\"}},\"fields\":[{\"name\":\"Time\",\"type\":\"time\",\"values\":[1704067230000,1704067332000,1704067440000,1704067530000,1704067638000,1704067740000]},{\"name\":\"Value\",\"type\":\"number\",\"values\":[0.32,0.55,0.4,0.9,5,0.62]},{\"name\":\"job\",\"type\":\"string\",\"values\":[\"api\",\"web\",\"api\",\"web\",\"api\",\"web\"]},{\"name\":\"traceID\",\"type\":\"string\",\"values\":[\"a1b2c3\",\"d4e5f6\",\"a7b8c9\",\"d1e2f3\",\"a4b5c6\",\"d7e8f9\"],\"config\":{\"links\":[{\"title\":\"Open trace\",\"url\":\"/explore?traceId=${__value.raw}\"}]}}]}]"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "ECharts Cartesian",
+      "type": "grafana-echartscartesian-panel",
+      "description": "Each marker has the color of the series with its job label. The exemplar at 00:07:18 has the value 5 s, so its marker is at the top edge. Hide a series in the legend to hide its markers. A click on a marker pins its fields and its trace link.",
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "line",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"Time\",\"type\":\"time\",\"values\":[1704067200000,1704067260000,1704067320000,1704067380000,1704067440000,1704067500000,1704067560000,1704067620000,1704067680000,1704067740000,1704067800000]},{\"name\":\"Value\",\"type\":\"number\",\"labels\":{\"job\":\"api\"},\"values\":[0.2,0.25,0.22,0.3,0.4,0.35,0.3,0.28,0.25,0.3,0.27],\"config\":{\"displayName\":\"api\"}}]},{\"fields\":[{\"name\":\"Time\",\"type\":\"time\",\"values\":[1704067200000,1704067260000,1704067320000,1704067380000,1704067440000,1704067500000,1704067560000,1704067620000,1704067680000,1704067740000,1704067800000]},{\"name\":\"Value\",\"type\":\"number\",\"labels\":{\"job\":\"web\"},\"values\":[0.6,0.55,0.62,0.7,0.66,0.74,0.8,0.72,0.65,0.62,0.6],\"config\":{\"displayName\":\"web\"}}]},{\"name\":\"exemplar\",\"meta\":{\"dataTopic\":\"annotations\",\"custom\":{\"resultType\":\"exemplar\"}},\"fields\":[{\"name\":\"Time\",\"type\":\"time\",\"values\":[1704067230000,1704067332000,1704067440000,1704067530000,1704067638000,1704067740000]},{\"name\":\"Value\",\"type\":\"number\",\"values\":[0.32,0.55,0.4,0.9,5,0.62]},{\"name\":\"job\",\"type\":\"string\",\"values\":[\"api\",\"web\",\"api\",\"web\",\"api\",\"web\"]},{\"name\":\"traceID\",\"type\":\"string\",\"values\":[\"a1b2c3\",\"d4e5f6\",\"a7b8c9\",\"d1e2f3\",\"a4b5c6\",\"d7e8f9\"],\"config\":{\"links\":[{\"title\":\"Open trace\",\"url\":\"/explore?traceId=${__value.raw}\"}]}}]}]"
+        }
+      ]
+    }
+  ]
+}

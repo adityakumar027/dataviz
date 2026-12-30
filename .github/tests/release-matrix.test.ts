@@ -114,6 +114,8 @@ describe('scripts/release-matrix.sh', () => {
 		assert.deepEqual(matrix.releases, [
 			{
 				...pluginFields,
+				// Only a panel of this package has a spec: the upload fails for a glob that matches no file.
+				files: `${pluginFields.files}\nrelease-assets/*.spec.json`,
 				id: 'grafana-relations-panel',
 				tag: 'grafana-relations-panel/v0.1.0',
 				sha: 'abc123',
@@ -135,6 +137,17 @@ describe('scripts/release-matrix.sh', () => {
 		]);
 		assert.deepEqual(matrix.plugins, matrix.releases);
 		assert.deepEqual(matrix.artifacts, []);
+	});
+
+	test('a release of the ECharts app has no panel spec, because the app is not a panel', (t) => {
+		const appPath = 'plugins/packages/@plugins/grafana-echarts';
+		const matrix = runReleaseMatrix(
+			t,
+			releaseOutputs({ [appPath]: { tag: 'grafana-echarts-app/v0.1.0', sha: 'abc123', version: '0.1.0' } }),
+			{ releaseConfig: { packages: { [appPath]: { component: 'grafana-echarts-app' } } } }
+		);
+		assert.equal(matrix.status, 0, matrix.stderr);
+		assert.equal(matrix.releases[0].files, pluginFields.files);
 	});
 
 	test('is empty when nothing was released', (t) => {

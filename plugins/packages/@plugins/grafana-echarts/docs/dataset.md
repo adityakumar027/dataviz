@@ -18,7 +18,7 @@ Nothing under `src/` sets `dataset`. Eleven call sites in
 `series.data` by hand, each with its own shape: `[time, value]` tuples,
 bare `number[]`, positional N-tuples, `{ name, value, itemStyle }` objects, and
 nested trees. `DatasetComponent` and `TransformComponent` are not registered in
-`src/lib/echarts/echarts.ts`.
+`src/lib/echarts/extensions/shared.ts`.
 
 A Grafana `DataFrame` is column-oriented, which maps directly onto ECharts'
 keyed-columns source format (`{ time: [...], v0: [...] }`). That correspondence
