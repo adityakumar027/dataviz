@@ -85,7 +85,7 @@ import { indexedFormatterResolver, tooltipItemColor } from 'lib/echarts/tooltip/
 import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 import { formatFieldValue, getXYTooltipRows, getXYTooltipSeries } from 'lib/grafana/xyTooltip';
-import { getHiddenSeriesNames, hasHideSeriesOverride } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import { hasSavedMapping } from 'lib/grafana/fields/seriesMapping';
 import {
   findThresholdField,
@@ -172,38 +172,35 @@ function getNumberXScatterIssue(ctx: Pick<ChartContext, 'frames' | 'seriesType'>
 }
 
 /**
- * The display names of the fields the panel draws as values, the X field of a number x axis aside. The names match the
- * overrides and the legend, which go by the display name.
+ * The display names of the fields the panel draws as values, the X field aside (`forEachTimeSeriesField`). The names
+ * match the overrides and the legend, which go by the display name.
  */
-function drawnValueFieldNames(frames: DataFrame[], seriesType: SeriesType): string[] {
-  const numberXScatter = isNumberXScatter(seriesType, framesHaveTimeField(frames));
+function drawnValueFieldNames(frames: DataFrame[]): string[] {
   const names: string[] = [];
-  for (const frame of frames) {
-    const numberFields = frame.fields.filter(isNumberField);
-    for (const field of numberXScatter ? numberFields.slice(1) : numberFields) {
-      names.push(getFieldDisplayName(field, frame, frames));
-    }
-  }
+  forEachTimeSeriesField(frames, ({ field, frame }) => names.push(getFieldDisplayName(field, frame, frames)));
   return names;
 }
 
 /**
- * The data issue of a panel whose value fields are all hidden from the chart by a "Hide in area" override: core XY
- * chart shows "No data" for the same panel. A series hidden with the legend gives no issue, because a click on the
- * legend shows it again, and the Renderer keeps the legend for the same reason (`renderer.69`).
+ * The data issue of a scatter on a number x axis whose value fields are all hidden from the chart by a "Hide in area"
+ * override: core XY chart shows "No data" for the same panel, because with no series there is no axis left to draw.
+ * A series hidden with the legend gives no issue, because a click on the legend shows it again. The Renderer keeps the
+ * chart and the legend for the same reason (`renderer.69`): its legend lists every series, so a click there shows one
+ * the viz spec hides, and nothing is out of reach.
  */
 function getAllValuesHiddenIssue(
-  ctx: Pick<ChartContext, 'frames' | 'seriesType' | 'fieldConfig'>
+  ctx: Pick<ChartContext, 'frames' | 'seriesType' | 'fieldConfig' | 'isRenderer'>
 ): ChartDataIssue | undefined {
-  if (hasHideSeriesOverride(ctx.fieldConfig)) {
+  if (ctx.isRenderer || !isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames))) {
     return undefined;
   }
-  const names = drawnValueFieldNames(ctx.frames, ctx.seriesType);
+  const names = drawnValueFieldNames(ctx.frames);
   if (names.length === 0) {
     return undefined;
   }
-  const hidden = getHiddenSeriesNames(ctx.fieldConfig, names);
-  return names.every((name) => hidden.has(name)) ? { reason: 'all-values-hidden', message: 'No data' } : undefined;
+  return names.every((name) => isSeriesHiddenByName(ctx.fieldConfig, name))
+    ? { reason: 'all-values-hidden', message: 'No data' }
+    : undefined;
 }
 
 /**
