@@ -13,6 +13,9 @@ commonOptionsBuilder.addAxisConfig(builder, {});
 hideUnreadFieldConfigInHistogram(builder);
 
 const context = (options: object) => ({ options, data: [] }) as StandardEditorContext<unknown>;
+// Grafana 13.3 and later give the field config too, so a panel option of another series type hides.
+const contextWithOverrides = (options: object) =>
+  ({ options, data: [], fieldConfig: { defaults: {}, overrides: [] } }) as StandardEditorContext<unknown>;
 const item = (id: string) => builder.getItems().find((entry) => entry.id === id)!;
 const shown = (id: string, options?: object, config: EChartsGraphFieldConfig = {}) =>
   item(id).showIf?.(config, [], [], options && context(options)) ?? true;
@@ -58,8 +61,13 @@ describe('addCartesianHistogramFieldConfig', () => {
     configBuilder()
       .getItems()
       .find((entry) => entry.id === id)!;
-  const configShown = (id: string, options?: object) =>
-    configItem(id).showIf?.({}, [], [], options && context(options)) ?? true;
+  const configShown = (id: string, options?: object, config: EChartsGraphFieldConfig = {}, withOverrides = true) =>
+    configItem(id).showIf?.(
+      config,
+      [],
+      [],
+      options && (withOverrides ? contextWithOverrides(options) : context(options))
+    ) ?? true;
 
   it('shows the Histogram stacking in the histogram mode alone', () => {
     expect(configShown('stacking', { seriesType: 'histogram' })).toBe(true);
@@ -76,9 +84,49 @@ describe('addCartesianHistogramFieldConfig', () => {
     expect(configItem('stacking').showIfOverride?.(context({ seriesType: 'bar' }))).toBe(false);
   });
 
-  it.each(['lineWidth', 'fillOpacity'])('keeps %s in the Graph styles category, shown in every mode', (id) => {
-    const entry = configItem(id);
-    expect(entry.category).toEqual(['Graph styles']);
-    expect(entry.showIf).toBeUndefined();
+  it.each(['lineWidth', 'fillOpacity'])('keeps %s in the Graph styles category', (id) => {
+    expect(configItem(id).category).toEqual(['Graph styles']);
+  });
+
+  it('hides the field Line width where the panel Line width shows', () => {
+    expect(configShown('lineWidth', { seriesType: 'line' })).toBe(false);
+    expect(configShown('lineWidth', { seriesType: 'bar' })).toBe(false);
+    expect(configShown('lineWidth', { seriesType: 'Auto' })).toBe(false);
+  });
+
+  it('shows the field Line width in the histogram mode and in a scatter on a number x axis', () => {
+    expect(configShown('lineWidth', { seriesType: 'histogram' })).toBe(true);
+    expect(configShown('lineWidth', { seriesType: 'scatter' })).toBe(true);
+  });
+
+  it('hides the field Fill opacity where the panel Fill opacity shows', () => {
+    expect(configShown('fillOpacity', { seriesType: 'line' })).toBe(false);
+    expect(configShown('fillOpacity', { seriesType: 'Auto' })).toBe(false);
+  });
+
+  it('shows the field Fill opacity where the panel Fill opacity hides', () => {
+    expect(configShown('fillOpacity', { seriesType: 'bar' })).toBe(true);
+    expect(configShown('fillOpacity', { seriesType: 'histogram' })).toBe(true);
+    expect(configShown('fillOpacity', { seriesType: 'scatter' })).toBe(true);
+  });
+
+  it('keeps a set field Line width shown in the line mode, as it wins over the panel option', () => {
+    expect(configShown('lineWidth', { seriesType: 'line' }, { lineWidth: 4 })).toBe(true);
+    expect(configShown('lineWidth', { seriesType: 'line' }, {})).toBe(false);
+  });
+
+  it('keeps a set field Fill opacity shown in the line mode, as it wins over the panel option', () => {
+    expect(configShown('fillOpacity', { seriesType: 'line' }, { fillOpacity: 30 })).toBe(true);
+    expect(configShown('fillOpacity', { seriesType: 'line' }, {})).toBe(false);
+  });
+
+  it('keeps the field Line width and Fill opacity without a context, as Grafana 13.2 gives none', () => {
+    expect(configShown('lineWidth')).toBe(true);
+    expect(configShown('fillOpacity')).toBe(true);
+  });
+
+  it('keeps a field Line width and Fill opacity in the override picker in every mode', () => {
+    expect(configItem('lineWidth').showIfOverride?.(context({ seriesType: 'line' }))).toBe(true);
+    expect(configItem('fillOpacity').showIfOverride?.(context({ seriesType: 'line' }))).toBe(true);
   });
 });
