@@ -8,6 +8,7 @@ import {
 } from 'editor/cartesian';
 import { seriesTypePath } from 'editor/constants';
 import { type EChartsGraphFieldConfig } from 'editor/types';
+import { showIfFieldStyleOption } from './series-types';
 import { type PanelOptions } from 'types';
 
 const isHistogram = (options: PanelOptions) => options[seriesTypePath] === 'histogram';
@@ -121,6 +122,10 @@ export function hideUnreadFieldConfigInHistogram(builder: FieldConfigEditorBuild
  * Stacking is the one setting only the histogram mode reads, so it stays in the Histogram category and shows there
  * alone (#1375). Line width and Fill opacity move to the Graph styles category, because the other modes read them
  * too: a Histogram category that only the histogram mode can use is not shown outside that mode.
+ * The panel options "Line width" and "Fill opacity" share those paths, and the editor shows a category's panel
+ * options and field settings together. So each field setting shows only where its panel option does not: the
+ * histogram mode, and the modes whose panel option hides (a scatter on a number x axis). A set field value stays
+ * shown in every mode, because it wins over the panel option. The override picker keeps both everywhere (#1391).
  * Core source: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/module.tsx
  * https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-support-for-field-config
  */
@@ -152,6 +157,7 @@ export function addCartesianHistogramFieldConfig(builder: FieldConfigEditorBuild
       description:
         'Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.',
       settings: { min: 0, max: 10, step: 1 },
+      showIf: showIfFieldStyleOption(['line', 'bar'], (config) => config.lineWidth !== undefined),
     })
     .addSliderInput({
       path: 'fillOpacity',
@@ -159,5 +165,12 @@ export function addCartesianHistogramFieldConfig(builder: FieldConfigEditorBuild
       category: [cartesianGraphStylesCategoryName],
       description: 'Empty uses the panel option. For a scatter on a number x axis, empty is 50.',
       settings: { min: 0, max: 100, step: 1 },
+      showIf: showIfFieldStyleOption(['line'], (config) => config.fillOpacity !== undefined),
     });
+  // A per-field Line width and Fill opacity are still for an override in every mode.
+  for (const item of builder.getItems()) {
+    if (item.id === 'lineWidth' || item.id === 'fillOpacity') {
+      item.showIfOverride = () => true;
+    }
+  }
 }
