@@ -1,5 +1,6 @@
 import { type DataFrame, type FieldConfigSource } from '@grafana/data';
 import { seriesTypePath } from 'editor/constants';
+import { type EChartsGraphFieldConfig } from 'editor/types';
 import { type PanelOptions } from 'types';
 
 /**
@@ -89,3 +90,36 @@ export const showIfLineFieldConfig = (
     (config.seriesType === undefined || config.seriesType === 'Auto' || config.seriesType === 'line')
   );
 };
+
+/**
+ * The `showIf` of a field setting that has the same path and name as a panel option, and sits in the same category.
+ * The editor shows the panel options and the field settings of a category together, so the field setting shows only
+ * where the panel option does not: in the modes outside `types`, such as the histogram. A field value that is set
+ * stays shown, because it wins over the panel option (`resolveFieldStyleOptions`), and the user has to see the control
+ * that overrides it. Grafana 13.2 and older give no panel options, so the field setting shows there.
+ * https://github.com/grafana/grafana/pull/132398
+ */
+export const showIfFieldStyleOption =
+  (types: readonly string[], isSet: (config: EChartsGraphFieldConfig) => boolean) =>
+  (
+    config: EChartsGraphFieldConfig,
+    // The field config builder gives the panel options as `unknown`.
+    ...rest: [
+      data?: DataFrame[],
+      annotations?: DataFrame[],
+      context?: { options?: unknown; fieldConfig?: FieldConfigSource },
+    ]
+  ): boolean => {
+    const context = rest[2];
+    const options = context?.options;
+    // Grafana 13.2 and older give no panel options, so the field setting shows.
+    if (typeof options !== 'object' || options === null || !(seriesTypePath in options)) {
+      return true;
+    }
+    const seriesType = options[seriesTypePath];
+    const panelType = typeof seriesType === 'string' && seriesType !== 'Auto' ? seriesType : 'line';
+    // A histogram ignores the series type of a field override, so its panel options hide there (`isSeriesTypesOptionShown`).
+    const panelOptionShown =
+      panelType !== 'histogram' && (types.includes(panelType) || context?.fieldConfig === undefined);
+    return !panelOptionShown || isSet(config);
+  };
