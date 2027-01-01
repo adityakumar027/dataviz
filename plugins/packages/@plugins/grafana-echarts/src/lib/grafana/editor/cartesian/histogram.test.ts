@@ -125,20 +125,19 @@ describe('addCartesianHistogramFieldConfig', () => {
     expect(configShown('fillOpacity')).toBe(true);
   });
 
-  it('hides the field Line width when a series type override shows the panel Line width', () => {
-    const overrides = {
+  it('keeps the field Line width and Fill opacity when only an override sets the series type', () => {
+    // The field default styles every series of the field, including the ones the override does not cover, while the
+    // panel option reaches only the overridden series. Hiding it would take away the control those other series need.
+    const fieldConfig = {
       defaults: {},
       overrides: [
         { matcher: { id: 'byName', options: 'A' }, properties: [{ id: 'custom.seriesType', value: 'line' }] },
       ],
     } as unknown as StandardEditorContext<unknown>['fieldConfig'];
-    const shownWith = (id: string, type: string) =>
-      configItem(id).showIf?.({}, [], [], { options: { seriesType: 'scatter' }, data: [], fieldConfig: overrides }) ??
-      true;
-    expect(shownWith('lineWidth', 'line')).toBe(false);
-    expect(shownWith('fillOpacity', 'line')).toBe(false);
-    expect(configShown('lineWidth', { seriesType: 'scatter' })).toBe(true);
-    expect(configShown('fillOpacity', { seriesType: 'scatter' })).toBe(true);
+    const shownWith = (id: string) =>
+      configItem(id).showIf?.({}, [], [], { options: { seriesType: 'scatter' }, data: [], fieldConfig }) ?? true;
+    expect(shownWith('lineWidth')).toBe(true);
+    expect(shownWith('fillOpacity')).toBe(true);
   });
 
   it('keeps a field Line width and Fill opacity in the override picker in every mode', () => {
