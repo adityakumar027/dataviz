@@ -96,8 +96,7 @@ export const showIfLineFieldConfig = (
  * The editor shows the panel options and the field settings of a category together, so the field setting shows only
  * where the panel option does not: in the modes outside `types`, such as the histogram. A field value that is set
  * stays shown, because it wins over the panel option (`resolveFieldStyleOptions`), and the user has to see the control
- * that overrides it. A field override that sets a series type in `types` shows the panel option too, so the field
- * setting hides there as well. Grafana 13.2 and older give no panel options, so the field setting shows there.
+ * that overrides it. Grafana 13.2 and older give no panel options, so the field setting shows there.
  * https://github.com/grafana/grafana/pull/132398
  */
 export const showIfFieldStyleOption =
@@ -119,17 +118,8 @@ export const showIfFieldStyleOption =
     }
     const seriesType = options[seriesTypePath];
     const panelType = typeof seriesType === 'string' && seriesType !== 'Auto' ? seriesType : 'line';
-    // An override that sets a series type in `types` shows the panel option, as it does for the panel option itself.
-    const overrideShowsPanelOption =
-      context?.fieldConfig?.overrides.some((override) =>
-        override.properties.some(
-          (property) =>
-            property.id === seriesTypeOverrideId && typeof property.value === 'string' && types.includes(property.value)
-        )
-      ) ?? false;
     // A histogram ignores the series type of a field override, so its panel options hide there (`isSeriesTypesOptionShown`).
     const panelOptionShown =
-      panelType !== 'histogram' &&
-      (types.includes(panelType) || context?.fieldConfig === undefined || overrideShowsPanelOption);
+      panelType !== 'histogram' && (types.includes(panelType) || context?.fieldConfig === undefined);
     return !panelOptionShown || isSet(config);
   };
