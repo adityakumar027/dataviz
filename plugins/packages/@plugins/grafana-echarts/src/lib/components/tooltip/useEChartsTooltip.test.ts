@@ -451,7 +451,7 @@ describe('useEChartsTooltip', () => {
     expect(result.current.state.pinned).toBe(true);
   });
 
-  it('refreshes an All tooltip from its row when the mark it was anchored to is gone', () => {
+  it('leaves the frozen rows of an All tooltip alone when a series is hidden', () => {
     const fake = createFakeChart();
     fake.setSeries(['x', 'y', 'A']);
     const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
@@ -471,14 +471,15 @@ describe('useEChartsTooltip', () => {
     });
     const before = fake.dispatched.length;
     act(() => {
-      // The series the pin was anchored to goes, so its item cannot be found again; the row still can.
       fake.setSeries(['x', 'y']);
       resume();
     });
 
-    expect(fake.dispatched.slice(before)).toContainEqual({ type: 'showTip', seriesIndex: 0, dataIndex: 5 });
+    // Re-listing an All tooltip needs the row's time value, which a per-series replay index does not carry, so the
+    // rows it froze stay as they are rather than being replayed onto a row that may be another time.
+    expect(fake.dispatched.slice(before).filter((action) => action.type === 'showTip')).toEqual([]);
     expect(result.current.state.pinned).toBe(true);
-    expect(result.current.state.model).toEqual(withoutA);
+    expect(result.current.state.model).toEqual(model);
   });
 
   it("keeps the pin only for a press in this panel's own legend", () => {

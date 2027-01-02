@@ -398,9 +398,6 @@ export function useEChartsTooltip(
   // The series the pin shows, by the name the option carries, recorded whenever its item is known: a legend click
   // can drop that series and a name says so. See the resume path of `suspendEmphasis`.
   const pinnedSeriesNameRef = useRef<string | null>(null);
-  // The row the pin sits on. An axis pin aggregates every visible series there, so it can be replayed even when the
-  // mark it was anchored to has gone.
-  const pinnedDataIndexRef = useRef<number | null>(null);
   // `suspendEmphasis` is built before these exist and reads them when the draw resumes.
   const dismissRef = useRef<() => void>(() => {});
   const refreshPinnedRef = useRef<(whenUnchanged: 'dismiss' | 'keep') => void>(() => {});
@@ -578,12 +575,15 @@ export function useEChartsTooltip(
         const seriesAfter = seriesBefore == null ? null : dataSeriesNames(chart);
         if (seriesBefore != null && seriesAfter != null && !sameNames(seriesBefore, seriesAfter)) {
           const pinnedSeries = pinnedSeriesNameRef.current;
-          // An item pin shows one series, so it goes when that series is no longer drawn. An axis pin shows every
-          // visible series at that point, so it stays and drops the row the chart no longer draws.
-          if (triggerRef.current === 'axis' || pinnedSeries == null || seriesAfter.includes(pinnedSeries)) {
-            refreshPinnedRef.current('keep');
-          } else {
-            dismissRef.current();
+          // An item pin shows one series, so it goes when that series is no longer drawn and otherwise its rows follow
+          // the chart. An All tooltip keeps the rows it froze: re-listing them needs the row's time value rather than
+          // the per-series index a replay takes, which is a bigger change than this one.
+          if (triggerRef.current !== 'axis') {
+            if (pinnedSeries == null || seriesAfter.includes(pinnedSeries)) {
+              refreshPinnedRef.current('keep');
+            } else {
+              dismissRef.current();
+            }
           }
         }
         return;
@@ -680,7 +680,6 @@ export function useEChartsTooltip(
       revealEdgeLabelsFor(chart.getZr(), null);
     }
     pinnedSeriesNameRef.current = null;
-    pinnedDataIndexRef.current = null;
     update({
       pinned: false,
       pinnedItem: null,
@@ -700,21 +699,11 @@ export function useEChartsTooltip(
   const refreshPinned = useCallback(
     (whenUnchanged: 'dismiss' | 'keep') => {
       const { pinned, pinnedItem } = latestRef.current;
-      if (!pinned || chart == null || chart.isDisposed()) {
-        return;
-      }
-      // An axis pin aggregates every visible series at its row, so when the mark it was anchored to has gone it is
-      // still replayable from the row itself.
-      const target =
-        pinnedItem ??
-        (triggerRef.current === 'axis' && pinnedDataIndexRef.current != null
-          ? { seriesIndex: 0, dataIndex: pinnedDataIndexRef.current }
-          : null);
-      if (target == null) {
+      if (!pinned || pinnedItem == null || chart == null || chart.isDisposed()) {
         return;
       }
       const before = liveModelRef.current;
-      replayTip(chart, target);
+      replayTip(chart, pinnedItem);
       const refreshed = liveModelRef.current;
       // `showTip` does not always run the formatter, and a hover can replace the model between the two reads, so only
       // a model this replay produced counts as something to show.
@@ -1210,7 +1199,6 @@ export function useEChartsTooltip(
       cancelHide();
       update({ pinned: true, pinnedItem: target });
       pinnedSeriesNameRef.current = seriesNameAt(chart, target?.seriesIndex);
-      pinnedDataIndexRef.current = target?.dataIndex ?? null;
       // The pin is the focused mark now, and asserting it re-applies element states — which
       // is what would otherwise drop a hidden edge value the hover had revealed, with no
       // event left to put it back until the cursor moves. See `settleFocus`.
@@ -1245,7 +1233,6 @@ export function useEChartsTooltip(
           update({ pinnedItem: item });
           // The canvas click pinned before ECharts reported an element, so the series is recorded here instead.
           pinnedSeriesNameRef.current = seriesNameAt(chart, item.seriesIndex);
-          pinnedDataIndexRef.current = item.dataIndex;
         }
         return;
       }
