@@ -7,6 +7,7 @@ import { ChartNotices } from './ChartNotices';
 import { ChartTimeSlider, TIME_SLIDER_HEIGHT } from './ChartTimeSlider';
 import { ChartZoomControls } from './ChartZoomControls';
 import { GeoMarkersLegend } from './GeoMarkersLegend';
+import { LEGEND_MARKER_ATTR } from './tooltip/constants';
 import { EChart } from './EChart';
 import { useGeoInstanceState } from './hooks/useGeoInstanceState';
 import { useLegend } from './hooks/useLegend';
@@ -87,7 +88,13 @@ export const ChartContent: React.FC<ChartContentProps> = ({
   }, [onReportSource, chartModule, chartContext, legendShown]);
 
   return (
-    <VizLayout width={width} height={height} legend={legendItems.length > 0 ? renderLegend() : null}>
+    <VizLayout
+      width={width}
+      height={height}
+      // The marker lets the tooltip tell a press on the legend from one on the plot, which keeps a pinned tooltip
+      // open across a legend click. The legend is DOM (`VizLegend`), so this wrapper is the only place to put it.
+      legend={legendItems.length > 0 ? <div {...{ [LEGEND_MARKER_ATTR]: '' }}>{renderLegend()}</div> : null}
+    >
       {(vizWidth: number, vizHeight: number) => {
         // The slider is the one piece of chrome that takes layout rather than overlaying the
         // plot, so the chart gets what is left. An explicit pixel height rather than

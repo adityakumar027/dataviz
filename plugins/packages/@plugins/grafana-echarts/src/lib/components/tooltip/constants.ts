@@ -6,3 +6,9 @@ export const TOOLTIP_OFFSET = { x: 10, y: 10 };
  * handler uses it to tell a click inside the (pinned) tooltip from one outside.
  */
 export const TOOLTIP_MARKER_ATTR = 'data-echarts-tooltip';
+
+/**
+ * Data attribute marking the panel legend. A legend click changes which series are visible, not where the cursor
+ * is, so the outside-click dismiss handler must not end a pinned tooltip on it.
+ */
+export const LEGEND_MARKER_ATTR = 'data-echarts-legend';

@@ -3,6 +3,7 @@ import { act, fireEvent, renderHook } from '@testing-library/react';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { type PointerTooltip, type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type RefObject } from 'react';
+import { LEGEND_MARKER_ATTR } from './constants';
 import { useEChartsTooltip } from './useEChartsTooltip';
 
 const model: TooltipModel = { header: { label: '', value: 'x' }, rows: [{ label: 'A', value: '1' }] };
@@ -29,6 +30,9 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
   const zrHandlers: Record<string, Array<(arg: unknown) => void>> = {};
   const chartHandlers: Record<string, Array<(arg: unknown) => void>> = {};
   const dispatched: Dispatched[] = [];
+  // Stands in for `tooltip.formatter`, which ECharts runs inside `showTip`: a test sets it to push the model the
+  // formatter would produce through `sink`.
+  const formatter = { onShowTip: undefined as (() => void) | undefined };
   let inPlot = true;
   const zr = {
     on: (event: string, handler: (arg: unknown) => void) => void (zrHandlers[event] ??= []).push(handler),
@@ -50,6 +54,9 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
         throw new TypeError("Cannot read properties of undefined (reading 'dataToCoord')");
       }
       dispatched.push(payload);
+      if (payload.type === 'showTip') {
+        formatter.onShowTip?.();
+      }
     },
     containPixel: () => inPlot,
     convertFromPixel: (_finder: unknown, point: number[]) => point,
@@ -61,6 +68,7 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
   return {
     chart: chart as unknown as EChartsType,
     dispatched,
+    formatter,
     emitZr: (event: string, arg?: unknown) => (zrHandlers[event] ?? []).forEach((h) => h(arg)),
     emit: (event: string, arg?: unknown) => (chartHandlers[event] ?? []).forEach((h) => h(arg)),
     setInPlot: (value: boolean) => {
@@ -317,7 +325,7 @@ describe('useEChartsTooltip', () => {
     expect(result.current.state.visible).toBe(false);
   });
 
-  it('keeps the pin when a legend item is clicked', () => {
+  it('keeps the pin when a panel legend item is clicked', () => {
     const fake = createFakeChart();
     const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
 
@@ -328,18 +336,21 @@ describe('useEChartsTooltip', () => {
     });
     expect(result.current.state.pinned).toBe(true);
 
-    // A legend click is a press on the canvas, outside the tooltip: the ZRender target is what says it belongs to
-    // the legend, and the dismissal that a press outside the tooltip normally does must not run.
-    act(() => {
-      fake.emitZr('mousedown', { target: { __ecComponentInfo: { mainType: 'legend' } } });
-      fireEvent.mouseDown(document.body);
-      settle();
-    });
+    // The panel legend is `VizLegend` in the DOM, so its press never reaches the chart. The marker on its wrapper is
+    // what tells the outside-press dismissal that this click changes series visibility rather than the pin.
+    const legend = document.createElement('div');
+    legend.setAttribute(LEGEND_MARKER_ATTR, '');
+    const item = document.createElement('button');
+    legend.appendChild(item);
+    document.body.appendChild(legend);
+    act(() => void fireEvent.mouseDown(item));
+    legend.remove();
+
     expect(result.current.state.pinned).toBe(true);
     expect(result.current.state.pinnedItem).toEqual({ seriesIndex: 2, dataIndex: 5 });
   });
 
-  it('re-runs the formatter after a legend change so the pinned rows follow the visible series', () => {
+  it('updates the pinned rows after a legend change, and closes when nothing is left', () => {
     const fake = createFakeChart();
     const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
 
@@ -349,12 +360,19 @@ describe('useEChartsTooltip', () => {
       fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
     });
     expect(result.current.state.pinned).toBe(true);
-    fake.dispatched.length = 0;
 
+    const visibleOnly = { header: { label: '', value: 'x' }, rows: [{ label: 'B', value: '2' }] };
+    fake.formatter.onShowTip = () => result.current.sink(visibleOnly);
     act(() => fake.emit('legendselectchanged', { name: 'A', selected: { A: false } }));
 
-    expect(result.current.state.pinned).toBe(true);
     expect(fake.dispatched).toContainEqual({ type: 'showTip', seriesIndex: 2, dataIndex: 5 });
+    expect(result.current.state.pinned).toBe(true);
+    expect(result.current.state.model).toEqual(visibleOnly);
+
+    // A legend change that leaves nothing to show closes the pin rather than freezing rows the chart no longer draws.
+    fake.formatter.onShowTip = undefined;
+    act(() => fake.emit('legendselectchanged', { name: 'B', selected: { B: false } }));
+    expect(result.current.state.pinned).toBe(false);
   });
 
   it('pins from an empty-grid (canvas) click with no recorded item', () => {
@@ -423,10 +441,8 @@ describe('useEChartsTooltip', () => {
         // ECharts keeps hit-testing while the React tooltip is frozen, so the
         // edge's model still reaches the sink even though it is not displayed.
         view.result.current.sink(edgeModel);
-        // The outside-click handler unpins on mousedown, one microtask after it, so the chart's own mousedown can
-        // report a legend press; the click then re-pins.
+        // The outside-click handler unpins on mousedown; the click then re-pins.
         fireEvent.mouseDown(document.body);
-        settle();
         fake.emit('click', { seriesIndex: 0, dataIndex: 2, dataType: 'edge' });
       });
       return { fake, view };
@@ -1217,10 +1233,7 @@ describe('useEChartsTooltip', () => {
       act(() => moveTo(fake, 10, 20));
       act(() => fake.emitZr('click'));
       act(() => moveTo(fake, 50, 60));
-      act(() => {
-        fireEvent.mouseDown(document.body);
-        settle();
-      });
+      act(() => void fireEvent.mouseDown(document.body));
       expect(result.current.state.pinned).toBe(false);
       act(() => fake.emitZr('click'));
 

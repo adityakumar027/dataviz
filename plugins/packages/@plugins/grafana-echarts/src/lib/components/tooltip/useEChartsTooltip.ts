@@ -20,7 +20,7 @@ import {
 } from 'lib/echarts/tooltip/types';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { openDataLink } from 'lib/grafana/dataLinks';
-import { TOOLTIP_MARKER_ATTR } from './constants';
+import { LEGEND_MARKER_ATTR, TOOLTIP_MARKER_ATTR } from './constants';
 import { resolveOneClickLink } from './EChartsTooltip';
 import {
   type EChartsTooltipController,
@@ -56,27 +56,6 @@ const isEnterableMarker = (params?: ECElementEvent): boolean =>
 
 const isDrillDown = (params: ECElementEvent): boolean =>
   treemapDrillDownNodeId(params) !== undefined || flameGraphFrameId(params) !== undefined;
-
-/**
- * True when a ZRender target belongs to the legend. A legend click changes which series are visible, not where the
- * cursor is, so it must not end a pinned tooltip. ZRender draws the legend on the canvas, so the DOM event carries
- * no element to test: the target of the ZRender event is the only signal, and it names the component it belongs to.
- */
-function isLegendTarget(target: unknown): boolean {
-  for (let depth = 0; depth < 8; depth += 1) {
-    if (typeof target !== 'object' || target === null) {
-      return false;
-    }
-    if ('__ecComponentInfo' in target) {
-      const info = target.__ecComponentInfo;
-      if (typeof info === 'object' && info !== null && 'mainType' in info && info.mainType === 'legend') {
-        return true;
-      }
-    }
-    target = 'parent' in target ? target.parent : null;
-  }
-  return false;
-}
 
 /**
  * The box of the hovered marker element in window coordinates: its zrender bounding rect in the
@@ -223,12 +202,7 @@ function useRafState<T>(initial: T) {
  * chart scrolls away underneath it. Clicks inside the tooltip (data links,
  * ad-hoc filter buttons) are ignored so the pinned tooltip stays interactive.
  */
-function usePinnedDismiss(
-  pinned: boolean,
-  dismiss: () => void,
-  containerRef: RefObject<HTMLElement | null>,
-  legendPressRef: RefObject<boolean>
-) {
+function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!pinned) {
       return;
@@ -238,15 +212,12 @@ function usePinnedDismiss(
       if (target instanceof Element && target.closest(`[${TOOLTIP_MARKER_ATTR}]`)) {
         return;
       }
-      // This capture listener runs before the chart's own mousedown, which is what reads the ZRender target and
-      // tells a legend click from a click on the plot. So the dismissal waits for the end of the dispatch.
-      queueMicrotask(() => {
-        if (legendPressRef.current) {
-          legendPressRef.current = false;
-          return;
-        }
-        dismiss();
-      });
+      // A legend click changes which series are visible, not where the cursor is, so it keeps the pin. The panel
+      // legend is DOM (`VizLegend`), not the ECharts one, so the press target is the only thing that can say so.
+      if (target instanceof Element && target.closest(`[${LEGEND_MARKER_ATTR}]`)) {
+        return;
+      }
+      dismiss();
     };
     // A touch has no compatibility `mousedown` (the touch gestures cancel it), so a touch outside also dismisses.
     // A touch on the chart itself moves the pin (`useTouchGestures`).
@@ -256,6 +227,9 @@ function usePinnedDismiss(
         return;
       }
       if (target instanceof Element && target.closest(`[${TOOLTIP_MARKER_ATTR}]`)) {
+        return;
+      }
+      if (target instanceof Element && target.closest(`[${LEGEND_MARKER_ATTR}]`)) {
         return;
       }
       dismiss();
@@ -289,7 +263,7 @@ function usePinnedDismiss(
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('scroll', onScroll, true);
     };
-  }, [pinned, dismiss, containerRef, legendPressRef]);
+  }, [pinned, dismiss, containerRef]);
 }
 
 /**
@@ -382,9 +356,6 @@ export function useEChartsTooltip(
   const onExemplarRef = useRef(false);
   // Whether a click on the hovered mark drills down instead of pinning.
   const drillDownHoverRef = useRef(false);
-  // Whether the press that reached the document was a legend click, which changes series visibility rather than
-  // ending the pin. Written from the ZRender target; see `isLegendTarget`.
-  const legendPressRef = useRef(false);
 
   const update = useCallback(
     (patch: Partial<EChartsTooltipState>) => {
@@ -1101,9 +1072,8 @@ export function useEChartsTooltip(
     // and the ZRender `click` both fire for one click of the user, so only the ZRender `click` opens it.
     // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
     let pressedLink: LinkModel | undefined;
-    const onZrMouseDown = (event?: { target?: unknown }) => {
+    const onZrMouseDown = () => {
       pressedLink = getHoveredLink();
-      legendPressRef.current = isLegendTarget(event?.target);
     };
 
     /**
@@ -1185,10 +1155,16 @@ export function useEChartsTooltip(
       if (!pinned || pinnedItem == null || chart.isDisposed()) {
         return;
       }
+      const before = liveModelRef.current;
       replayTip(chart, pinnedItem);
-      if (liveModelRef.current == null || isEmptyTooltipModel(liveModelRef.current)) {
+      const refreshed = liveModelRef.current;
+      // `showTip` does not always run the formatter, and a hover can replace the model between the two reads, so
+      // only a model this replay produced counts as something to show.
+      if (refreshed == null || refreshed === before || isEmptyTooltipModel(refreshed)) {
         dismiss();
+        return;
       }
+      update({ model: refreshed, visible: true });
     };
 
     pinWithRef.current = pinWith;
@@ -1240,7 +1216,7 @@ export function useEChartsTooltip(
     update,
   ]);
 
-  usePinnedDismiss(state.pinned, dismiss, containerRef, legendPressRef);
+  usePinnedDismiss(state.pinned, dismiss, containerRef);
 
   // The same path as a click at `offset`. With no `target`, the click pins the hovered item, as `onChartClick`.
   const pinAt = useCallback<EChartsTooltipController['pinAt']>(
