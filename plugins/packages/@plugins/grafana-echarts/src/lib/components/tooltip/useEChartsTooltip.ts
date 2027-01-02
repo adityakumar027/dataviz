@@ -226,7 +226,22 @@ function useRafState<T>(initial: T) {
  * chart scrolls away underneath it. Clicks inside the tooltip (data links,
  * ad-hoc filter buttons) are ignored so the pinned tooltip stays interactive.
  */
-function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: RefObject<HTMLElement | null>) {
+/** Whether a press landed in the legend of this panel, which changes series visibility instead of dismissing. */
+function isOwnLegendPress(target: Element, legendMarkerId: string | undefined): boolean {
+  const marker = target.closest(`[${LEGEND_MARKER_ATTR}]`);
+  if (marker == null) {
+    return false;
+  }
+  // Without an id there is nothing to compare against, so any marked legend counts.
+  return legendMarkerId == null || marker.getAttribute(LEGEND_MARKER_ATTR) === legendMarkerId;
+}
+
+function usePinnedDismiss(
+  pinned: boolean,
+  dismiss: () => void,
+  containerRef: RefObject<HTMLElement | null>,
+  legendMarkerId?: string
+) {
   useEffect(() => {
     if (!pinned) {
       return;
@@ -238,7 +253,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
       }
       // A legend click changes which series are visible, not where the cursor is, so it keeps the pin. The panel
       // legend is DOM (`VizLegend`), not the ECharts one, so the press target is the only thing that can say so.
-      if (target instanceof Element && target.closest(`[${LEGEND_MARKER_ATTR}]`)) {
+      if (target instanceof Element && isOwnLegendPress(target, legendMarkerId)) {
         return;
       }
       dismiss();
@@ -253,7 +268,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
       if (target instanceof Element && target.closest(`[${TOOLTIP_MARKER_ATTR}]`)) {
         return;
       }
-      if (target instanceof Element && target.closest(`[${LEGEND_MARKER_ATTR}]`)) {
+      if (target instanceof Element && isOwnLegendPress(target, legendMarkerId)) {
         return;
       }
       dismiss();
@@ -287,7 +302,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('scroll', onScroll, true);
     };
-  }, [pinned, dismiss, containerRef]);
+  }, [pinned, dismiss, containerRef, legendMarkerId]);
 }
 
 /**
@@ -322,7 +337,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
 export function useEChartsTooltip(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
-  { series, hoverProximity, noPinAt, pointerTooltip }: EChartsTooltipOptions = {}
+  { series, hoverProximity, noPinAt, pointerTooltip, legendMarkerId }: EChartsTooltipOptions = {}
 ): EChartsTooltipController {
   const { state, latestRef, update: patchState } = useRafState<EChartsTooltipState>(HIDDEN);
 
@@ -1267,7 +1282,7 @@ export function useEChartsTooltip(
     update,
   ]);
 
-  usePinnedDismiss(state.pinned, dismiss, containerRef);
+  usePinnedDismiss(state.pinned, dismiss, containerRef, legendMarkerId);
 
   // The same path as a click at `offset`. With no `target`, the click pins the hovered item, as `onChartClick`.
   const pinAt = useCallback<EChartsTooltipController['pinAt']>(

@@ -1,7 +1,7 @@
 import { VizLayout } from '@grafana/ui';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { getPanelOutsideDataRange } from 'lib/echarts/options/panelOption';
-import React, { useContext, useEffect, useMemo, useRef } from 'react';
+import React, { useContext, useEffect, useId, useMemo, useRef } from 'react';
 import { ChartReportContext } from './chartReportContext';
 import { ChartNotices } from './ChartNotices';
 import { ChartTimeSlider, TIME_SLIDER_HEIGHT } from './ChartTimeSlider';
@@ -69,6 +69,9 @@ export const ChartContent: React.FC<ChartContentProps> = ({
   useLegendHighlight(chartInstanceRef, chartModule, chartContext, eventBus, !isPreview);
   useGeoInstanceState(chartInstanceRef, isPreview ? undefined : chartContext.family);
 
+  // Identifies this panel's legend for the tooltip: a press there changes series visibility, so the pin stays.
+  const legendMarkerId = useId();
+
   const { items: legendItems, renderLegend } = useLegend({
     chartModule,
     chartContext,
@@ -93,7 +96,7 @@ export const ChartContent: React.FC<ChartContentProps> = ({
       height={height}
       // The marker lets the tooltip tell a press on the legend from one on the plot, which keeps a pinned tooltip
       // open across a legend click. The legend is DOM (`VizLegend`), so this wrapper is the only place to put it.
-      legend={legendItems.length > 0 ? <div {...{ [LEGEND_MARKER_ATTR]: '' }}>{renderLegend()}</div> : null}
+      legend={legendItems.length > 0 ? <div {...{ [LEGEND_MARKER_ATTR]: legendMarkerId }}>{renderLegend()}</div> : null}
     >
       {(vizWidth: number, vizHeight: number) => {
         // The slider is the one piece of chrome that takes layout rather than overlaying the
@@ -118,6 +121,7 @@ export const ChartContent: React.FC<ChartContentProps> = ({
                 height={chartHeight}
                 panelWidth={width}
                 instanceRef={chartInstanceRef}
+                legendMarkerId={legendMarkerId}
                 relationsViewRef={relationsViewRef}
                 heatmapRangeRef={heatmapRangeRef}
               />

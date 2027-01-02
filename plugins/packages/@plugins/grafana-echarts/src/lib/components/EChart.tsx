@@ -91,6 +91,8 @@ interface Props {
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
   /** Keeps the picked range of the heatmap color scale while empty states replace this chart. */
   heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
+  /** Identifies this panel's legend container, so a press there keeps a pinned tooltip open. */
+  legendMarkerId?: string;
 }
 
 /**
@@ -124,6 +126,7 @@ export const EChart: React.FC<Props> = ({
   instanceRef,
   relationsViewRef,
   heatmapRangeRef,
+  legendMarkerId,
 }) => {
   const panelDOMRef = useRef<HTMLDivElement>(null);
   const isPreview = chartContext.options.isPreview === true;
@@ -203,6 +206,7 @@ export const EChart: React.FC<Props> = ({
     series: proximitySeries,
     noPinAt: onYAxisLabels,
     pointerTooltip,
+    legendMarkerId,
   });
   // A theme river hovers a whole layer, so the item params cannot say which point
   // is under the cursor. Give its formatter the pointer's time instead.

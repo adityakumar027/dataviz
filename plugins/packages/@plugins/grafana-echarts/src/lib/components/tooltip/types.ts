@@ -68,6 +68,12 @@ export interface EChartsTooltipState {
 
 export interface EChartsTooltipOptions {
   /**
+   * Identifies this panel's legend container in the DOM. A press inside a marked legend keeps the pin open, since the
+   * panel legend changes series visibility rather than dismissing the tooltip; another panel's legend still dismisses.
+   * Without it, any marked legend counts.
+   */
+  legendMarkerId?: string;
+  /**
    * Per-series values enabling Grafana-parity proximity hover (see
    * `lib/echarts/tooltip/proximity`). Omit — or pass an empty array — to fall
    * back to ECharts' native hit-testing, which is what non-cartesian families

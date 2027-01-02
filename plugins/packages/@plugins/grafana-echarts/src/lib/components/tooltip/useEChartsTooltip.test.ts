@@ -382,6 +382,29 @@ describe('useEChartsTooltip', () => {
     expect(result.current.state.pinned).toBe(false);
   });
 
+  it("keeps the pin only for a press in this panel's own legend", () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef, { legendMarkerId: 'panel-1' }));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    // Another panel's legend does not change this chart, so that press dismisses like any other outside click.
+    const other = document.createElement('div');
+    other.setAttribute(LEGEND_MARKER_ATTR, 'panel-2');
+    const otherItem = document.createElement('button');
+    other.appendChild(otherItem);
+    document.body.appendChild(other);
+    act(() => void fireEvent.mouseDown(otherItem));
+    other.remove();
+
+    expect(result.current.state.pinned).toBe(false);
+  });
+
   it('refreshes the pinned rows when a redraw leaves out a series', () => {
     const fake = createFakeChart();
     const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
