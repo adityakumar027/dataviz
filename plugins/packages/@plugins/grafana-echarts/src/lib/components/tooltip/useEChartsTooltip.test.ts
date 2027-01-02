@@ -61,7 +61,17 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
         formatter.onShowTip?.();
       }
     },
-    getOption: () => ({ series: seriesNames.map((name) => ({ name })) }),
+    getOption: () => ({ series: seriesNames.map((name) => ({ id: `s-${name}`, name })) }),
+    // The emphasis remap (`findMark`) reads the live series models, whose ids are only in the ECharts model.
+    getModel: () => ({
+      getSeries: () =>
+        seriesNames.map((name, index) => ({
+          seriesIndex: index,
+          id: `s-${name}`,
+          name,
+          getData: () => ({ indexOfRawIndex: (i: number) => i, getId: (i: number) => String(i), count: () => 3 }),
+        })),
+    }),
     containPixel: () => inPlot,
     convertFromPixel: (_finder: unknown, point: number[]) => point,
     convertToPixel: (finder: { seriesIndex: number }, value: number[]) => [
@@ -405,8 +415,9 @@ describe('useEChartsTooltip', () => {
     expect(result.current.state.pinned).toBe(false);
   });
 
-  it('refreshes the pinned rows when a redraw leaves out a series', () => {
+  it('closes the pin when a redraw drops the series it shows', () => {
     const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
     const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
 
     act(() => {
@@ -417,21 +428,53 @@ describe('useEChartsTooltip', () => {
     expect(result.current.state.pinned).toBe(true);
 
     // The panel legend rebuilds the chart without the hidden series and emits no `legendselectchanged`.
-    const visibleOnly = { header: { label: '', value: 'x' }, rows: [{ label: 'B', value: '2' }] };
-    fake.formatter.onShowTip = () => result.current.sink(visibleOnly);
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
     const before = fake.dispatched.length;
     act(() => {
-      fake.setSeries(['B']);
-      fake.emit('rendered');
+      fake.setSeries(['x', 'y']);
+      resume();
     });
 
-    expect(fake.dispatched.slice(before)).toContainEqual({ type: 'showTip', seriesIndex: 2, dataIndex: 5 });
+    expect(result.current.state.pinned).toBe(false);
+    void before;
+  });
+
+  it('refreshes the pinned rows after a redraw that keeps the series it shows', () => {
+    const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    const visibleOnly = { header: { label: '', value: 'x' }, rows: [{ label: 'B', value: '2' }] };
+    fake.formatter.onShowTip = () => result.current.sink(visibleOnly);
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    const before = fake.dispatched.length;
+    act(() => {
+      fake.setSeries(['y', 'A']);
+      resume();
+    });
+
+    // The row refresh happens after the emphasis remap, so it addresses the series where it is now.
+    expect(fake.dispatched.slice(before)).toContainEqual({ type: 'showTip', seriesIndex: 1, dataIndex: 5 });
     expect(result.current.state.pinned).toBe(true);
     expect(result.current.state.model).toEqual(visibleOnly);
   });
 
   it('leaves the pinned rows frozen when a redraw draws the same series', () => {
     const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
     const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
 
     act(() => {
@@ -444,10 +487,14 @@ describe('useEChartsTooltip', () => {
     // New data, same series: the pin keeps the values it froze rather than churning under a streaming refresh.
     const newer = { header: { label: '', value: 'x' }, rows: [{ label: 'A', value: '9' }] };
     fake.formatter.onShowTip = () => result.current.sink(newer);
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
     const before = fake.dispatched.length;
-    act(() => fake.emit('rendered'));
+    act(() => resume());
 
-    expect(fake.dispatched.slice(before)).toEqual([]);
+    expect(fake.dispatched.slice(before).filter((action) => action.type === 'showTip')).toEqual([]);
     expect(result.current.state.model).toEqual(model);
   });
 

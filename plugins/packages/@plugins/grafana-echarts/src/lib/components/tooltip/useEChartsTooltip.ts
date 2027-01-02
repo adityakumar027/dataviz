@@ -136,7 +136,11 @@ const HIDDEN: EChartsTooltipState = {
  * edges and reuses the model the hover already produced instead.
  * (`highlight`/`downplay` do honour `payload.dataType`, so those are passed it.)
  */
-/** The names of the series the chart draws now. A legend click removes one from the option. */
+/**
+ * The names of the data series the chart draws now, which a legend click changes by removing one. The option also
+ * carries the series the plugin builds for annotations, exemplars, fills and the like; their ids start with `__`, and
+ * a redraw that adds or drops one of those says nothing about what the legend shows.
+ */
 function drawnSeriesNames(chart: EChartsType): string[] {
   try {
     const series: unknown = chart.getOption()?.series;
@@ -146,6 +150,10 @@ function drawnSeriesNames(chart: EChartsType): string[] {
     const names: string[] = [];
     for (let index = 0; index < series.length; index++) {
       const option: unknown = series[index];
+      const id: unknown = typeof option === 'object' && option !== null && 'id' in option ? option.id : undefined;
+      if (typeof id === 'string' && id.startsWith('__')) {
+        continue;
+      }
       const name: unknown = typeof option === 'object' && option !== null && 'name' in option ? option.name : '';
       names.push(String(name ?? ''));
     }
@@ -154,6 +162,14 @@ function drawnSeriesNames(chart: EChartsType): string[] {
     // A disposed instance, or an option that is not built yet.
     return [];
   }
+}
+
+/** The name of the series at an option index, which outlives a rebuild that drops or reorders series. */
+function seriesNameAt(chart: EChartsType, seriesIndex: number | undefined): string | null {
+  if (seriesIndex == null) {
+    return null;
+  }
+  return drawnSeriesNames(chart)[seriesIndex] ?? null;
 }
 
 function sameSeriesNames(a: string[], b: string[]): boolean {
@@ -367,6 +383,12 @@ export function useEChartsTooltip(
   // of a graph-like series — restores content from here instead. See `pinWith`.
   const liveModelRef = useRef<TooltipModel | null>(null);
 
+  // The name of the series the pin shows, recorded when it pins. See `onRendered`.
+  const pinnedSeriesNameRef = useRef<string | null>(null);
+  // `suspendEmphasis` is built before these exist and reads them when the draw resumes.
+  const dismissRef = useRef<() => void>(() => {});
+  const refreshPinnedRef = useRef<() => void>(() => {});
+
   // New data invalidates the cached indices — the same `dataIndex` now points at
   // a different point, so the dedupe above must not suppress the next dispatch.
   // The last hit stays, so the next dispatch also ends the emphasis of its line.
@@ -510,6 +532,9 @@ export function useEChartsTooltip(
    */
   const suspendEmphasis = useCallback<EChartsTooltipController['suspendEmphasis']>(() => {
     const { pinned, pinnedItem } = latestRef.current;
+    // Which data series the chart drew before this rebuild. A legend click changes that set; an ordinary data update
+    // does not, and neither does a redraw that only adds or drops the plugin's own annotation or exemplar series.
+    const seriesBefore = chart == null || chart.isDisposed() ? null : drawnSeriesNames(chart);
     // A mark under the pointer wins over the nearest point, as in `settleFocus`.
     const mark = pinned ? pinnedItem : hoveredRef.current?.dataIndex != null ? hoveredRef.current : lastHitRef.current;
     const id = chart == null || chart.isDisposed() || mark == null ? undefined : readMarkId(chart, mark);
@@ -529,6 +554,21 @@ export function useEChartsTooltip(
         // A pin whose mark is gone has no item. Its old index can belong to another mark after the next refresh.
         if (!isSameTarget(next ?? null, mark)) {
           update({ pinnedItem: next ?? null });
+        }
+        // The panel legend is DOM: a click writes field config and the chart is rebuilt without the hidden series,
+        // which emits no `legendselectchanged`. Now that the item has been found again by series id, the pin either
+        // goes, because the series it shows is the one that went, or refreshes its rows against the series the chart
+        // draws now.
+        if (seriesBefore != null) {
+          const seriesAfter = drawnSeriesNames(chart);
+          if (!sameSeriesNames(seriesBefore, seriesAfter)) {
+            const pinnedSeries = pinnedSeriesNameRef.current;
+            if (pinnedSeries == null || !seriesAfter.includes(pinnedSeries)) {
+              dismissRef.current();
+            } else {
+              refreshPinnedRef.current();
+            }
+          }
         }
         return;
       }
@@ -623,6 +663,7 @@ export function useEChartsTooltip(
       // outside click) with no chart event behind it.
       revealEdgeLabelsFor(chart.getZr(), null);
     }
+    pinnedSeriesNameRef.current = null;
     update({
       pinned: false,
       pinnedItem: null,
@@ -655,6 +696,12 @@ export function useEChartsTooltip(
     }
     update({ model: refreshed, visible: true });
   }, [chart, dismiss, latestRef, update]);
+
+  // `suspendEmphasis` runs before both of these exist, so it reaches them through refs when a draw resumes.
+  useEffect(() => {
+    dismissRef.current = dismiss;
+    refreshPinnedRef.current = refreshPinned;
+  }, [dismiss, refreshPinned]);
 
   useEffect(() => {
     if (!chart) {
@@ -1124,6 +1171,9 @@ export function useEChartsTooltip(
       }
       cancelHide();
       update({ pinned: true, pinnedItem: target });
+      // Which series the pin shows, by name: a legend click rebuilds the option and the index can point elsewhere
+      // afterwards, but the name still says whether the series the pin draws is still drawn.
+      pinnedSeriesNameRef.current = seriesNameAt(chart, target?.seriesIndex);
       // The pin is the focused mark now, and asserting it re-applies element states — which
       // is what would otherwise drop a hidden edge value the hover had revealed, with no
       // event left to put it back until the cursor moves. See `settleFocus`.
@@ -1214,22 +1264,6 @@ export function useEChartsTooltip(
      */
     const onLegendSelectChanged = () => refreshPinned();
 
-    /**
-     * The panel legend is DOM: a click writes field config and the chart is rebuilt without the hidden series, which
-     * does not emit `legendselectchanged`. The chart says when it has drawn again, so the pin notices there that the
-     * set of drawn series changed and its rows no longer match the chart. An ordinary data update draws the same
-     * series and leaves the pinned rows frozen.
-     */
-    let drawnSeries = drawnSeriesNames(chart);
-    const onRendered = () => {
-      const next = drawnSeriesNames(chart);
-      if (sameSeriesNames(drawnSeries, next)) {
-        return;
-      }
-      drawnSeries = next;
-      refreshPinned();
-    };
-
     pinWithRef.current = pinWith;
     showPointerTooltipRef.current = showPointerTooltip;
     zr.on('mousemove', onMove);
@@ -1243,7 +1277,6 @@ export function useEChartsTooltip(
     chart.on('click', onChartClick);
     chart.on('downplay', onSeriesDownplay);
     chart.on('legendselectchanged', onLegendSelectChanged);
-    chart.on('rendered', onRendered);
 
     return () => {
       pinWithRef.current = null;
@@ -1263,7 +1296,6 @@ export function useEChartsTooltip(
         chart.off('click', onChartClick);
         chart.off('downplay', onSeriesDownplay);
         chart.off('legendselectchanged', onLegendSelectChanged);
-        chart.off('rendered', onRendered);
       }
       cancelHide();
     };
