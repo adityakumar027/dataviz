@@ -58,6 +58,27 @@ const isDrillDown = (params: ECElementEvent): boolean =>
   treemapDrillDownNodeId(params) !== undefined || flameGraphFrameId(params) !== undefined;
 
 /**
+ * True when a ZRender target belongs to the legend. A legend click changes which series are visible, not where the
+ * cursor is, so it must not end a pinned tooltip. ZRender draws the legend on the canvas, so the DOM event carries
+ * no element to test: the target of the ZRender event is the only signal, and it names the component it belongs to.
+ */
+function isLegendTarget(target: unknown): boolean {
+  for (let depth = 0; depth < 8; depth += 1) {
+    if (typeof target !== 'object' || target === null) {
+      return false;
+    }
+    if ('__ecComponentInfo' in target) {
+      const info = target.__ecComponentInfo;
+      if (typeof info === 'object' && info !== null && 'mainType' in info && info.mainType === 'legend') {
+        return true;
+      }
+    }
+    target = 'parent' in target ? target.parent : null;
+  }
+  return false;
+}
+
+/**
  * The box of the hovered marker element in window coordinates: its zrender bounding rect in the
  * global transform of the element, moved by the chart container.
  * https://ecomfe.github.io/zrender-doc/public/api.html#zrenderelement
@@ -202,7 +223,12 @@ function useRafState<T>(initial: T) {
  * chart scrolls away underneath it. Clicks inside the tooltip (data links,
  * ad-hoc filter buttons) are ignored so the pinned tooltip stays interactive.
  */
-function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: RefObject<HTMLElement | null>) {
+function usePinnedDismiss(
+  pinned: boolean,
+  dismiss: () => void,
+  containerRef: RefObject<HTMLElement | null>,
+  legendPressRef: RefObject<boolean>
+) {
   useEffect(() => {
     if (!pinned) {
       return;
@@ -212,7 +238,15 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
       if (target instanceof Element && target.closest(`[${TOOLTIP_MARKER_ATTR}]`)) {
         return;
       }
-      dismiss();
+      // This capture listener runs before the chart's own mousedown, which is what reads the ZRender target and
+      // tells a legend click from a click on the plot. So the dismissal waits for the end of the dispatch.
+      queueMicrotask(() => {
+        if (legendPressRef.current) {
+          legendPressRef.current = false;
+          return;
+        }
+        dismiss();
+      });
     };
     // A touch has no compatibility `mousedown` (the touch gestures cancel it), so a touch outside also dismisses.
     // A touch on the chart itself moves the pin (`useTouchGestures`).
@@ -255,7 +289,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('scroll', onScroll, true);
     };
-  }, [pinned, dismiss, containerRef]);
+  }, [pinned, dismiss, containerRef, legendPressRef]);
 }
 
 /**
@@ -348,6 +382,9 @@ export function useEChartsTooltip(
   const onExemplarRef = useRef(false);
   // Whether a click on the hovered mark drills down instead of pinning.
   const drillDownHoverRef = useRef(false);
+  // Whether the press that reached the document was a legend click, which changes series visibility rather than
+  // ending the pin. Written from the ZRender target; see `isLegendTarget`.
+  const legendPressRef = useRef(false);
 
   const update = useCallback(
     (patch: Partial<EChartsTooltipState>) => {
@@ -1064,8 +1101,9 @@ export function useEChartsTooltip(
     // and the ZRender `click` both fire for one click of the user, so only the ZRender `click` opens it.
     // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
     let pressedLink: LinkModel | undefined;
-    const onZrMouseDown = () => {
+    const onZrMouseDown = (event?: { target?: unknown }) => {
       pressedLink = getHoveredLink();
+      legendPressRef.current = isLegendTarget(event?.target);
     };
 
     /**
@@ -1137,6 +1175,22 @@ export function useEChartsTooltip(
       }
     };
 
+    /**
+     * A legend click changes which series are visible. Keep the pin on the same point and re-run the formatter, so
+     * the rows follow the visible series instead of the ones the chart drew when the tooltip was pinned. When
+     * nothing is left to show, the pin goes rather than freezing values the chart no longer draws.
+     */
+    const onLegendSelectChanged = () => {
+      const { pinned, pinnedItem } = latestRef.current;
+      if (!pinned || pinnedItem == null || chart.isDisposed()) {
+        return;
+      }
+      replayTip(chart, pinnedItem);
+      if (liveModelRef.current == null || isEmptyTooltipModel(liveModelRef.current)) {
+        dismiss();
+      }
+    };
+
     pinWithRef.current = pinWith;
     showPointerTooltipRef.current = showPointerTooltip;
     zr.on('mousemove', onMove);
@@ -1149,6 +1203,7 @@ export function useEChartsTooltip(
     chart.on('mousedown', onItemPointer);
     chart.on('click', onChartClick);
     chart.on('downplay', onSeriesDownplay);
+    chart.on('legendselectchanged', onLegendSelectChanged);
 
     return () => {
       pinWithRef.current = null;
@@ -1167,6 +1222,7 @@ export function useEChartsTooltip(
         chart.off('mousedown', onItemPointer);
         chart.off('click', onChartClick);
         chart.off('downplay', onSeriesDownplay);
+        chart.off('legendselectchanged', onLegendSelectChanged);
       }
       cancelHide();
     };
@@ -1174,6 +1230,7 @@ export function useEChartsTooltip(
     chart,
     containerRef,
     cancelHide,
+    dismiss,
     focusPoint,
     getHoveredLink,
     latestRef,
@@ -1183,7 +1240,7 @@ export function useEChartsTooltip(
     update,
   ]);
 
-  usePinnedDismiss(state.pinned, dismiss, containerRef);
+  usePinnedDismiss(state.pinned, dismiss, containerRef, legendPressRef);
 
   // The same path as a click at `offset`. With no `target`, the click pins the hovered item, as `onChartClick`.
   const pinAt = useCallback<EChartsTooltipController['pinAt']>(

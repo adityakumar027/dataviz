@@ -317,6 +317,46 @@ describe('useEChartsTooltip', () => {
     expect(result.current.state.visible).toBe(false);
   });
 
+  it('keeps the pin when a legend item is clicked', () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    // A legend click is a press on the canvas, outside the tooltip: the ZRender target is what says it belongs to
+    // the legend, and the dismissal that a press outside the tooltip normally does must not run.
+    act(() => {
+      fake.emitZr('mousedown', { target: { __ecComponentInfo: { mainType: 'legend' } } });
+      fireEvent.mouseDown(document.body);
+      settle();
+    });
+    expect(result.current.state.pinned).toBe(true);
+    expect(result.current.state.pinnedItem).toEqual({ seriesIndex: 2, dataIndex: 5 });
+  });
+
+  it('re-runs the formatter after a legend change so the pinned rows follow the visible series', () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+    fake.dispatched.length = 0;
+
+    act(() => fake.emit('legendselectchanged', { name: 'A', selected: { A: false } }));
+
+    expect(result.current.state.pinned).toBe(true);
+    expect(fake.dispatched).toContainEqual({ type: 'showTip', seriesIndex: 2, dataIndex: 5 });
+  });
+
   it('pins from an empty-grid (canvas) click with no recorded item', () => {
     const fake = createFakeChart();
     const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
@@ -383,8 +423,10 @@ describe('useEChartsTooltip', () => {
         // ECharts keeps hit-testing while the React tooltip is frozen, so the
         // edge's model still reaches the sink even though it is not displayed.
         view.result.current.sink(edgeModel);
-        // The outside-click handler unpins on mousedown; the click then re-pins.
+        // The outside-click handler unpins on mousedown, one microtask after it, so the chart's own mousedown can
+        // report a legend press; the click then re-pins.
         fireEvent.mouseDown(document.body);
+        settle();
         fake.emit('click', { seriesIndex: 0, dataIndex: 2, dataType: 'edge' });
       });
       return { fake, view };
@@ -1175,7 +1217,10 @@ describe('useEChartsTooltip', () => {
       act(() => moveTo(fake, 10, 20));
       act(() => fake.emitZr('click'));
       act(() => moveTo(fake, 50, 60));
-      act(() => void fireEvent.mouseDown(document.body));
+      act(() => {
+        fireEvent.mouseDown(document.body);
+        settle();
+      });
       expect(result.current.state.pinned).toBe(false);
       act(() => fake.emitZr('click'));
 
