@@ -136,6 +136,30 @@ const HIDDEN: EChartsTooltipState = {
  * edges and reuses the model the hover already produced instead.
  * (`highlight`/`downplay` do honour `payload.dataType`, so those are passed it.)
  */
+/** The names of the series the chart draws now. A legend click removes one from the option. */
+function drawnSeriesNames(chart: EChartsType): string[] {
+  try {
+    const series: unknown = chart.getOption()?.series;
+    if (!Array.isArray(series)) {
+      return [];
+    }
+    const names: string[] = [];
+    for (let index = 0; index < series.length; index++) {
+      const option: unknown = series[index];
+      const name: unknown = typeof option === 'object' && option !== null && 'name' in option ? option.name : '';
+      names.push(String(name ?? ''));
+    }
+    return names;
+  } catch {
+    // A disposed instance, or an option that is not built yet.
+    return [];
+  }
+}
+
+function sameSeriesNames(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((name, index) => name === b[index]);
+}
+
 function replayTip(chart: EChartsType, target: TooltipTarget) {
   try {
     chart.dispatchAction({ type: 'showTip', seriesIndex: target.seriesIndex, dataIndex: target.dataIndex });
@@ -593,6 +617,29 @@ export function useEChartsTooltip(
       itemSource: liveSourceRef.current,
     });
   }, [cancelHide, chart, focusPoint, latestRef, update]);
+
+  /**
+   * Re-run the formatter for the pinned point, so its rows follow the series the chart draws now. A legend click that
+   * comes from the panel legend removes the series from the option instead of emitting `legendselectchanged`, and a
+   * `showTip` for a series that is gone shows nothing, which closes the pin rather than freezing rows the chart has
+   * dropped.
+   */
+  const refreshPinned = useCallback(() => {
+    const { pinned, pinnedItem } = latestRef.current;
+    if (!pinned || pinnedItem == null || chart == null || chart.isDisposed()) {
+      return;
+    }
+    const before = liveModelRef.current;
+    replayTip(chart, pinnedItem);
+    const refreshed = liveModelRef.current;
+    // `showTip` does not always run the formatter, and a hover can replace the model between the two reads, so only a
+    // model this replay produced counts as something to show.
+    if (refreshed == null || refreshed === before || isEmptyTooltipModel(refreshed)) {
+      dismiss();
+      return;
+    }
+    update({ model: refreshed, visible: true });
+  }, [chart, dismiss, latestRef, update]);
 
   useEffect(() => {
     if (!chart) {
@@ -1150,21 +1197,22 @@ export function useEChartsTooltip(
      * the rows follow the visible series instead of the ones the chart drew when the tooltip was pinned. When
      * nothing is left to show, the pin goes rather than freezing values the chart no longer draws.
      */
-    const onLegendSelectChanged = () => {
-      const { pinned, pinnedItem } = latestRef.current;
-      if (!pinned || pinnedItem == null || chart.isDisposed()) {
+    const onLegendSelectChanged = () => refreshPinned();
+
+    /**
+     * The panel legend is DOM: a click writes field config and the chart is rebuilt without the hidden series, which
+     * does not emit `legendselectchanged`. The chart says when it has drawn again, so the pin notices there that the
+     * set of drawn series changed and its rows no longer match the chart. An ordinary data update draws the same
+     * series and leaves the pinned rows frozen.
+     */
+    let drawnSeries = drawnSeriesNames(chart);
+    const onRendered = () => {
+      const next = drawnSeriesNames(chart);
+      if (sameSeriesNames(drawnSeries, next)) {
         return;
       }
-      const before = liveModelRef.current;
-      replayTip(chart, pinnedItem);
-      const refreshed = liveModelRef.current;
-      // `showTip` does not always run the formatter, and a hover can replace the model between the two reads, so
-      // only a model this replay produced counts as something to show.
-      if (refreshed == null || refreshed === before || isEmptyTooltipModel(refreshed)) {
-        dismiss();
-        return;
-      }
-      update({ model: refreshed, visible: true });
+      drawnSeries = next;
+      refreshPinned();
     };
 
     pinWithRef.current = pinWith;
@@ -1180,6 +1228,7 @@ export function useEChartsTooltip(
     chart.on('click', onChartClick);
     chart.on('downplay', onSeriesDownplay);
     chart.on('legendselectchanged', onLegendSelectChanged);
+    chart.on('rendered', onRendered);
 
     return () => {
       pinWithRef.current = null;
@@ -1199,6 +1248,7 @@ export function useEChartsTooltip(
         chart.off('click', onChartClick);
         chart.off('downplay', onSeriesDownplay);
         chart.off('legendselectchanged', onLegendSelectChanged);
+        chart.off('rendered', onRendered);
       }
       cancelHide();
     };
@@ -1208,6 +1258,7 @@ export function useEChartsTooltip(
     cancelHide,
     dismiss,
     focusPoint,
+    refreshPinned,
     getHoveredLink,
     latestRef,
     scheduleHide,

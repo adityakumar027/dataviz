@@ -33,6 +33,9 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
   // Stands in for `tooltip.formatter`, which ECharts runs inside `showTip`: a test sets it to push the model the
   // formatter would produce through `sink`.
   const formatter = { onShowTip: undefined as (() => void) | undefined };
+  // What `getOption().series` reports: the series the chart draws now. A panel legend click rebuilds the option
+  // without the hidden series, which is how the tooltip notices the rows it holds are out of date.
+  const seriesNames: string[] = ['A'];
   let inPlot = true;
   const zr = {
     on: (event: string, handler: (arg: unknown) => void) => void (zrHandlers[event] ??= []).push(handler),
@@ -58,6 +61,7 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
         formatter.onShowTip?.();
       }
     },
+    getOption: () => ({ series: seriesNames.map((name) => ({ name })) }),
     containPixel: () => inPlot,
     convertFromPixel: (_finder: unknown, point: number[]) => point,
     convertToPixel: (finder: { seriesIndex: number }, value: number[]) => [
@@ -73,6 +77,9 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
     emit: (event: string, arg?: unknown) => (chartHandlers[event] ?? []).forEach((h) => h(arg)),
     setInPlot: (value: boolean) => {
       inPlot = value;
+    },
+    setSeries: (names: string[]) => {
+      seriesNames.splice(0, seriesNames.length, ...names);
     },
   };
 }
@@ -373,6 +380,52 @@ describe('useEChartsTooltip', () => {
     fake.formatter.onShowTip = undefined;
     act(() => fake.emit('legendselectchanged', { name: 'B', selected: { B: false } }));
     expect(result.current.state.pinned).toBe(false);
+  });
+
+  it('refreshes the pinned rows when a redraw leaves out a series', () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    // The panel legend rebuilds the chart without the hidden series and emits no `legendselectchanged`.
+    const visibleOnly = { header: { label: '', value: 'x' }, rows: [{ label: 'B', value: '2' }] };
+    fake.formatter.onShowTip = () => result.current.sink(visibleOnly);
+    const before = fake.dispatched.length;
+    act(() => {
+      fake.setSeries(['B']);
+      fake.emit('rendered');
+    });
+
+    expect(fake.dispatched.slice(before)).toContainEqual({ type: 'showTip', seriesIndex: 2, dataIndex: 5 });
+    expect(result.current.state.pinned).toBe(true);
+    expect(result.current.state.model).toEqual(visibleOnly);
+  });
+
+  it('leaves the pinned rows frozen when a redraw draws the same series', () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    // New data, same series: the pin keeps the values it froze rather than churning under a streaming refresh.
+    const newer = { header: { label: '', value: 'x' }, rows: [{ label: 'A', value: '9' }] };
+    fake.formatter.onShowTip = () => result.current.sink(newer);
+    const before = fake.dispatched.length;
+    act(() => fake.emit('rendered'));
+
+    expect(fake.dispatched.slice(before)).toEqual([]);
+    expect(result.current.state.model).toEqual(model);
   });
 
   it('pins from an empty-grid (canvas) click with no recorded item', () => {
