@@ -8,7 +8,7 @@ import { useEChartsTooltip } from './useEChartsTooltip';
 
 const model: TooltipModel = { header: { label: '', value: 'x' }, rows: [{ label: 'A', value: '1' }] };
 
-/** The id a series carries: the plugin's own series are named with a `__` prefix and keep it as their id. */
+/** The id of a series in the live model, which ECharts keeps even when the option carries none. */
 const fakeSeriesId = (name: string) => (name.startsWith('__') ? name : `s-${name}`);
 
 /** Recorded `dispatchAction` payload, narrowed to the fields these tests assert. */
@@ -64,7 +64,11 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
         formatter.onShowTip?.();
       }
     },
-    getOption: () => ({ series: seriesNames.map((name) => ({ id: fakeSeriesId(name), name })) }),
+    // As ECharts and this plugin actually leave it: a cartesian data series carries no id in the option, and only
+    // the plugin's own series are given one. A fake that gave every series an id hid a real hole once.
+    getOption: () => ({
+      series: seriesNames.map((name) => (name.startsWith('__') ? { id: name, name } : { name })),
+    }),
     // The emphasis remap (`findMark`) reads the live series models, whose ids are only in the ECharts model.
     getModel: () => ({
       getSeries: () =>
@@ -445,6 +449,36 @@ describe('useEChartsTooltip', () => {
 
     // An All tooltip shows every visible series at that point, so one hidden series leaves it open.
     expect(result.current.state.pinned).toBe(true);
+  });
+
+  it('refreshes an All tooltip from its row when the mark it was anchored to is gone', () => {
+    const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('axis');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    const withoutA = { header: { label: '', value: 'x' }, rows: [{ label: 'x', value: '1' }] };
+    fake.formatter.onShowTip = () => result.current.sink(withoutA);
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    const before = fake.dispatched.length;
+    act(() => {
+      // The series the pin was anchored to goes, so its item cannot be found again; the row still can.
+      fake.setSeries(['x', 'y']);
+      resume();
+    });
+
+    expect(fake.dispatched.slice(before)).toContainEqual({ type: 'showTip', seriesIndex: 0, dataIndex: 5 });
+    expect(result.current.state.pinned).toBe(true);
+    expect(result.current.state.model).toEqual(withoutA);
   });
 
   it("keeps the pin only for a press in this panel's own legend", () => {
