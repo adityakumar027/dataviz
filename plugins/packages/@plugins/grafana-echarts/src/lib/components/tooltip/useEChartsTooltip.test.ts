@@ -8,6 +8,9 @@ import { useEChartsTooltip } from './useEChartsTooltip';
 
 const model: TooltipModel = { header: { label: '', value: 'x' }, rows: [{ label: 'A', value: '1' }] };
 
+/** The id a series carries: the plugin's own series are named with a `__` prefix and keep it as their id. */
+const fakeSeriesId = (name: string) => (name.startsWith('__') ? name : `s-${name}`);
+
 /** Recorded `dispatchAction` payload, narrowed to the fields these tests assert. */
 interface Dispatched {
   type: string;
@@ -61,13 +64,13 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
         formatter.onShowTip?.();
       }
     },
-    getOption: () => ({ series: seriesNames.map((name) => ({ id: `s-${name}`, name })) }),
+    getOption: () => ({ series: seriesNames.map((name) => ({ id: fakeSeriesId(name), name })) }),
     // The emphasis remap (`findMark`) reads the live series models, whose ids are only in the ECharts model.
     getModel: () => ({
       getSeries: () =>
         seriesNames.map((name, index) => ({
           seriesIndex: index,
-          id: `s-${name}`,
+          id: fakeSeriesId(name),
           name,
           getData: () => ({ indexOfRawIndex: (i: number) => i, getId: (i: number) => String(i), count: () => 3 }),
         })),
@@ -390,6 +393,58 @@ describe('useEChartsTooltip', () => {
     fake.formatter.onShowTip = undefined;
     act(() => fake.emit('legendselectchanged', { name: 'B', selected: { B: false } }));
     expect(result.current.state.pinned).toBe(false);
+  });
+
+  it('reads the pinned series by id when a plugin series shifts the indices', () => {
+    const fake = createFakeChart();
+    // The option carries a plugin series first, so a pin on option index 2 is the data series `y`, not the third of
+    // the filtered names.
+    fake.setSeries(['__annotations', 'x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    act(() => {
+      // `A` goes, `y` stays. Reading the pin by index would take `A` for its series and close it.
+      fake.setSeries(['__annotations', 'x', 'y']);
+      resume();
+    });
+
+    expect(result.current.state.pinned).toBe(true);
+  });
+
+  it('keeps an All tooltip on its point when the series it names is hidden', () => {
+    const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('axis');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    act(() => {
+      fake.setSeries(['x', 'y']);
+      resume();
+    });
+
+    // An All tooltip shows every visible series at that point, so one hidden series leaves it open.
+    expect(result.current.state.pinned).toBe(true);
   });
 
   it("keeps the pin only for a press in this panel's own legend", () => {

@@ -137,43 +137,37 @@ const HIDDEN: EChartsTooltipState = {
  * (`highlight`/`downplay` do honour `payload.dataType`, so those are passed it.)
  */
 /**
- * The names of the data series the chart draws now, which a legend click changes by removing one. The option also
- * carries the series the plugin builds for annotations, exemplars, fills and the like; their ids start with `__`, and
- * a redraw that adds or drops one of those says nothing about what the legend shows.
+ * The ids of the series the option carries now. The identity a pin keeps is a series id, which survives a rebuild
+ * that drops or reorders series, and it is what `readMarkId` reports for a pinned mark.
  */
-function drawnSeriesNames(chart: EChartsType): string[] {
+function seriesIds(chart: EChartsType): string[] {
   try {
     const series: unknown = chart.getOption()?.series;
     if (!Array.isArray(series)) {
       return [];
     }
-    const names: string[] = [];
+    const ids: string[] = [];
     for (let index = 0; index < series.length; index++) {
       const option: unknown = series[index];
       const id: unknown = typeof option === 'object' && option !== null && 'id' in option ? option.id : undefined;
-      if (typeof id === 'string' && id.startsWith('__')) {
-        continue;
+      if (typeof id === 'string') {
+        ids.push(id);
       }
-      const name: unknown = typeof option === 'object' && option !== null && 'name' in option ? option.name : '';
-      names.push(String(name ?? ''));
     }
-    return names;
+    return ids;
   } catch {
     // A disposed instance, or an option that is not built yet.
     return [];
   }
 }
 
-/** The name of the series at an option index, which outlives a rebuild that drops or reorders series. */
-function seriesNameAt(chart: EChartsType, seriesIndex: number | undefined): string | null {
-  if (seriesIndex == null) {
-    return null;
-  }
-  return drawnSeriesNames(chart)[seriesIndex] ?? null;
+/** The ids of the *data* series. The plugin's own series for annotations, exemplars and fills have ids of `__`. */
+function dataSeriesIds(chart: EChartsType): string[] {
+  return seriesIds(chart).filter((id) => !id.startsWith('__'));
 }
 
-function sameSeriesNames(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((name, index) => name === b[index]);
+function sameIds(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
 function replayTip(chart: EChartsType, target: TooltipTarget) {
@@ -383,11 +377,12 @@ export function useEChartsTooltip(
   // of a graph-like series — restores content from here instead. See `pinWith`.
   const liveModelRef = useRef<TooltipModel | null>(null);
 
-  // The name of the series the pin shows, recorded when it pins. See `onRendered`.
-  const pinnedSeriesNameRef = useRef<string | null>(null);
+  // The series the pin shows, by id, recorded whenever its item is known. A legend click can drop that series,
+  // and an id says so where a name or an index cannot. See the resume path of `suspendEmphasis`.
+  const pinnedSeriesIdRef = useRef<string | null>(null);
   // `suspendEmphasis` is built before these exist and reads them when the draw resumes.
   const dismissRef = useRef<() => void>(() => {});
-  const refreshPinnedRef = useRef<() => void>(() => {});
+  const refreshPinnedRef = useRef<(whenUnchanged: 'dismiss' | 'keep') => void>(() => {});
 
   // New data invalidates the cached indices — the same `dataIndex` now points at
   // a different point, so the dedupe above must not suppress the next dispatch.
@@ -534,7 +529,7 @@ export function useEChartsTooltip(
     const { pinned, pinnedItem } = latestRef.current;
     // Which data series the chart drew before this rebuild. A legend click changes that set; an ordinary data update
     // does not, and neither does a redraw that only adds or drops the plugin's own annotation or exemplar series.
-    const seriesBefore = chart == null || chart.isDisposed() ? null : drawnSeriesNames(chart);
+    const seriesBefore = chart == null || chart.isDisposed() ? null : dataSeriesIds(chart);
     // A mark under the pointer wins over the nearest point, as in `settleFocus`.
     const mark = pinned ? pinnedItem : hoveredRef.current?.dataIndex != null ? hoveredRef.current : lastHitRef.current;
     const id = chart == null || chart.isDisposed() || mark == null ? undefined : readMarkId(chart, mark);
@@ -559,15 +554,14 @@ export function useEChartsTooltip(
         // which emits no `legendselectchanged`. Now that the item has been found again by series id, the pin either
         // goes, because the series it shows is the one that went, or refreshes its rows against the series the chart
         // draws now.
-        if (seriesBefore != null) {
-          const seriesAfter = drawnSeriesNames(chart);
-          if (!sameSeriesNames(seriesBefore, seriesAfter)) {
-            const pinnedSeries = pinnedSeriesNameRef.current;
-            if (pinnedSeries == null || !seriesAfter.includes(pinnedSeries)) {
-              dismissRef.current();
-            } else {
-              refreshPinnedRef.current();
-            }
+        if (seriesBefore != null && !sameIds(seriesBefore, dataSeriesIds(chart))) {
+          const pinnedSeries = pinnedSeriesIdRef.current;
+          // An item pin shows one series, so it goes when that series is no longer drawn. An axis pin shows every
+          // visible series at that point, so it stays and drops the row the chart no longer draws.
+          if (triggerRef.current === 'axis' || pinnedSeries == null || seriesIds(chart).includes(pinnedSeries)) {
+            refreshPinnedRef.current('keep');
+          } else {
+            dismissRef.current();
           }
         }
         return;
@@ -663,7 +657,7 @@ export function useEChartsTooltip(
       // outside click) with no chart event behind it.
       revealEdgeLabelsFor(chart.getZr(), null);
     }
-    pinnedSeriesNameRef.current = null;
+    pinnedSeriesIdRef.current = null;
     update({
       pinned: false,
       pinnedItem: null,
@@ -680,22 +674,33 @@ export function useEChartsTooltip(
    * `showTip` for a series that is gone shows nothing, which closes the pin rather than freezing rows the chart has
    * dropped.
    */
-  const refreshPinned = useCallback(() => {
-    const { pinned, pinnedItem } = latestRef.current;
-    if (!pinned || pinnedItem == null || chart == null || chart.isDisposed()) {
-      return;
-    }
-    const before = liveModelRef.current;
-    replayTip(chart, pinnedItem);
-    const refreshed = liveModelRef.current;
-    // `showTip` does not always run the formatter, and a hover can replace the model between the two reads, so only a
-    // model this replay produced counts as something to show.
-    if (refreshed == null || refreshed === before || isEmptyTooltipModel(refreshed)) {
-      dismiss();
-      return;
-    }
-    update({ model: refreshed, visible: true });
-  }, [chart, dismiss, latestRef, update]);
+  const refreshPinned = useCallback(
+    (whenUnchanged: 'dismiss' | 'keep') => {
+      const { pinned, pinnedItem } = latestRef.current;
+      if (!pinned || pinnedItem == null || chart == null || chart.isDisposed()) {
+        return;
+      }
+      const before = liveModelRef.current;
+      replayTip(chart, pinnedItem);
+      const refreshed = liveModelRef.current;
+      // `showTip` does not always run the formatter, and a hover can replace the model between the two reads, so only
+      // a model this replay produced counts as something to show.
+      if (refreshed == null || isEmptyTooltipModel(refreshed)) {
+        dismiss();
+        return;
+      }
+      if (refreshed === before) {
+        // An ECharts-drawn legend says the selection changed, so an unchanged model means there is nothing to show.
+        // A rebuild is not so certain: an axis tooltip can keep the same rows, so the pin stays where it is.
+        if (whenUnchanged === 'dismiss') {
+          dismiss();
+        }
+        return;
+      }
+      update({ model: refreshed, visible: true });
+    },
+    [chart, dismiss, latestRef, update]
+  );
 
   // `suspendEmphasis` runs before both of these exist, so it reaches them through refs when a draw resumes.
   useEffect(() => {
@@ -1171,9 +1176,7 @@ export function useEChartsTooltip(
       }
       cancelHide();
       update({ pinned: true, pinnedItem: target });
-      // Which series the pin shows, by name: a legend click rebuilds the option and the index can point elsewhere
-      // afterwards, but the name still says whether the series the pin draws is still drawn.
-      pinnedSeriesNameRef.current = seriesNameAt(chart, target?.seriesIndex);
+      pinnedSeriesIdRef.current = target == null ? null : (readMarkId(chart, target)?.seriesId ?? null);
       // The pin is the focused mark now, and asserting it re-applies element states — which
       // is what would otherwise drop a hidden edge value the hover had revealed, with no
       // event left to put it back until the cursor moves. See `settleFocus`.
@@ -1204,9 +1207,10 @@ export function useEChartsTooltip(
       // element ECharts happened to hit. Only record the element it found.
       if (cur.pinned) {
         if (cur.pinnedItem == null) {
-          update({
-            pinnedItem: { seriesIndex: params.seriesIndex, dataIndex: params.dataIndex, dataType: params.dataType },
-          });
+          const item = { seriesIndex: params.seriesIndex, dataIndex: params.dataIndex, dataType: params.dataType };
+          update({ pinnedItem: item });
+          // The canvas click pinned before ECharts reported an element, so the series is recorded here instead.
+          pinnedSeriesIdRef.current = readMarkId(chart, item)?.seriesId ?? null;
         }
         return;
       }
@@ -1262,7 +1266,7 @@ export function useEChartsTooltip(
      * the rows follow the visible series instead of the ones the chart drew when the tooltip was pinned. When
      * nothing is left to show, the pin goes rather than freezing values the chart no longer draws.
      */
-    const onLegendSelectChanged = () => refreshPinned();
+    const onLegendSelectChanged = () => refreshPinned('dismiss');
 
     pinWithRef.current = pinWith;
     showPointerTooltipRef.current = showPointerTooltip;
